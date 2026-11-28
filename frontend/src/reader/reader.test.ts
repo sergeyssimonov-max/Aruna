@@ -1,0 +1,245 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import Reader from './Reader.svelte'
+import ReaderScreen from './ReaderScreen.svelte'
+import Tree from './Tree.svelte'
+import type { CthNode, FragmentDoc, FragmentRef, ReaderApi, WindowApi } from './types'
+
+// jsdom не знает ResizeObserver, на котором стоит `bind:clientHeight` дерева.
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+})
+afterEach(cleanup)
+
+const doc = (pdf = true): FragmentDoc => ({
+  key: { cth: 1, id: 'KBo 3.22' },
+  label: 'KBo 3.22',
+  cth: 1,
+  cthName: 'Proclamation of Anitta',
+  pdf,
+  meta: { lang: 'Hit', corpus: 'KBo 3', editor: null, year: '1974' },
+  pages: [
+    {
+      side: 'Vs.',
+      lines: [
+        {
+          n: 1,
+          cuneiform: '𒀀𒉌',
+          words: [[{ t: 'a-ni-it-ta-aš', k: 'syl' }], [{ t: 'LUGAL', k: 'sum' }]],
+        },
+      ],
+    },
+    { side: 'Rs.', lines: [{ n: 1, cuneiform: null, words: [[{ t: 'LUGAL', k: 'sum' }]] }] },
+  ],
+})
+
+const frag = (id: string, over: Partial<FragmentRef> = {}): FragmentRef => ({
+  id,
+  label: id,
+  lang: null,
+  corpus: null,
+  editor: null,
+  year: null,
+  editorAliases: [],
+  ...over,
+})
+
+const cths: CthNode[] = [
+  {
+    cth: 1,
+    name: 'Proclamation of Anitta',
+    fragments: [
+      frag('KBo 3.22', {
+        lang: 'Hit',
+        corpus: 'KBo 3',
+        editor: 'Neu',
+        editorAliases: ['Neu, E.'],
+        year: '1974',
+      }),
+    ],
+  },
+  {
+    cth: 81,
+    name: 'Apology of Ḫattušili III',
+    fragments: [frag('KUB 1.1', { lang: 'Akk', corpus: 'KUB 1', editor: 'Götze', year: '1921' })],
+  },
+]
+
+describe('Tree', () => {
+  it('держит в DOM только окно строк, а не весь корпус', async () => {
+    const big: CthNode = {
+      cth: 470,
+      name: 'Ritual fragments',
+      fragments: Array.from({ length: 5000 }, (_, i) => frag(`f${i}`, { label: `KUB ${i}` })),
+    }
+    render(Tree, { tree: [big], selected: null, onselect: vi.fn() })
+    await userEvent.click(screen.getByText('CTH 470'))
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(40)
+  })
+
+  it('ищет по названию CTH без учета диакритики', async () => {
+    render(Tree, { tree: cths, selected: null, onselect: vi.fn() })
+    await userEvent.type(screen.getByRole('searchbox'), 'hattusili')
+    expect(screen.getByText('CTH 81')).toBeInTheDocument()
+    expect(screen.queryByText('CTH 1')).not.toBeInTheDocument()
+  })
+
+  it('ищет по всем атрибутам: sigla, lang, corpus, editor, его написаниям и году', async () => {
+    render(Tree, { tree: cths, selected: null, onselect: vi.fn() })
+    const box = screen.getByRole('searchbox')
+    for (const [q, hit, miss] of [
+      ['kub 1.1', 'CTH 81', 'CTH 1'],
+      ['akk', 'CTH 81', 'CTH 1'],
+      ['kbo 3', 'CTH 1', 'CTH 81'],
+      ['gotze', 'CTH 81', 'CTH 1'],
+      ['neu, e.', 'CTH 1', 'CTH 81'],
+      ['1974', 'CTH 1', 'CTH 81'],
+    ] as const) {
+      await userEvent.clear(box)
+      await userEvent.type(box, q)
+      expect(screen.getByText(hit), q).toBeInTheDocument()
+      expect(screen.queryByText(miss), q).not.toBeInTheDocument()
+    }
+  })
+
+  it('группа, найденная по названию, стоит за все свои фрагменты', async () => {
+    render(Tree, { tree: cths, selected: null, onselect: vi.fn() })
+    await userEvent.type(screen.getByRole('searchbox'), 'anitta')
+    expect(screen.getByText('KBo 3.22')).toBeInTheDocument()
+  })
+
+  it('не склеивает соседние столбцы в один запрос', async () => {
+    render(Tree, { tree: cths, selected: null, onselect: vi.fn() })
+    // конец sigla «KBo 3.22» и начало lang «Hit» в разных ячейках: вместе их не найти
+    await userEvent.type(screen.getByRole('searchbox'), '3.22hit')
+    expect(screen.getByText('Ничего не найдено.')).toBeInTheDocument()
+  })
+
+  it('сообщает о выборе фрагмента', async () => {
+    const onselect = vi.fn()
+    render(Tree, { tree: cths, selected: null, onselect })
+    await userEvent.click(screen.getByText('CTH 1'))
+    await userEvent.click(screen.getByText('KBo 3.22'))
+    expect(onselect).toHaveBeenCalledWith({ cth: 1, id: 'KBo 3.22' })
+  })
+})
+
+describe('Reader', () => {
+  const props = { treeShown: true, ontree: vi.fn(), onpdf: vi.fn() }
+
+  it('пишет заголовок в одну строку: фрагмент и название CTH', () => {
+    render(Reader, { ...props, doc: doc() })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'KBo 3.22|Proclamation of Anitta',
+    )
+  })
+
+  it('разделяет слова настоящим пробелом, чтобы текст копировался целиком', () => {
+    render(Reader, { ...props, doc: doc() })
+    expect(screen.getByText('a-ni-it-ta-aš').closest('.t')).toHaveTextContent('a-ni-it-ta-aš LUGAL')
+  })
+
+  it('показывает реквизиты в статусной строке, а отсутствующее заменяет прочерком', () => {
+    render(Reader, { ...props, doc: doc() })
+    const bar = screen.getByLabelText('Реквизиты документа')
+    expect(bar).toHaveTextContent('Lang')
+    expect(bar).toHaveTextContent('Corpus')
+    expect(screen.getByText('Lang').nextElementSibling).toHaveTextContent('Hit')
+    expect(screen.getByText('Corpus').nextElementSibling).toHaveTextContent('KBo 3')
+    expect(screen.getByText('Editor').nextElementSibling).toHaveTextContent('–')
+    expect(screen.getByText('Year').nextElementSibling).toHaveTextContent('1974')
+  })
+
+  it('ставит строку клинописи над транслитерацией и размечает ее языком', () => {
+    render(Reader, { ...props, doc: doc() })
+    const cu = screen.getByText('𒀀𒉌')
+    expect(cu).toHaveAttribute('lang', 'hit-Xsux')
+    expect(cu.closest('.ln')?.nextElementSibling).toHaveTextContent('a-ni-it-ta-aš LUGAL')
+  })
+
+  it('листает страницы и не выходит за края', async () => {
+    render(Reader, { ...props, doc: doc() })
+    expect(screen.getByText('Vs. · 1 / 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Предыдущая страница' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
+    expect(screen.getByText('Rs. · 2 / 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Следующая страница' })).toBeDisabled()
+  })
+
+  it('меняет масштаб и возвращает 100%', async () => {
+    render(Reader, { ...props, doc: doc() })
+    const reset = screen.getByRole('button', { name: 'Вернуть масштаб 100%' })
+    expect(reset).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Увеличить' }))
+    expect(reset).toHaveTextContent('110%')
+    expect(reset).toBeEnabled()
+    await userEvent.click(reset)
+    expect(reset).toHaveTextContent('100%')
+    expect(reset).toBeDisabled()
+  })
+
+  it('не дает скачать PDF, которого нет в пакете', async () => {
+    const onpdf = vi.fn()
+    const { unmount } = render(Reader, { ...props, onpdf, doc: doc(false) })
+    expect(screen.getByRole('button', { name: 'Скачать PDF' })).toBeDisabled()
+    unmount()
+    render(Reader, { ...props, onpdf, doc: doc(true) })
+    await userEvent.click(screen.getByRole('button', { name: 'Скачать PDF' }))
+    expect(onpdf).toHaveBeenCalledOnce()
+  })
+
+  it('рисует кнопки окна только когда управление передано', async () => {
+    const minimize = vi.fn().mockResolvedValue(undefined)
+    const windowApi: WindowApi = {
+      minimize,
+      toggleMaximize: vi.fn().mockResolvedValue(undefined),
+      toggleFullscreen: vi.fn().mockRejectedValue(new Error('Окно не разрешило эту команду.')),
+    }
+    const onfail = vi.fn()
+    const { unmount } = render(Reader, { ...props, doc: doc() })
+    expect(screen.queryByRole('button', { name: 'Свернуть окно' })).not.toBeInTheDocument()
+    unmount()
+    render(Reader, { ...props, doc: doc(), windowApi, onfail })
+    await userEvent.click(screen.getByRole('button', { name: 'Свернуть окно' }))
+    expect(minimize).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('button', { name: 'Во весь экран' }))
+    expect(onfail).toHaveBeenCalledWith('Окно не разрешило эту команду.')
+  })
+})
+
+describe('ReaderScreen', () => {
+  const fragment = vi.fn().mockResolvedValue(doc())
+  const api = (): ReaderApi => ({
+    tree: vi.fn().mockResolvedValue(cths),
+    fragment,
+    savePdf: vi.fn().mockResolvedValue(undefined),
+  })
+
+  it('открывает фрагмент из дерева и сворачивает дерево по ⌘B', async () => {
+    const a = api()
+    render(ReaderScreen, { pkg: '/p', api: a })
+    await userEvent.click(await screen.findByText('CTH 1'))
+    await userEvent.click(screen.getByText('KBo 3.22'))
+    expect(await screen.findByText('Proclamation of Anitta')).toBeInTheDocument()
+    expect(fragment).toHaveBeenCalledWith('/p', { cth: 1, id: 'KBo 3.22' })
+
+    const toggle = screen.getByRole('button', { name: 'Свернуть дерево' })
+    await fireEvent.keyDown(window, { key: 'b', metaKey: true })
+    expect(toggle).toHaveAccessibleName('Показать дерево')
+  })
+
+  it('показывает ошибку ядра как есть', async () => {
+    const a = api()
+    a.tree = vi.fn().mockRejectedValue(new Error('Пакет не найден.'))
+    render(ReaderScreen, { pkg: '/p', api: a })
+    expect(await screen.findByText('Пакет не найден.')).toBeInTheDocument()
+  })
+})
