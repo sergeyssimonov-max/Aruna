@@ -603,6 +603,7 @@ and the names are part of the contract:
 | command | in | out |
 |---|---|---|
 | `corpus_location` | — | where the package and the inventory go, and whether they are there |
+| `corpus_overview` | package path | counts or their read error, optional XML summary and edition caption from the same manifest read |
 | `corpus_stats` | package path | counts, the CTH spread, the writing counters, and which of the two answered |
 | `corpus_xml` | package path | how many documents the document model refuses (`objected_to`, the one number with a consequence: not converted), its parts — refused by the parser (`unread`), accepted by the parser but not well-formed XML, well-formed XML but not namespace-well-formed — and the name, reason and position of each |
 | `open_inventory` | inventory path | nothing, or one sentence saying why it did not open |
@@ -655,14 +656,16 @@ their own sentence and the usual actions of a refusal, like any other code.
 The number the window compares refused PDFs with, `objected_to`, does not
 cross in `BuildReport`: the core's `PackageReport::pdfs` carries built and
 refused and nothing finer, and the split lives only in the manifest's `xml`
-section. After every successful build the window reads `corpus_stats` and
-`corpus_xml` for the published path in the report. Group distribution and XML
+section. After every successful build the window calls `corpus_overview` for the
+published path in the report. The same command supplies the opening screen.
+Each section is decoded independently. A missing or invalid XML summary or
+edition caption leaves the available counts and inventory usable. Group distribution and XML
 explanations also appear immediately after building into a chosen folder. The
 three headline totals come from the build report. If either read fails, the
 other details and the inventory action remain available. The separate «Без PDF»
 line appears only when refusals exceed the known XML objections.
 
-The window reads the installed edition with `corpus_edition` and queries the permanent TLHdig collection with `corpus_update`. Rust retains the verified record and its destination for `build_update`. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
+The window gets the installed edition caption from `corpus_overview` and queries the permanent TLHdig collection with `corpus_update`. Rust retains the verified record and its destination for `build_update`. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
 
 **The types are generated, not written twice.** `frontend/src/bindings.ts` comes
 out of the same declarations that register the commands — specta 2.0.0-rc.25,
