@@ -3,6 +3,8 @@
 What exists, how to run it, and what each profile is for.
 
 For the current development and release commands, follow [AGENTS.md](../AGENTS.md).
+For direct changes to `main`, run the pre-commit checks there and wait for the
+GitHub Actions `push` run for the exact commit sent to `origin/main`.
 The dated counts and timings below describe earlier measurements; the
 [3.1.0 acceptance report](CODEX-TRANSITION-3.1.0.md) records the coverage, corpus, native E2E and artifacts for that version.
 The [3.1.1 release](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.1) includes the published DMG and its checksum. Run snapshot checks with
