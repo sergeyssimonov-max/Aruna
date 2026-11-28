@@ -14,6 +14,7 @@ mod build;
 mod commands;
 mod dto;
 mod read;
+mod reader_inventory;
 
 use build::Building;
 

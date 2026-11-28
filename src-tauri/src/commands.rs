@@ -105,10 +105,19 @@ fn locate_reader(
 // `async` по той же причине, что у соседей: открытие запускает стороннюю
 // программу, а синхронная команда осталась бы на главном потоке и подвесила бы
 // окно на ее запуск, что запрещает 4.9.7.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-fn open_inventory(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    let inventory = std::path::Path::new(&path);
+async fn open_inventory(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || open_inventory_from_disk(&app, &path))
+        .await
+        .map_err(|_| said(CommandError::Opening))?
+}
+
+fn open_inventory_from_disk(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
+    use tauri::Manager as _;
+    use tauri_plugin_opener::OpenerExt as _;
+
+    let inventory = std::path::Path::new(path);
     // Only inspect the configured library parent. IPC also accepts standalone
     // inventories, whose location must not authorize recovery in another folder.
     if let Some(package) = inventory.parent().filter(|p| {
@@ -121,7 +130,6 @@ fn open_inventory(app: tauri::AppHandle, path: String) -> Result<(), String> {
         let parent = package
             .parent()
             .ok_or_else(|| said(CommandError::NotInventory))?;
-        use tauri::Manager as _;
         let chosen = app
             .path()
             .app_config_dir()
@@ -134,7 +142,20 @@ fn open_inventory(app: tauri::AppHandle, path: String) -> Result<(), String> {
         }
     }
     named_inventory(inventory).map_err(said)?;
-    tauri_plugin_opener::OpenerExt::opener(&app)
+    let opener = app.opener();
+    let view = app
+        .path()
+        .app_cache_dir()
+        .ok()
+        .and_then(|cache| crate::reader_inventory::prepare(inventory, &cache));
+    if view
+        .as_deref()
+        .and_then(std::path::Path::to_str)
+        .is_some_and(|view| opener.open_path(view, None::<&str>).is_ok())
+    {
+        return Ok(());
+    }
+    opener
         .open_path(path, None::<&str>)
         .map_err(|_| said(CommandError::Opening))
 }
