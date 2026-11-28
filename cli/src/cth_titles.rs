@@ -95,9 +95,8 @@ impl std::fmt::Display for Id {
 /// What the catalogue lists under one identifier.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
-    /// A title. Plain text, except that superscript — the determinatives, as
-    /// in `(<sup>LÚ</sup>AGRIG)` — is kept as `<sup>…</sup>`, the only markup a
-    /// title may hold. Without it `LÚ` would run into the word it qualifies.
+    /// A title. Determinatives such as `(<sup>LÚ</sup>AGRIG)` retain `<sup>`,
+    /// the only allowed markup. The catalogue's inline indices use Unicode.
     Titled(String),
     /// The catalogue reserves the number and assigns no text to it.
     Unassigned,
@@ -327,8 +326,9 @@ pub(crate) fn title_text(title: &str) -> String {
 /// Each entry is a paragraph of class `STD` holding a link to
 /// `hetkonk_abfrage.php?c=N` whose text is `CTH N`, then the title, then an
 /// empty keyword span. The title is read to the end of the paragraph, its tags
-/// dropped except `<sup>`, its entities decoded and its whitespace collapsed; a
-/// paragraph whose whole text is `unassigned` is [`Entry::Unassigned`].
+/// dropped except `<sup>`, with inline indices represented as Unicode. Entities
+/// are decoded and whitespace collapsed. A paragraph whose whole text is
+/// `unassigned` is [`Entry::Unassigned`].
 /// Refuses a page with no entries, or an entry whose link and text disagree.
 pub fn parse_catalog_page(html: &str) -> Result<Vec<(Id, Entry)>, String> {
     const PARA: &str = "<p class=\"STD\">";
@@ -376,15 +376,20 @@ pub fn parse_catalog_page(html: &str) -> Result<Vec<(Id, Entry)>, String> {
     Ok(out)
 }
 
-/// Drop every tag; with `keep_sup`, keep `<sup>` and `</sup>` as written.
-fn strip_tags(s: &str, keep_sup: bool) -> String {
+/// Strip tags, keeping the catalogue's scientific notation in titles.
+fn strip_tags(s: &str, keep_notation: bool) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(open) = rest.find('<') {
         out.push_str(&rest[..open]);
         let tag_end = rest[open..].find('>').map_or(rest.len(), |e| open + e + 1);
         let tag = &rest[open..tag_end];
-        if keep_sup {
+        if keep_notation {
+            if let Some((index, after)) = inline_index(&rest[open..]) {
+                out.push_str(&index);
+                rest = after;
+                continue;
+            }
             let name = tag
                 .trim_start_matches(['<', '/'])
                 .split(|c: char| c == '>' || c.is_whitespace())
@@ -402,6 +407,29 @@ fn strip_tags(s: &str, keep_sup: bool) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// The catalogue writes the vocabulary index `a` and numeric sign indices
+/// with CSS spans. Unicode keeps them visible in both HTML and plain text.
+fn inline_index(tail: &str) -> Option<(String, &str)> {
+    if let Some(after) = tail.strip_prefix(r#"<span class="AO--superscr">a</span>"#) {
+        return Some(("ᵃ".into(), after));
+    }
+    let (digits, after) = tail
+        .strip_prefix(r#"<span class="AO--index">"#)?
+        .split_once("</span>")?;
+    if digits.is_empty() {
+        return None;
+    }
+    let subscript = digits
+        .chars()
+        .map(|digit| {
+            digit
+                .to_digit(10)
+                .and_then(|n| char::from_u32('₀' as u32 + n))
+        })
+        .collect::<Option<String>>()?;
+    Some((subscript, after))
 }
 
 /// Decode the entities HTML text may carry: the five named, `&nbsp;`, and
@@ -660,6 +688,22 @@ mod tests {
         let wrong =
             r#"<p class="STD"><a href="/hetkonk/hetkonk_abfrage.php?c=2">CTH 3</a></span> X</p>"#;
         assert!(parse_catalog_page(wrong).is_err());
+    }
+
+    #[test]
+    fn catalogue_indices_are_visible_in_html_and_plain_text() {
+        let html = r#"<p class="STD"><a href="/hetkonk/hetkonk_abfrage.php?c=299">CTH 299</a></span> S<span class="AO--superscr">a</span></p>
+<p class="STD"><a href="/hetkonk/hetkonk_abfrage.php?c=653">CTH 653</a></span> (<sup>LÚ.MEŠ</sup><sum>UR.GI<span class="AO--index">7</span></sum>)</p>"#;
+        let entries = parse_catalog_page(html).expect("parses");
+        let compiled = catalog(&render_snapshot(&entries, "date", "digest"));
+        for (group, expected, plain) in [
+            ("CTH 299", "Sᵃ", "Sᵃ"),
+            ("CTH 653", "(<sup>LÚ.MEŠ</sup>UR.GI₇)", "(LÚ.MEŠUR.GI₇)"),
+        ] {
+            assert_eq!(compiled.lookup(Some(group)), Match::Exact(expected));
+            assert_eq!(title_html(expected), expected);
+            assert_eq!(title_text(expected), plain);
+        }
     }
 
     #[test]
