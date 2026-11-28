@@ -257,8 +257,12 @@ describe('the window is granted what it calls and nothing more', () => {
    * permission comes with it, and adding that permission means editing this
    * list, where the addition is seen.
    */
-  it('grants the core and the folder picker, and only them', () => {
-    expect(DEFAULT_CAPABILITY.permissions).toEqual(['core:default', 'dialog:allow-open'])
+  it('grants the window only event subscriptions and the folder picker', () => {
+    expect(DEFAULT_CAPABILITY.permissions).toEqual([
+      'core:event:allow-listen',
+      'core:event:allow-unlisten',
+      'dialog:allow-open',
+    ])
   })
 
   /** The picker is the page's only plugin call; the grant above is its reason. */
@@ -378,7 +382,11 @@ describe('the end-to-end contour cannot reach a release build', () => {
     const scanned = readdirSync(at('../../src-tauri/capabilities'))
     expect(scanned).toEqual(['default.json'])
     const e2e = json('../../src-tauri/capabilities-e2e/e2e.json')
-    expect(e2e.permissions).toEqual(['wdio-webdriver:default', 'wdio:default'])
+    expect(e2e.permissions).toEqual([
+      'wdio-webdriver:default',
+      'wdio:default',
+      'core:app:allow-version',
+    ])
     expect(TAURI_LIB).toContain('add_capability')
     expect(TAURI_LIB).toContain('capabilities-e2e/e2e.json')
   })

@@ -150,13 +150,20 @@ export function corpusLifecycle(): void {
       expect(checked).toBeGreaterThan(-1)
       expect(published).toBeGreaterThan(checked)
       expect(completed[published]?.built).toBe(23713)
+      // The edition selected during the build determines the published paths.
+      const publishedLocation = (await browser.tauri.execute(({ core }) =>
+        core.invoke('corpus_location'),
+      )) as CorpusLocation
+      expect(publishedLocation.downloads).toBe(location.downloads)
+      expect(publishedLocation.package_exists).toBe(true)
+      expect(publishedLocation.inventory_exists).toBe(true)
       const stats = (await browser.tauri.execute(
         ({ core }, path) => core.invoke('corpus_stats', { path }),
-        location.package,
+        publishedLocation.package,
       )) as CorpusStats
       expect(stats.manuscripts).toBe(23936)
       expect(stats.groups).toBe(663)
-      expect(readFileSync(location.inventory, 'utf8')).toContain('.pdf')
+      expect(readFileSync(publishedLocation.inventory, 'utf8')).toContain('.pdf')
       const beforeCancel = filesBelow(location.downloads)
       expect(beforeCancel.filter(([file]) => file.endsWith('.xml'))).toHaveLength(23936)
       expect(beforeCancel.filter(([file]) => file.endsWith('.pdf'))).toHaveLength(23713)

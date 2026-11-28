@@ -42,6 +42,30 @@ describe('Aruna window', () => {
     expect(version).toBe(shellVersion())
   })
 
+  it('can subscribe to events but cannot send them from the page', async () => {
+    const emissions = await browser.tauri.execute(async () => {
+      const { event } = (
+        window as typeof window & {
+          __TAURI__: { event: typeof import('@tauri-apps/api/event') }
+        }
+      ).__TAURI__
+      const unsubscribe = await event.listen('aruna-acl-check', () => {})
+      await unsubscribe()
+      return await Promise.all(
+        [event.emit('aruna-acl-check'), event.emitTo('main', 'aruna-acl-check')].map((result) =>
+          result.then(
+            () => 'resolved',
+            (error: unknown) => String(error),
+          ),
+        ),
+      )
+    })
+    expect(emissions).toHaveLength(2)
+    for (const emission of emissions as string[]) {
+      expect(emission).toMatch(/not allowed/i)
+    }
+  })
+
   /**
    * Сборка доходит до ядра и возвращается типизированным отказом.
    *
