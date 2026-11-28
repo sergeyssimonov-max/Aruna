@@ -621,6 +621,13 @@ boundary is narrower here — one file, the one `paths::OUTPUT_FILE_NAME` names,
 anywhere on disk — and the refusal comes back as a sentence the window can show
 as it stands.
 
+The command opens legacy inventories in the current layout when a saved package
+manifest accounts for every original document link. The core renders the page from
+the manifest and the shell writes it to the app cache on a blocking worker. The file
+URL in the page resolves the existing links to the original package. The package is
+read only. The original inventory is used when it already has the current layout,
+when its links cannot be reproduced, or when the cache cannot be used.
+
 | event | payload |
 |---|---|
 | `build-progress` | `{ job, stage, done, total, built, manuscripts, groups, note }` |
