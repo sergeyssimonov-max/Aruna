@@ -845,6 +845,32 @@ mod tests {
     }
 
     #[test]
+    fn beta_editions_share_the_inventory_layout() {
+        let records = [
+            rec("KBo 3.22", Some("CTH 1"), 1, "Henry J.A. Lewis", "2025"),
+            rec("KBo 12.3", Some("CTH 2"), 2, "A", "2016"),
+        ];
+        let corpus = CorpusPresentation::plain(&records, "");
+        let [beta03, beta04] = [
+            (crate::download::ZENODO_ZIP_MD5, "0.3 (2026-05-21)"),
+            ("a31a1ac9808ac77432466a910ed85969", "0.4 (2026-11-19)"),
+        ]
+        .map(|(digest, version)| {
+            let edition = crate::editions::known_digest(digest).expect("published edition");
+            let html = render(&corpus, "", Some(&edition));
+            let caption = format!(
+                "<span>Corpus edition: Thesaurus Linguarum Hethaeorum digitalis (TLHdig) Beta Version {version}</span>"
+            );
+            assert!(html.contains(&caption));
+            assert!(html.contains("<span>Corpus creators: "));
+            assert!(html.contains("TLHdig documents: 2"));
+            assert_eq!(html.matches("<table aria-label=").count(), 2);
+            html.replacen(&caption, "<span>Corpus edition:</span>", 1)
+        });
+        assert_eq!(beta03, beta04, "the edition caption is the only difference");
+    }
+
+    #[test]
     fn each_cth_table_names_its_group_and_keeps_the_global_row_numbers() {
         let html = render_html(
             &[
