@@ -367,7 +367,7 @@ struct Manifest {
     source: Option<Source>,
 }
 #[derive(Deserialize)]
-struct Source {
+pub(crate) struct Source {
     archive_md5: Option<String>,
     zenodo: Option<Edition>,
 }
@@ -419,7 +419,10 @@ pub fn caption_from_manifest_source(
     Ok(resolve_installed_source(source, package_name)?.map(|edition| edition.caption()))
 }
 
-fn resolve_installed_source(source: Option<Source>, package_name: &str) -> Result<Option<Edition>> {
+pub(crate) fn resolve_installed_source(
+    source: Option<Source>,
+    package_name: &str,
+) -> Result<Option<Edition>> {
     let Some(Source {
         archive_md5: Some(archive_md5),
         zenodo,

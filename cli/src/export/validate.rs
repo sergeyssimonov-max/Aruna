@@ -40,7 +40,7 @@ pub(crate) const MAX_MANIFEST: u64 = 64 * 1024 * 1024;
 ///
 /// `read_to_string` on a path from outside is an unbounded read, and the
 /// validator is meant to be pointed at directories this program did not write.
-fn read_inventory(path: &Path) -> Result<String> {
+pub(super) fn read_inventory(path: &Path) -> Result<String> {
     read_bounded(path, MAX_INVENTORY)
 }
 

@@ -29,7 +29,9 @@ pub mod normalize;
 #[cfg(test)]
 mod package_ceiling_tests;
 pub mod pdf;
+mod reader_inventory;
 mod recovery;
+pub use reader_inventory::reader_inventory_html;
 pub use recovery::reader_paths;
 mod staging;
 #[cfg(test)]

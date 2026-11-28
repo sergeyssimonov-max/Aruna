@@ -95,6 +95,7 @@ const MARKUP: readonly {
     artifact: 'document.html',
     props: {
       ...placeholders(
+        'base',
         'source',
         'authors',
         'fonts',

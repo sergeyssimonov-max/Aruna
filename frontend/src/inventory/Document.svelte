@@ -24,6 +24,7 @@
    * begin at the doctype — see `DOCUMENT` in `cli/src/html.rs`.
    */
   const {
+    base = '',
     style = '',
     script = '',
     source = '',
@@ -35,6 +36,8 @@
     legend = '',
     tables = '',
   }: {
+    /** Base element for an inventory opened from the reader cache. Empty in an export. */
+    base?: string
     /** The whole stylesheet, three sections joined in `style.rs`. */
     style?: string
     /** The client script, bundled from `main.ts` by this same build. */
@@ -67,7 +70,7 @@
 {@html '<!DOCTYPE html>'}
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="utf-8" />{@html base}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Thesaurus Linguarum Hethaeorum Digitalis</title>
     <svelte:element this={"style"}>{@html style}</svelte:element>

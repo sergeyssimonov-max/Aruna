@@ -268,6 +268,24 @@ pub(crate) fn render(
     generated_at: &str,
     edition: Option<&crate::editions::Edition>,
 ) -> String {
+    render_document(corpus, generated_at, edition, "")
+}
+
+pub(crate) fn render_reader(
+    corpus: &CorpusPresentation<'_>,
+    edition: Option<&crate::editions::Edition>,
+    directory_url: &str,
+) -> String {
+    let base = format!("<base href=\"{}\"/>", escape_html(directory_url));
+    render_document(corpus, "", edition, &base)
+}
+
+fn render_document(
+    corpus: &CorpusPresentation<'_>,
+    generated_at: &str,
+    edition: Option<&crate::editions::Edition>,
+    base: &str,
+) -> String {
     // The stylesheet is assembled in [`crate::style`] rather than held here.
     // It was shared with the CTH group pages until those were given up on
     // 2026-08-23; the seam stays because the print and screen rules are still
@@ -282,6 +300,7 @@ pub(crate) fn render(
     filled(
         DOCUMENT,
         &[
+            ("BASE", base),
             ("STYLE", &css),
             ("SCRIPT", INVENTORY_SCRIPT),
             (
@@ -305,6 +324,20 @@ pub(crate) fn render(
             ("TABLES", &render_tables(corpus)),
         ],
     )
+}
+
+/// The current presentation includes both the styling and the filter that
+/// manages column headings. Existing Beta 0.4 exports already have both.
+pub(crate) fn has_current_inventory_layout(html: &str) -> bool {
+    let block = |open, close| {
+        html.split_once(open)
+            .and_then(|(_, rest)| rest.split_once(close))
+            .map(|(content, _)| content.trim())
+    };
+    block("<style>", "</style>") == Some(crate::style::inventory_css().trim())
+        && block("<script>", "</script>") == Some(INVENTORY_SCRIPT.trim())
+        && html.contains("<span>Corpus edition: ")
+        && html.contains("<span class=\"count\">TLHdig documents: ")
 }
 
 /// Render one table per group. Row numbers run across the whole inventory.
