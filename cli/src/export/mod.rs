@@ -240,8 +240,8 @@ fn collision_key(relative: &Path) -> String {
 /// Decide where every fragment goes, refusing to put two in one place.
 ///
 /// Sigla repeat: 34 pairs share a siglum inside one CTH group, and they are
-/// different documents. The second and later get a suffix taken from the
-/// archive path they came from, so both survive.
+/// different documents. The second and later get a suffix taken from their
+/// archive directory and, if needed, their source filename.
 ///
 /// Placement follows the caller's order. During export, the first document
 /// placed at a given path keeps the unsuffixed name.
@@ -305,10 +305,17 @@ impl PlacementNames {
 
         let mut relative = output_path(group, base);
         if self.taken.contains_key(&collision_key(&relative)) {
-            // Stable, and derived from the one thing that is unique per
-            // document: where it sits in the archive.
             let suffix = disambiguator(&fragment.source);
             relative = naming::twin_path(group, base, &suffix);
+            if self
+                .taken
+                .get(&collision_key(&relative))
+                .is_some_and(|first| first != &fragment.source)
+            {
+                // Two source files in one archive folder may carry the same siglum.
+                let filename = fragment.source.rsplit('/').next().unwrap_or_default();
+                relative = naming::twin_path(group, base, &format!("{suffix}; {filename}"));
+            }
         }
 
         if let Some(first) = self.taken.get(&collision_key(&relative)) {
@@ -1636,15 +1643,34 @@ mod tests {
         }
     }
 
-    /// Three of a kind: the suffix is taken from the archive directory, so a
-    /// third document from a directory already used cannot be placed and the
-    /// build says so instead of overwriting.
+    #[test]
+    fn a_shared_archive_folder_can_contain_two_files_with_the_same_siglum() {
+        let fragments = [
+            fragment("KUB 19.6+", "CTH 76", "root/CTH 76_XML_TLH/KUB 19.6+.xml"),
+            fragment("KUB 19.6+", "CTH 76", "root/CTH 76_XML_SVH/KUB 19.6+.xml"),
+            fragment("KUB 19.6+", "CTH 76", "root/CTH 76_XML_SVH/KBo 19.73a+.xml"),
+        ];
+        let paths: Vec<_> = place(&fragments)
+            .expect("all three documents have separate paths")
+            .into_iter()
+            .map(|p| p.relative)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                PathBuf::from("CTH 76/KUB 19.6+.xml"),
+                PathBuf::from("CTH 76/KUB 19.6+ (CTH 76_XML_SVH).xml"),
+                PathBuf::from("CTH 76/KUB 19.6+ (CTH 76_XML_SVH; KBo 19.73a+.xml).xml")
+            ]
+        );
+    }
+
     #[test]
     fn a_collision_the_suffix_cannot_resolve_is_an_error_not_an_overwrite() {
         let fragments = vec![
             fragment("KBo 1.1", "CTH 5", "root/CTH 5_XML_HFR/a.xml"),
             fragment("KBo 1.1", "CTH 5", "root/CTH 5_XML_HFR/b.xml"),
-            fragment("KBo 1.1", "CTH 5", "root/CTH 5_XML_HFR/c.xml"),
+            fragment("KBo 1.1", "CTH 5", "root/CTH 5_XML_HFR/b.xml"),
         ];
         let err = place(&fragments).expect_err("the third has nowhere to go");
         match err {

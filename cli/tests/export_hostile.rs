@@ -146,13 +146,13 @@ fn a_siglum_that_is_a_path_stays_one_file_inside_one_group() {
 #[test]
 fn two_documents_that_want_one_path_stop_the_build_rather_than_overwrite() {
     let dir = tempdir().expect("tempdir");
-    // Same siglum, same group, same directory. The second can still be told
-    // apart — it takes the directory as a suffix — but the third has nothing
-    // left, and must not quietly become the second.
+    // The archive paths differ, but neither the immediate directory nor the
+    // filename can distinguish these entries after relocation.
     let entries = [
-        text("root/CTH 5_XML_HFR/one.xml", "KBo 1.1"),
-        text("root/CTH 5_XML_HFR/two.xml", "KBo 1.1"),
-        text("root/CTH 5_XML_HFR/three.xml", "KBo 1.1"),
+        text("first/CTH 5_XML_HFR/one.xml", "KBo 1.1"),
+        text("second/CTH 5_XML_HFR/one.xml", "KBo 1.1"),
+        text("third/CTH 5_XML_HFR/one.xml", "KBo 1.1"),
+        text("fourth/CTH 5_XML_HFR/one.xml", "KBo 1.1"),
     ];
     let zip = archive(dir.path(), &entries);
     let destination = dir.path().join("out");
@@ -168,7 +168,7 @@ fn two_documents_that_want_one_path_stop_the_build_rather_than_overwrite() {
         Err(ArunaError::ExportCollision { .. }) => {}
         Err(other) => panic!("wrong error: {other}"),
         Ok(built) => panic!(
-            "built {} documents from three that collide",
+            "built {} documents from entries that collide",
             built.documents
         ),
     }
