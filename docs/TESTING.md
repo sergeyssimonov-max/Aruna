@@ -71,9 +71,10 @@ under `src-tauri/src/tests/`; their root module names and the heavy-test filters
 are preserved. Only the poisoned-mutex test moved to `build::tests`, where it
 can inspect the private mutex without exposing it to other modules.
 
-The six native WebdriverIO smoke scenarios remain the default. To also run a
-real build, a concurrent-build refusal and cancellation of a rebuild during PDF
-conversion, supply a prepared cache containing the pinned corpus archive:
+The seven native WebdriverIO smoke scenarios include event subscription and
+a check that the window cannot emit events. To also run a real build, a
+concurrent-build refusal and cancellation of a rebuild during PDF conversion,
+supply a prepared cache containing the pinned corpus archive:
 
 ```sh
 ARUNA_E2E_CORPUS_CACHE=/absolute/path/to/prepared-cache pnpm --dir frontend test:e2e
@@ -82,7 +83,7 @@ ARUNA_E2E_CORPUS_CACHE=/absolute/path/to/prepared-cache pnpm --dir frontend test
 The cache must be a real directory containing only regular files and
 directories; symlinks and other special entries are refused. The runner copies
 it into its isolation directory; it does not use the source cache for writes.
-The seventh scenario uses the paths returned by
+The optional corpus scenario uses the paths returned by
 `corpus_location`, asserts that they belong to the isolated home, starts and
 cancels builds through the real UI, observes the native `build-progress` events,
 and compares every output path and SHA-256 after cancellation. A successful
