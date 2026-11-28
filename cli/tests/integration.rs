@@ -252,6 +252,10 @@ fn real_fixture_zip_if_present() {
         assert!(!r.title.is_empty(), "record {i} has no title");
         assert!(!r.authorship.is_empty(), "record {i} has no authorship");
         assert!(!r.year.is_empty(), "record {i} has no year");
+        assert!(
+            r.year == MISSING || r.authorship != MISSING,
+            "record {i} has a year without a named credit"
+        );
         assert!(!r.sigla.is_empty(), "record {i} has no sigla");
     }
 
@@ -270,21 +274,9 @@ fn real_fixture_zip_if_present() {
 
 /// How much of each column the corpus actually fills — printed, and floored.
 ///
-/// A field that is present in the document but not in the record shows as the
-/// missing-value dash, exactly like a field the corpus never recorded, and
-/// nothing distinguished the two. The editor column was 62% dashes for months;
-/// measured against the archive, 549 of those documents did name a person, in
-/// an `author=` attribute the parser did not read. The rest — 14 349 — name
-/// nobody anywhere in the file, which is a fact about TLHdig and not about
-/// this program.
-///
-/// The floors below are what the corpus supports today, a little under the
-/// measured values. They are a tripwire rather than a target: a drop means the
-/// parser stopped seeing something it used to see, and it is worth finding out
-/// which before shipping a table full of dashes.
-///
-/// Measured on TLHdig Beta 0.3 (23 936 manuscripts):
-/// editor 40.1%, year 100%, lang 99.1%, corpus 100%, inventory number 11.6%.
+/// A credit is counted only for authorship, transliteration or editing. Its
+/// date belongs to the same record in the header. Coverage of those fields
+/// is 33.2% on Beta 0.3 and 28.2% on Beta 0.4, so the floors cover both editions.
 fn report_coverage(records: &[ManuscriptRecord]) {
     let total = records.len();
     let share = |filled: usize| 100.0 * filled as f64 / total as f64;
@@ -309,8 +301,8 @@ fn report_coverage(records: &[ManuscriptRecord]) {
     }
 
     for (name, filled, floor) in [
-        ("editor", editor, 39.0),
-        ("year", year, 99.0),
+        ("editor", editor, 27.0),
+        ("year", year, 27.0),
         ("lang", lang, 98.0),
         ("corpus", corpus, 99.0),
         ("inv", inv, 10.0),

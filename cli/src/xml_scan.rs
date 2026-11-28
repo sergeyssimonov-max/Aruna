@@ -375,6 +375,11 @@ pub fn strip_tags_bytes(hay: &[u8]) -> Vec<u8> {
 /// Call `f(local_name, attributes_slice)` for every start tag.
 /// If `f` returns `true`, scanning stops early.
 pub fn for_each_start_tag(hay: &[u8], mut f: impl FnMut(&[u8], &[u8]) -> bool) {
+    for_each_start_tag_at(hay, |local, attrs, _| f(local, attrs));
+}
+
+/// Also pass the offset where the content of the element begins.
+pub(crate) fn for_each_start_tag_at(hay: &[u8], mut f: impl FnMut(&[u8], &[u8], usize) -> bool) {
     let mut walk = tags(hay);
     while let Some(tag) = walk.next() {
         let Tag::Start(start) = tag else { continue };
@@ -386,7 +391,7 @@ pub fn for_each_start_tag(hay: &[u8], mut f: impl FnMut(&[u8], &[u8]) -> bool) {
         // own attributes — over a body of `<w mrp1="…">` elements that is most
         // of the document, scanned twice.
         walk.resume_at(content);
-        if f(start.name, attrs) {
+        if f(start.name, attrs, content) {
             return;
         }
     }

@@ -145,26 +145,13 @@ fn main() -> ExitCode {
 /// What each extractor costs, in the order and under the conditions
 /// `parse_windows` actually runs them.
 ///
-/// The year fallback is only consulted when the editor did not carry one, and
-/// timing it over every document would report a cost the program never pays —
-/// so the condition is reproduced rather than flattened. The sum lands near the
-/// `fields` figure above, which is the check that nothing here is measuring a
-/// different shape from the parse.
 fn per_field(documents: &[Document], runs: usize, warmup: usize, mib: f64) {
-    const NAMES: [&str; 7] = [
-        "sigla",
-        "cth",
-        "editor+year",
-        "year fallback",
-        "inv",
-        "lang",
-        "corpus",
-    ];
-    let mut times: [Vec<Duration>; 7] = Default::default();
+    const NAMES: [&str; 6] = ["sigla", "cth", "editor+year", "inv", "lang", "corpus"];
+    let mut times: [Vec<Duration>; NAMES.len()] = Default::default();
     let prepared: Vec<Windows<'_>> = documents.iter().map(|d| Windows::of(&d.text)).collect();
 
     for run in 1..=(warmup + runs) {
-        let mut round = [Duration::ZERO; 7];
+        let mut round = [Duration::ZERO; NAMES.len()];
 
         for (document, w) in documents.iter().zip(&prepared) {
             let (header, window, path) = (w.header, w.window, document.path.as_str());
@@ -180,31 +167,23 @@ fn per_field(documents: &[Document], runs: usize, warmup: usize, mib: f64) {
             black_box(&cth);
 
             let start = Instant::now();
-            let (editor, year) = fields::extract_editor_and_year(header);
+            let credit = fields::extract_editor_and_year(header);
             round[2] += start.elapsed();
-            black_box(&editor);
-
-            // Only when the editor did not carry one, which is what the parse does.
-            if year.is_none() {
-                let start = Instant::now();
-                let fallback = fields::extract_year_fallback(header, window);
-                round[3] += start.elapsed();
-                black_box(&fallback);
-            }
+            black_box(&credit);
 
             let start = Instant::now();
             let inv = fields::extract_inv(header, window);
-            round[4] += start.elapsed();
+            round[3] += start.elapsed();
             black_box(&inv);
 
             let start = Instant::now();
             let lang = fields::extract_lang(window);
-            round[5] += start.elapsed();
+            round[4] += start.elapsed();
             black_box(&lang);
 
             let start = Instant::now();
             let corpus = fields::extract_corpus(path);
-            round[6] += start.elapsed();
+            round[5] += start.elapsed();
             black_box(&corpus);
         }
 

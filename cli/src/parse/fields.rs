@@ -10,8 +10,8 @@
 
 use super::MISSING;
 use crate::xml_scan::{
-    attr_value, eq_ci, find_ci, find_close_tag, find_cth_number, find_open_tags, find_year,
-    for_each_start_tag, strip_tags_bytes, tag_text,
+    attr_value, eq_ci, find_ci, find_close_tag, find_cth_number, find_open_tags,
+    for_each_start_tag, for_each_start_tag_at, strip_tags_bytes, tag_text,
 };
 use std::collections::HashMap;
 use std::path::Path;
@@ -148,173 +148,100 @@ pub fn extract_cth(header: &str, xml: &str, path: &str) -> Option<String> {
     find_cth_number(early).map(|n| format!("CTH {}", utf8(n)))
 }
 
-/// Priority for authorship roles (Übernahme / transliteration first).
+/// Credits for the text itself, in order of preference. The AOxml tags
+/// `uebern` and `trlst` credit the adoption and preparation of transliterations.
+/// Annotations, proofreading, validation and catalogue work remain in the XML.
 const EDITOR_ROLE_PRIORITY: &[&[u8]] = &[
+    b"author",
     b"uebern",
     b"trlst",
     b"transliteration",
     b"editor",
-    b"resp",
-    b"name",
-    b"kor1kf",
-    b"kor",
-    b"kor2",
-    b"annot",
-    b"author",
-    b"val",
-    b"format",
-    b"kolon",
-    b"cth",
 ];
 
-/// Attributes that name the person, in the order they are believed.
-///
-/// `editor=` is what most of the corpus uses. `author=` is the newer TLH
-/// files' spelling — `<author date="2026-05-11" author="Daniel Schwemer"/>` —
-/// and reading only the first name left 549 manuscripts crediting nobody while
-/// the document named someone all along.
-///
-/// `src=` is deliberately not here, though it sits on 27% of documents and
-/// looks like initials. It appears only on `<uebern>`, beside that element's
-/// own `editor=`, and holds where the transliteration was taken over *from*
-/// (`MZ`, `JL`, `DBH`) — the provenance of the takeover, not who made it.
-const EDITOR_ATTRS: &[&[u8]] = &[b"editor", b"author"];
-
-/// Editor and, when the same element carries it, the year of that edition.
-///
-/// The two travel together because they answer one question — who last worked
-/// on this document, and when — and taking the year from a different element
-/// than the editor would credit one person's work to another's date. The year
-/// is optional here; [`extract_year_fallback`] takes over when the winning
-/// element carries no date.
+/// The author or editor, and the year recorded on that very element.
+/// Creation and revision dates describe the electronic record, so a credit
+/// without its own date keeps a blank year.
 pub fn extract_editor_and_year(header: &str) -> (Option<String>, Option<String>) {
-    // A TEI-like element naming a person wins outright: it spells out a full
-    // name, where the AOxml roles below carry initials.
-    for tag in [b"name".as_slice(), b"persName", b"author"] {
-        if let Some(name) = text_of(header, tag).filter(|text| !is_auto_editor(text)) {
-            return (
-                Some(name),
-                find_year(header.as_bytes()).map(|y| utf8(&y).to_string()),
-            );
-        }
-    }
-
-    // Otherwise the best `editor=`/`author=` attribute in the header, by role.
     let mut best: Option<Credit> = None;
-    for_each_start_tag(header.as_bytes(), |local, attrs| {
-        if let Some(candidate) = Credit::read(local, attrs) {
+    let bytes = header.as_bytes();
+    for_each_start_tag_at(bytes, |local, attrs, content| {
+        if let Some(candidate) = Credit::read(bytes, local, attrs, content) {
             if candidate.beats(best.as_ref()) {
                 best = Some(candidate);
             }
         }
-        false // every element is considered; the ranking decides
+        false
     });
 
     match best {
-        Some(credit) => (Some(credit.editor), credit.year),
+        Some(credit) => (Some(credit.name), credit.year),
         None => (None, None),
     }
 }
 
-/// Someone credited on one element of the header, and how strong the claim is.
 struct Credit {
-    /// Index into [`EDITOR_ROLE_PRIORITY`]; lower is a stronger claim.
+    /// Index into [`EDITOR_ROLE_PRIORITY`], with the preferred role first.
     rank: usize,
-    editor: String,
-    /// The date on the same element, when it carries a usable one.
+    name: String,
     year: Option<String>,
 }
 
 impl Credit {
-    /// Read one element's claim, or `None` if it credits nobody.
-    fn read(local: &[u8], attrs: &[u8]) -> Option<Credit> {
-        let raw = EDITOR_ATTRS.iter().find_map(|key| attr_value(attrs, key))?;
-        let editor = normalize_ws(utf8(raw));
-        if editor.is_empty() || is_auto_editor(&editor) {
-            return None;
-        }
-        Some(Credit {
-            rank: EDITOR_ROLE_PRIORITY
-                .iter()
-                .position(|role| eq_ci(local, role))
-                .unwrap_or(usize::MAX),
-            editor,
-            year: attr_value(attrs, b"date").and_then(|date| year_from_date_value(utf8(date))),
+    fn read(header: &[u8], local: &[u8], attrs: &[u8], content: usize) -> Option<Self> {
+        let rank = EDITOR_ROLE_PRIORITY
+            .iter()
+            .position(|role| eq_ci(local, role))?;
+        let attributes: [&[u8]; 2] = if eq_ci(local, b"author") {
+            [b"author", b"editor"]
+        } else {
+            [b"editor", b"author"]
+        };
+        // On `uebern`, `src=` names the source of the transliteration.
+        let name = attributes
+            .iter()
+            .filter_map(|key| attr_value(attrs, key))
+            .map(|value| normalize_ws(utf8(value)))
+            .find(|name| is_person(name))
+            .or_else(|| {
+                if attrs.ends_with(b"/") {
+                    return None;
+                }
+                let end = find_close_tag(header, content, local)?;
+                text_of_span(&header[content..end]).filter(|name| is_person(name))
+            })?;
+        Some(Self {
+            rank,
+            name,
+            year: attr_value(attrs, b"date").and_then(year_from_date_value),
         })
     }
 
-    /// Whether this claim should replace `current`.
-    ///
-    /// A stronger role wins. Between equals the one carrying a date wins,
-    /// because the year is taken from the same element as the editor — a date
-    /// borrowed from elsewhere would credit one person's work to another's.
-    fn beats(&self, current: Option<&Credit>) -> bool {
-        match current {
-            None => true,
-            Some(best) => {
-                self.rank < best.rank
-                    || (self.rank == best.rank && best.year.is_none() && self.year.is_some())
-            }
-        }
+    /// Keep the first credit of a given role unless only the later one is dated.
+    fn beats(&self, current: Option<&Self>) -> bool {
+        current.is_none_or(|best| {
+            self.rank < best.rank
+                || (self.rank == best.rank && best.year.is_none() && self.year.is_some())
+        })
     }
 }
 
-/// Names that mean "no person edited this".
-fn is_auto_editor(s: &str) -> bool {
-    let l = s.to_ascii_lowercase();
-    l == "auto" || l == "system" || l == "hfr"
-}
-
-/// Year when the editor's own element carried no usable date.
-pub fn extract_year_fallback(header: &str, xml: &str) -> Option<String> {
-    /// Elements whose `date=` says when this edition was made.
-    const DATED_ELEMENTS: &[&[u8]] = &[
-        b"creation-date",
-        b"AOxml-creation",
-        b"kor2",
-        b"kor1",
-        b"date",
-    ];
-
-    let dated = first_in_start_tags(header, |local, attrs| {
-        DATED_ELEMENTS
+fn is_person(name: &str) -> bool {
+    !name.is_empty()
+        && !["auto", "system", "hfr"]
             .iter()
-            .any(|tag| eq_ci(local, tag))
-            .then(|| attr_value(attrs, b"date").and_then(|date| year_from_date_value(utf8(date))))?
-    });
-    if dated.is_some() {
-        return dated;
-    }
-
-    // TEI writes it as text: `<date>2019</date>`.
-    if let Some(text) = first_tag_text(header, b"date") {
-        let from_text = year_from_date_value(&text)
-            .or_else(|| find_year(text.as_bytes()).map(|y| utf8(&y).to_string()));
-        if from_text.is_some() {
-            return from_text;
-        }
-    }
-
-    // Last resort: any plausible year in the header, then in the document's
-    // opening bytes.
-    find_year(header.as_bytes())
-        .or_else(|| find_year(xml.as_bytes().get(..2048.min(xml.len())).unwrap_or(b"")))
-        .map(|y| utf8(&y).to_string())
+            .any(|marker| name.eq_ignore_ascii_case(marker))
 }
 
-/// Leading year of an ISO-ish date value, if it is a plausible edition year.
-fn year_from_date_value(raw: &str) -> Option<String> {
-    let t = raw.trim();
-    if t.len() >= 4 && t.as_bytes()[0].is_ascii_digit() {
-        let y = &t.as_bytes()[..4];
-        if y.iter().all(u8::is_ascii_digit) {
-            let n: u32 = utf8(y).parse().ok()?;
-            if (1900..=2100).contains(&n) {
-                return Some(utf8(y).to_string());
-            }
-        }
-    }
-    None
+/// A bare year or the leading year of an ISO-style date or timestamp.
+fn year_from_date_value(raw: &[u8]) -> Option<String> {
+    let value = utf8(raw).trim();
+    let year = value.get(..4)?;
+    let number = year.parse::<u32>().ok()?;
+    (year.bytes().all(|byte| byte.is_ascii_digit())
+        && (1900..=2100).contains(&number)
+        && matches!(value.as_bytes().get(4), None | Some(b'-')))
+    .then(|| year.to_owned())
 }
 
 /// Museum / excavation inventory number.

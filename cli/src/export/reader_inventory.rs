@@ -208,6 +208,7 @@ mod tests {
         assert_eq!(view.matches("<table aria-label=").count(), 2);
         assert_eq!(inventory::hrefs(&view), [BASE, PDF, XML]);
         assert!(view.contains("Lewis &amp; Co."));
+        assert!(view.contains("year in the saved inventory"));
         assert_eq!(fs::read(&inventory).unwrap(), original);
         assert_eq!(fs::read(&path).unwrap(), manifest);
 

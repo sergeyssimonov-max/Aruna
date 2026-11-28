@@ -76,12 +76,12 @@ const COLUMNS: [Column; 6] = [
     Column {
         head: "Editor",
         class: "c-ed",
-        legend: "transliteration / edition author",
+        legend: "credited author, transliterator or editor",
     },
     Column {
         head: "Year",
         class: "c-year",
-        legend: "edition year",
+        legend: "year recorded with the named credit",
     },
 ];
 
@@ -268,7 +268,7 @@ pub(crate) fn render(
     generated_at: &str,
     edition: Option<&crate::editions::Edition>,
 ) -> String {
-    render_document(corpus, generated_at, edition, "")
+    render_document(corpus, generated_at, edition, None)
 }
 
 pub(crate) fn render_reader(
@@ -276,31 +276,31 @@ pub(crate) fn render_reader(
     edition: Option<&crate::editions::Edition>,
     directory_url: &str,
 ) -> String {
-    let base = format!("<base href=\"{}\"/>", escape_html(directory_url));
-    render_document(corpus, "", edition, &base)
+    render_document(corpus, "", edition, Some(directory_url))
 }
 
 fn render_document(
     corpus: &CorpusPresentation<'_>,
     generated_at: &str,
     edition: Option<&crate::editions::Edition>,
-    base: &str,
+    saved_directory: Option<&str>,
 ) -> String {
     // The stylesheet is assembled in [`crate::style`] rather than held here.
     // It was shared with the CTH group pages until those were given up on
     // 2026-08-23; the seam stays because the print and screen rules are still
     // built from one source.
     let css = crate::style::inventory_css();
-    // Not the `Editor` column, which says who edited one manuscript. These four
-    // are credited with the corpus itself, and the label has to keep the two
-    // apart on a page that shows both.
+    // These authors are credited with the corpus as a whole.
     let authors = escape_html(
         &edition.map_or_else(|| "Not specified for this archive".into(), |e| e.authors()),
     );
+    let base = saved_directory
+        .map(|url| format!("<base href=\"{}\"/>", escape_html(url)))
+        .unwrap_or_default();
     filled(
         DOCUMENT,
         &[
-            ("BASE", base),
+            ("BASE", &base),
             ("STYLE", &css),
             ("SCRIPT", INVENTORY_SCRIPT),
             (
@@ -320,7 +320,7 @@ fn render_document(
             ("GENERATED", &generated_line(generated_at)),
             ("MANUSCRIPTS", &corpus.manuscripts().to_string()),
             ("GROUPS", &corpus.groups.len().to_string()),
-            ("LEGEND", &legend()),
+            ("LEGEND", &legend(saved_directory.is_some())),
             ("TABLES", &render_tables(corpus)),
         ],
     )
@@ -550,11 +550,18 @@ fn per_column(template: &str, hole: &str, entry: impl Fn(&Column) -> String) -> 
 }
 
 /// What each column holds, spelled out above the table.
-fn legend() -> String {
+fn legend(saved: bool) -> String {
     per_column(DOCUMENT, "LEGEND", |column| {
+        let description = match (saved, column.head) {
+            (true, "Editor") => "name in the saved inventory; may refer to later work",
+            (true, "Year") => {
+                "year in the saved inventory; may reflect creation or revision of the record"
+            }
+            _ => column.legend,
+        };
         filled(
             trimmed(LEGEND_ENTRY),
-            &[("HEAD", column.head), ("LEGEND", column.legend)],
+            &[("HEAD", column.head), ("LEGEND", description)],
         )
     })
 }

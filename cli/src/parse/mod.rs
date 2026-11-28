@@ -29,7 +29,6 @@ pub use classify::{is_manuscript_xml, looks_like_manuscript};
 
 use fields::{
     extract_corpus, extract_cth, extract_editor_and_year, extract_inv, extract_lang, extract_sigla,
-    extract_year_fallback,
 };
 
 use std::borrow::Cow;
@@ -52,9 +51,9 @@ pub struct ManuscriptRecord {
     pub cth: Option<String>,
     /// Numeric CTH key for ordering (`547` from `CTH 547`); `u32::MAX` if missing.
     pub cth_num: u32,
-    /// Modern editor / transliterator (initials or full name).
+    /// Author, transliterator or editor credited in the XML.
     pub authorship: String,
-    /// Edition / digitalisation year.
+    /// Year recorded on the selected credit.
     pub year: String,
     /// Language codes the text uses, most-used first (`Hit`, `Hit, Hur`, …).
     pub lang: String,
@@ -169,10 +168,7 @@ fn parse_with_languages(path: &str, windows: Windows<'_>, xml: &str) -> Manuscri
 
     let sigla = extract_sigla(header, window, path);
     let cth = extract_cth(header, window, path);
-    let (authorship, year_from_editor) = extract_editor_and_year(header);
-    let year = year_from_editor
-        .or_else(|| extract_year_fallback(header, window))
-        .unwrap_or_else(|| MISSING.to_string());
+    let (authorship, year) = extract_editor_and_year(header);
 
     let cth_num = cth
         .as_ref()
@@ -189,7 +185,7 @@ fn parse_with_languages(path: &str, windows: Windows<'_>, xml: &str) -> Manuscri
         cth,
         cth_num,
         authorship: authorship.unwrap_or_else(|| MISSING.to_string()),
-        year,
+        year: year.unwrap_or_else(|| MISSING.to_string()),
         lang: extract_lang(xml),
         inv: extract_inv(header, window),
         corpus: extract_corpus(path),
@@ -439,7 +435,7 @@ mod tests {
         </meta>"#;
         let r = parse_manuscript("CTH 17_XML_HAnn/KUB 23.117.xml", xml);
         assert!(r.title.contains("CTH 17") || r.title.contains("KUB"));
-        assert_eq!(r.year, "2021");
+        assert_eq!(r.year, MISSING);
     }
 
     #[test]
@@ -449,14 +445,14 @@ mod tests {
         </AOHeader></AOxml>"#;
         let r = parse_manuscript("other/KBo 55.173.xml", xml);
         assert_eq!(r.title, "KBo 55.173 · CTH 786");
-        assert_eq!(r.authorship, "SM");
-        assert_eq!(r.year, "2019");
+        assert_eq!(r.authorship, MISSING);
+        assert_eq!(r.year, MISSING);
     }
 
     #[test]
     fn full_name_editor() {
         let xml = r#"<AOxml><AOHeader><docID>ABoT 1.54</docID>
-        <annot editor="James Burgin" date="2024-11-12T18:48:28.002Z"/>
+        <editor editor="James Burgin" date="2024-11-12T18:48:28.002Z"/>
         </AOHeader></AOxml>"#;
         let r = parse_manuscript("CTH 249_XML_PTAC/ABoT 1.54.xml", xml);
         assert_eq!(r.authorship, "James Burgin");
@@ -469,26 +465,27 @@ mod tests {
         let xml = r#"<?xml version="1.0"?>
         <TEI><teiHeader>
           <titleStmt><title>Bo 1234</title>
-          <author>Elisabeth Rieken</author>
+          <author date="2018">Elisabeth Rieken</author>
           <respStmt><name>Daniel Schwemer</name></respStmt>
           </titleStmt>
           <publicationStmt><date>2019</date></publicationStmt>
         </teiHeader></TEI>"#;
         let r = parse_manuscript("CTH 100_XML_X/Bo 1234.xml", xml);
         assert!(r.title.starts_with("Bo 1234"));
-        assert!(r.authorship == "Elisabeth Rieken" || r.authorship == "Daniel Schwemer");
-        assert_eq!(r.year, "2019");
+        assert_eq!(r.authorship, "Elisabeth Rieken");
+        assert_eq!(r.year, "2018");
     }
 
     #[test]
     fn skips_auto_editor() {
         let xml = r#"<AOHeader><docID>X 1</docID>
-        <annot editor="auto" date="2020-01-01"/>
+        <author author="auto" date="2020-01-01"/>
+        <editor editor="system" date="2022-01-01"/>
         <kor editor="SG" date="2021-05-05"/>
         </AOHeader>"#;
         let r = parse_manuscript("CTH 1_XML/X 1.xml", xml);
-        assert_eq!(r.authorship, "SG");
-        assert_eq!(r.year, "2021");
+        assert_eq!(r.authorship, MISSING);
+        assert_eq!(r.year, MISSING);
     }
 
     #[test]
@@ -499,7 +496,7 @@ mod tests {
         let r = parse_manuscript("CTH 222_XML_TLH/İÇK 174-66.xml", xml);
         assert!(r.title.contains("İK 174-66"));
         assert!(r.title.contains("CTH 222"));
-        assert_eq!(r.year, "2023");
+        assert_eq!(r.year, MISSING);
     }
 
     /// The newer TLH files name the person in `author=`, on an `<author>`
@@ -517,17 +514,33 @@ mod tests {
         assert_eq!(r.year, "2026", "the date beside the name, not another one");
     }
 
-    /// An explicit transliteration role still outranks it: `<uebern>` is who
-    /// made this edition, `<author>` the fallback for documents with no roles.
     #[test]
-    fn a_transliteration_role_outranks_an_author_attribute() {
-        let xml = r#"<AOHeader><docID>X</docID>
-        <author date="2026-05-11" author="Daniel Schwemer"/>
+    fn an_author_outranks_transliteration_and_proofreading() {
+        let xml = r#"<AOHeader><docID>CHDS 5.159</docID><meta>
+        <creation-date date="2019-01-24T17:42:40.245892118"/>
+        <annot editor="KR" date="2026-07-27"/>
+        <author date="2023-11-10" author="Oğuz Soysal"/>
         <uebern editor="FB" date="2017-03-28" src="MZ"/>
+        <kor editor="CS" date="2026-10-22"/>
+        </meta></AOHeader>"#;
+        let r = parse_manuscript("CTH 625_XML_HFR/CHDS 5.159.xml", xml);
+        assert_eq!(r.authorship, "Oğuz Soysal");
+        assert_eq!(r.year, "2023");
+    }
+
+    #[test]
+    fn an_undated_author_keeps_the_year_blank() {
+        let xml = r#"<AOHeader><docID>X</docID>
+        <creation-date date="2016-04-15T16:55:36.58"/>
+        <author/>
+        <author date="20191" author="Oğuz Soysal"/>
+        <author date="2020"/>
+        <trlst editor="TS" date="2019-01-01"/>
+        <kor editor="CS" date="2026-10-22"/>
         </AOHeader>"#;
         let r = parse_manuscript("CTH 1_XML/X.xml", xml);
-        assert_eq!(r.authorship, "FB");
-        assert_eq!(r.year, "2017");
+        assert_eq!(r.authorship, "Oğuz Soysal");
+        assert_eq!(r.year, MISSING);
     }
 
     /// `src=` sits beside `editor=` on `<uebern>` and says where the
