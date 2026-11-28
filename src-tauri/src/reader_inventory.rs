@@ -75,7 +75,7 @@ mod tests {
         let base = tauri::Url::from_directory_path(package.canonicalize().unwrap()).unwrap();
         let html = fs::read_to_string(view).unwrap();
         assert!(html.contains(&format!("<base href=\"{base}\"/>")));
-        assert!(html.contains("TLHdig documents: 0"));
+        assert!(html.contains("Manuscripts: 0"));
     }
 
     #[test]

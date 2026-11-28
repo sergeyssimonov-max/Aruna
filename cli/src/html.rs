@@ -337,7 +337,7 @@ pub(crate) fn has_current_inventory_layout(html: &str) -> bool {
     block("<style>", "</style>") == Some(crate::style::inventory_css().trim())
         && block("<script>", "</script>") == Some(INVENTORY_SCRIPT.trim())
         && html.contains("<span>Corpus edition: ")
-        && html.contains("<span class=\"count\">TLHdig documents: ")
+        && html.contains("<span class=\"count\">Manuscripts: ")
 }
 
 /// Render one table per group. Row numbers run across the whole inventory.
@@ -685,7 +685,7 @@ mod tests {
         assert!(html.contains("KBo 1"));
         assert!(html.contains("&lt;script&gt;"));
         assert!(!html.contains("<script>alert"));
-        assert!(html.contains("TLHdig documents: 2"));
+        assert!(html.contains("Manuscripts: 2"));
         assert!(html.contains("Zenodo 20328284"));
         assert!(html.contains("class=\"num\">1</td>"));
     }
@@ -896,7 +896,7 @@ mod tests {
             );
             assert!(html.contains(&caption));
             assert!(html.contains("<span>Corpus creators: "));
-            assert!(html.contains("TLHdig documents: 2"));
+            assert!(html.contains("Manuscripts: 2"));
             assert_eq!(html.matches("<table aria-label=").count(), 2);
             html.replacen(&caption, "<span>Corpus edition:</span>", 1)
         });
@@ -979,7 +979,7 @@ mod tests {
     #[test]
     fn empty_table_still_valid() {
         let html = render_html(&[], "src", "now");
-        assert!(html.contains("TLHdig documents: 0"));
+        assert!(html.contains("Manuscripts: 0"));
         assert!(html.contains("<tbody>"));
         assert!(html.contains("Groups (CTH): 0"));
     }

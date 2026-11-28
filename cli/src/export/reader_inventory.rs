@@ -203,13 +203,24 @@ mod tests {
         assert!(has_current_inventory_layout(&view));
         assert!(view.contains("Beta Version 0.3 (2026-05-21)"));
         assert!(view.contains("Corpus creators: Gerfrid Müller"));
-        assert!(view.contains("<span class=\"count\">TLHdig documents: 2</span>"));
+        assert!(view.contains("<span class=\"count\">Manuscripts: 2</span>"));
         assert!(view.contains(&format!("<base href=\"{BASE}\"/>")));
         assert_eq!(view.matches("<table aria-label=").count(), 2);
         assert_eq!(inventory::hrefs(&view), [BASE, PDF, XML]);
         assert!(view.contains("Lewis &amp; Co."));
         assert_eq!(fs::read(&inventory).unwrap(), original);
         assert_eq!(fs::read(&path).unwrap(), manifest);
+
+        // An export with the same styles and the previous label needs the
+        // same reader treatment as an inventory with the old table layout.
+        let previous = view
+            .replace(&format!("<base href=\"{BASE}\"/>"), "")
+            .replace("Manuscripts: 2", "TLHdig documents: 2");
+        fs::write(&inventory, previous).unwrap();
+        assert_eq!(
+            reader_inventory_html(&inventory, BASE).as_deref(),
+            Some(view.as_str())
+        );
     }
 
     #[test]
