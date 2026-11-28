@@ -403,6 +403,23 @@ pub(crate) fn installed_named(root: &Path, package_name: &str) -> Result<Option<
     let reader = std::io::BufReader::new(f.take(crate::export::validate::MAX_MANIFEST + 1));
     let Manifest { source } =
         serde_json::from_reader(reader).map_err(|_| EditionIssue::Installed)?;
+    resolve_installed_source(source, package_name)
+}
+
+/// Resolve the source section of an already validated manifest for the reader.
+pub fn caption_from_manifest_source(
+    source_json: Option<&str>,
+    package_name: &str,
+) -> Result<Option<String>> {
+    let source = source_json
+        .map(serde_json::from_str)
+        .transpose()
+        .map_err(|_| EditionIssue::Installed)?
+        .flatten();
+    Ok(resolve_installed_source(source, package_name)?.map(|edition| edition.caption()))
+}
+
+fn resolve_installed_source(source: Option<Source>, package_name: &str) -> Result<Option<Edition>> {
     let Some(Source {
         archive_md5: Some(archive_md5),
         zenodo,
