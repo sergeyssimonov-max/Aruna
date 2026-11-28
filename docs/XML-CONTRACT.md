@@ -64,9 +64,10 @@ every file), the manifest names each output and its source group, and the
 inventory links every placed document once and nothing else – at its PDF, or
 at its XML where no PDF was built (owner's decision of 2026-10-19) – both
 directions. 34 documents
-need a suffix because their siglum is already taken inside their group — the
-`disambiguated` line of `example export_beta` below — and a collision the suffix
-cannot resolve stops the build rather than overwriting.
+need a suffix because their siglum is already taken inside their group (the
+`disambiguated` line of `example export_beta` below). The suffix uses the
+archive directory and adds the original filename if that directory does
+not distinguish the files. An unresolved collision stops the build.
 
 ### The same input gives the same output
 
