@@ -833,10 +833,9 @@ fn publish(
 
 /// Pass 1: every entry the corpus's own gates accept, as a record and a path.
 ///
-/// Headers only, exactly as the CLI reads them — the bodies are not touched
-/// here. Holding all 24 000 documents to save the second pass would cost
-/// several hundred megabytes for data each of which is finished with the moment
-/// it is written.
+/// Metadata and language annotations, exactly as the CLI reads them. A single
+/// buffer is reused for manuscript bodies. The second pass reads the XML again
+/// when writing the package, so the full corpus is never held in memory.
 pub fn collect_fragments(zip: &Path) -> Result<Vec<Fragment>> {
     collect_fragments_with(zip, &Job::unattended())
 }
@@ -889,12 +888,7 @@ fn collect_fragments_from(
         if !is_manuscript_xml(&path) {
             continue;
         }
-        window.clear();
-        entry
-            .by_ref()
-            .take(HEADER_READ_LIMIT as u64)
-            .read_to_end(&mut window)
-            .map_err(ArunaError::io(&path))?;
+        crate::archive::read_header_window(&mut entry, &path, &mut window)?;
         let text = String::from_utf8_lossy(&window);
         if !looks_like_manuscript(&text) {
             // Both reference editions contain this same non-XML placeholder. A
@@ -912,8 +906,9 @@ fn collect_fragments_from(
             not_manuscripts.push(path.clone());
             continue;
         }
+        crate::archive::append_document_body(entry, &path, &mut window)?;
         fragments.push(Fragment {
-            record: parse_manuscript(&path, &text),
+            record: parse_manuscript(&path, &String::from_utf8_lossy(&window)),
             source: path.clone(),
         });
     }

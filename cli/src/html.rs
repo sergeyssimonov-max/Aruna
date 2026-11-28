@@ -66,7 +66,7 @@ const COLUMNS: [Column; 6] = [
     Column {
         head: "Lang",
         class: "c-lang",
-        legend: "languages, most-used first (Hit, Hur…)",
+        legend: "language annotations in XML, by frequency (Hit, Hur…)",
     },
     Column {
         head: "Corpus",

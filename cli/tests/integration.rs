@@ -24,6 +24,26 @@ fn make_zip(path: &Path, files: &[(&str, &str)]) {
 }
 
 #[test]
+fn both_archive_readers_include_late_language_annotations() {
+    let dir = tempdir().unwrap();
+    let zip = dir.path().join("late-lang.zip");
+    let path = "root/CTH 1_XML_HFR/KBo 1.1.xml";
+    let xml = format!(
+        "<AOxml><AOHeader><docID>KBo 1.1</docID></AOHeader><body><l lg=\"Hit\"/>{}<![CDATA[<l lg=\"Akk\"/>]]><!-- <l lg=\"Sum\"/> --><w lg=\"Hurr\"/><l lg= 'Hur'/></body></AOxml>",
+        "x".repeat(aruna::parse::HEADER_READ_LIMIT)
+    );
+    make_zip(&zip, &[(path, &xml)]);
+    let records = parse_zip(&zip, &aruna::job::Job::unattended()).unwrap();
+    let fragments = aruna::export::collect_fragments(&zip).unwrap();
+    let mut expected = parse_manuscript(path, &xml[..aruna::parse::HEADER_READ_LIMIT]);
+    assert_eq!(expected.lang, "Hit");
+    expected.lang = "Hur, Hit".into();
+    assert_eq!(records, [expected.clone()]);
+    assert_eq!(fragments.len(), 1);
+    assert_eq!(fragments[0].record, expected);
+}
+
+#[test]
 fn end_to_end_zip_to_html() {
     let dir = tempdir().unwrap();
     let zip_path = dir.path().join("sample.zip");

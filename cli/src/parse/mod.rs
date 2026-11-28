@@ -114,16 +114,13 @@ pub fn entry_name<'a>(
 
 /// Parse a single XML document given its archive-relative path and raw text.
 ///
-/// Two windows are handed to the field extractors and every extractor takes the
-/// same pair: `header` is the AOHeader block, `window` the leading bytes of the
-/// document. Which one a field prefers is a property of that field — the
-/// inventory number, for one, is not in the header at all — so the choice lives
-/// with the extractor rather than here.
+/// Bibliographic fields use the AOHeader or the leading bytes, depending on
+/// the field. Language annotations use the complete text.
 pub fn parse_manuscript(path: &str, xml: &str) -> ManuscriptRecord {
-    parse_windows(path, Windows::of(xml))
+    parse_with_languages(path, Windows::of(xml), xml)
 }
 
-/// The two views of a document every field is read from.
+/// The two views used for leading metadata.
 ///
 /// Named because they are the one thing the whole parse shares: each extractor
 /// is handed this same pair and decides for itself which half answers its
@@ -145,9 +142,8 @@ pub struct Windows<'a> {
 impl<'a> Windows<'a> {
     /// Cut the windows a document is read through.
     ///
-    /// Bodies run to hundreds of KiB of cuneiform and hold nothing this parse
-    /// wants, so the work is restricted to the header region before any field
-    /// is looked for.
+    /// Bibliographic fields use the leading bytes. Language annotations in
+    /// the body are read separately.
     pub fn of(xml: &'a str) -> Self {
         let window = truncate_on_char_boundary(xml, HEADER_READ_LIMIT);
         Windows {
@@ -157,13 +153,18 @@ impl<'a> Windows<'a> {
     }
 }
 
-/// Parse a document whose windows have already been cut.
+/// Parse a document fragment whose windows have already been cut.
+/// Language annotations are limited to the bytes supplied in that window.
 ///
 /// The half of [`parse_manuscript`] that reads. Separate so that a benchmark
 /// can hand it windows prepared once and time the reading alone, and so a
 /// future single-pass extractor can replace this body without any caller
 /// noticing.
 pub fn parse_windows(path: &str, windows: Windows<'_>) -> ManuscriptRecord {
+    parse_with_languages(path, windows, windows.window)
+}
+
+fn parse_with_languages(path: &str, windows: Windows<'_>, xml: &str) -> ManuscriptRecord {
     let Windows { header, window } = windows;
 
     let sigla = extract_sigla(header, window, path);
@@ -189,7 +190,7 @@ pub fn parse_windows(path: &str, windows: Windows<'_>) -> ManuscriptRecord {
         cth_num,
         authorship: authorship.unwrap_or_else(|| MISSING.to_string()),
         year,
-        lang: extract_lang(window),
+        lang: extract_lang(xml),
         inv: extract_inv(header, window),
         corpus: extract_corpus(path),
     }

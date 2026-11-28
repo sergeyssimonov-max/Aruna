@@ -31,9 +31,9 @@ use zip::ZipArchive;
 #[derive(Default, Clone, Copy, Debug)]
 #[non_exhaustive]
 pub struct StageTimes {
-    /// Inflating header windows out of the ZIP.
+    /// Inflating manuscript data out of the ZIP.
     pub inflate: Duration,
-    /// Turning those windows into records.
+    /// Turning the manuscript data into records.
     pub parse: Duration,
     /// Putting the finished records in display order.
     ///
@@ -128,7 +128,7 @@ pub fn parse_zip_timed(
 struct Scratch {
     /// The current entry's name, copied out before the entry is consumed.
     path: String,
-    /// The inflated window, at most [`HEADER_READ_LIMIT`] bytes.
+    /// The inflated document, initially just its header window.
     raw: Vec<u8>,
     /// Only used when `raw` is not valid UTF-8; see [`push_utf8_lossy`].
     repaired: String,
@@ -187,7 +187,7 @@ fn read_open<P: Probe>(
         job.check(Phase::Parsing)?;
 
         let started = probe.start();
-        let entry = archive.by_index(i)?;
+        let mut entry = archive.by_index(i)?;
 
         // Copied out because reading the entry consumes it, and into the buffer
         // from the last pass because 24 500 names is 24 500 allocations.
@@ -204,7 +204,7 @@ fn read_open<P: Probe>(
             continue;
         }
 
-        read_header_window(entry, &scratch.path, &mut scratch.raw)?;
+        read_header_window(&mut entry, &scratch.path, &mut scratch.raw)?;
 
         // Lossy is correct here rather than lenient: cutting the entry at
         // HEADER_READ_LIMIT routinely splits a multi-byte character, so invalid
@@ -220,22 +220,20 @@ fn read_open<P: Probe>(
                 scratch.repaired.as_str()
             }
         };
-        // Charged here rather than before the conversion: making the bytes
-        // readable is part of getting the window out of the archive, and timing
-        // it on the other side of the line would report a cheaper read stage by
-        // moving work out of it rather than out of the program.
-        probe.record(Stage::Inflate, started);
-
         // The content gate. A path can only be checked against junk that is
         // already known; this asks whether the bytes are a manuscript, which is
         // what a new release of the archive will be judged by.
         if !looks_like_manuscript(xml) {
             skipped.by_content += 1;
+            probe.record(Stage::Inflate, started);
             continue;
         }
+        append_document_body(entry, &scratch.path, &mut scratch.raw)?;
+        let xml = String::from_utf8_lossy(&scratch.raw);
+        probe.record(Stage::Inflate, started);
 
         let started = probe.start();
-        records.push(parse_manuscript(&scratch.path, xml));
+        records.push(parse_manuscript(&scratch.path, &xml));
         probe.record(Stage::Parse, started);
     }
     skipped.report(job);
@@ -452,12 +450,28 @@ fn open_archive(zip_path: &Path) -> Result<ZipArchive<BufReader<File>>> {
 }
 
 /// Inflate at most [`HEADER_READ_LIMIT`] bytes of one entry into `into`.
-fn read_header_window(entry: impl Read, path: &str, into: &mut Vec<u8>) -> Result<()> {
+pub(crate) fn read_header_window(entry: impl Read, path: &str, into: &mut Vec<u8>) -> Result<()> {
     into.clear();
     entry
         .take(HEADER_READ_LIMIT as u64)
         .read_to_end(into)
         .map_err(ArunaError::io(path))?;
+    Ok(())
+}
+
+/// Finish reading an accepted manuscript, bounded by the same ceiling as export.
+pub(crate) fn append_document_body(entry: impl Read, path: &str, into: &mut Vec<u8>) -> Result<()> {
+    let limit = crate::export::MAX_DOCUMENT;
+    entry
+        .take((limit + 1).saturating_sub(into.len() as u64))
+        .read_to_end(into)
+        .map_err(ArunaError::io(path))?;
+    if into.len() as u64 > limit {
+        return Err(ArunaError::ExportDocumentTooLarge {
+            entry: path.to_owned(),
+            limit,
+        });
+    }
     Ok(())
 }
 

@@ -8,7 +8,7 @@
 //!
 //! [`ManuscriptRecord`]: super::ManuscriptRecord
 
-use super::{truncate_on_char_boundary, MISSING};
+use super::MISSING;
 use crate::xml_scan::{
     attr_value, eq_ci, find_ci, find_close_tag, find_cth_number, find_open_tags, find_year,
     for_each_start_tag, strip_tags_bytes, tag_text,
@@ -354,115 +354,37 @@ pub fn extract_inv(header: &str, window: &str) -> String {
     MISSING.to_string()
 }
 
-/// How much of the body to sample when deciding which languages a text is in.
-const LANG_WINDOW: usize = 12 * 1024;
-
-/// Separator between language codes, when a manuscript carries more than one.
-const LANG_SEPARATOR: &str = ", ";
-
-/// Every `lg="…"` code in the sampled window, most-used first.
-///
-/// A manuscript is not always in one language: 7% of this corpus mixes two or
-/// three, which is a fact about the text rather than noise — a Hittite ritual
-/// quoting Hurrian incantations is a different object from a Hittite one, and
-/// reporting only the dominant code hid that from anyone reading the table.
-///
-/// Every element carrying the attribute counts, not only the lines. Measured
-/// over 4 000 documents: `<lb>` 46 196 occurrences in 3 996 of them, `<w>` 973
-/// in 222, `<clb>` 305 in 190, `<gap>` 2 in 2. The word-level codes are the
-/// reason this says "in the window" rather than "among the line elements", as
-/// it used to: a Luwian word inside a Hittite line is named by its own `<w>`,
-/// and counting it is what lets the column say the text uses both.
-///
-/// Ordered by how much of the sampled window each language holds, so the first
-/// code is the one that used to be reported alone. Ties break on the code
-/// itself, so the output never depends on hash order.
-/// Где в окне лежат комментарии XML: пары «начало, конец» по байтам.
-///
-/// Отдельная функция, а не проверка на месте: диапазоны нужны один раз на
-/// документ, а `lg=` в нем встречается десятки раз, и искать `<!--` заново на
-/// каждое вхождение значило бы обходить окно квадратично.
-///
-/// Незакрытый комментарий тянется до конца окна – это и есть его область по
-/// правилам XML, и документ с ним все равно не пройдет разбор дальше.
-fn comment_spans(window: &str) -> Vec<(usize, usize)> {
-    // `memmem`, не `str::find`. Проход по окну здесь делается для каждого
-    // документа, и когда его вел `str::find`, извлечение языка стоило 132,9 мс
-    // против 63,0 мс до появления этой проверки – вдвое дороже ради ветки,
-    // которая на нынешнем издании корпуса не срабатывает ни разу: комментарий в
-    // заголовочном окне есть у трех документов из 23 937, и `lg=` внутри него
-    // нет ни у одного. `memchr` в зависимостях ядра стоит именно для таких
-    // проходов, и `xml_scan` пользуется им по той же причине.
-    let hay = window.as_bytes();
-    let mut spans = Vec::new();
-    let mut from = 0usize;
-    while let Some(start) = memchr::memmem::find(&hay[from..], b"<!--") {
-        let start = from + start;
-        let end = match memchr::memmem::find(&hay[start + 4..], b"-->") {
-            Some(at) => start + 4 + at + 3,
-            None => window.len(),
-        };
-        spans.push((start, end));
-        from = end;
-    }
-    spans
-}
-
+/// Count language annotations on all start tags, including word-level tags.
+/// The shared scanner skips comments and CDATA. Rank by frequency, then code.
 pub fn extract_lang(xml: &str) -> String {
-    let window = truncate_on_char_boundary(xml, LANG_WINDOW);
     let mut counts: HashMap<String, u32> = HashMap::new();
-
-    // Комментарии выброшены до счета, а не отфильтрованы по ходу: в корпусе
-    // есть редакторские замечания, и `lg=` внутри `<!-- … -->` попадал в счет
-    // языков наравне с настоящим атрибутом. Считается разметка, а не текст о
-    // разметке.
-    let comments = comment_spans(window);
-
-    for (at, _) in window.match_indices("lg=") {
-        if comments.iter().any(|&(from, to)| at >= from && at < to) {
-            continue;
+    for_each_start_tag(xml.as_bytes(), |_, attrs| {
+        if let Some(value) = attr_value(attrs, b"lg") {
+            let code = utf8(value);
+            if code.len() <= 8 {
+                let folded = normalise_lang(code);
+                if folded != MISSING {
+                    if let Some(count) = counts.get_mut(folded) {
+                        *count += 1;
+                    } else {
+                        counts.insert(folded.to_owned(), 1);
+                    }
+                }
+            }
         }
-        // Require a token boundary, otherwise `flg="…"` counts as `lg="…"`.
-        if window[..at].ends_with(is_name_char) {
-            continue;
-        }
-        let after = &window[at + 3..];
-        let Some(quote) = after.chars().next().filter(|&c| c == '"' || c == '\'') else {
-            continue;
-        };
-        let value = &after[quote.len_utf8()..];
-        let Some(end) = value.find(quote) else {
-            continue;
-        };
-        let code = &value[..end];
-        // Language codes are short; anything longer is some other attribute.
-        if code.is_empty() || code.len() > 8 {
-            continue;
-        }
-        // Folded before counting, so `Hit` and `Hitt` are one language rather
-        // than two entries that would both be listed.
-        let folded = normalise_lang(code);
-        if folded == MISSING {
-            continue;
-        }
-        *counts.entry(folded).or_default() += 1;
-    }
-
+        false
+    });
     if counts.is_empty() {
         return MISSING.to_string();
     }
 
-    let mut ranked: Vec<(String, u32)> = counts.into_iter().collect();
+    let mut ranked: Vec<_> = counts.into_iter().collect();
     ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     ranked
         .into_iter()
         .map(|(code, _)| code)
         .collect::<Vec<_>>()
-        .join(LANG_SEPARATOR)
-}
-
-fn is_name_char(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '-' | '_' | ':' | '.')
+        .join(", ")
 }
 
 /// Fold the spelling variants used across TLHdig into one code per language.
@@ -478,12 +400,12 @@ fn is_name_char(c: char) -> bool {
 /// languages), and `Lin`, which appears on words rather than lines and whose
 /// meaning is not recoverable from the data. Both are shown as the corpus
 /// writes them.
-fn normalise_lang(code: &str) -> String {
+fn normalise_lang(code: &str) -> &str {
     match code {
-        "Hit" | "Hitt" => "Hit".to_string(),
-        "Hur" | "Hurr" => "Hur".to_string(),
-        "Akk" | "Akkd" => "Akk".to_string(),
-        "Hat" | "Hattian" => "Hat".to_string(),
+        "Hit" | "Hitt" => "Hit",
+        "Hur" | "Hurr" => "Hur",
+        "Akk" | "Akkd" => "Akk",
+        "Hat" | "Hattian" => "Hat",
         // `ign` is the corpus saying "not identified". `5f_` is not a language
         // at all: it sits where one belongs on 100 lines whose cuneiform is
         // empty or unreadable, an artefact of data entry. `w` is a slip of the
@@ -493,8 +415,8 @@ fn normalise_lang(code: &str) -> String {
         // that row read `Hit, Hat, w`. Named outright rather than matched by
         // shape, so a real code that is new to us can never be swallowed by the
         // same rule.
-        "ign" | "5f_" | "w" | "" => MISSING.to_string(),
-        other => other.to_string(),
+        "ign" | "5f_" | "w" | "" => MISSING,
+        other => other,
     }
 }
 
