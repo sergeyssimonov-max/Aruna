@@ -502,8 +502,7 @@ describe('пакет есть', () => {
 
     const about = aboutText(container)
 
-    expect(about).toContain('исходной разметки')
-    expect(about).toContain('не может подготовить для них PDF')
+    expect(about).toContain('Причина – особенности исходной разметки.')
     expect(about).toContain('Все эти рукописи сохранены в библиотеке в формате XML.')
     // Составляющих на экране нет – ни списка, ни его чисел, ни отсылки к
     // манифесту, которая была при них.
@@ -562,7 +561,7 @@ describe('пакет есть', () => {
     expect(screen.queryByText(/Не могут быть преобразованы/)).toBeNull()
 
     const about = aboutText(container)
-    expect(about).toContain('лежат в пакете вместе с остальными')
+    expect(about).toContain('Исходные файлы сохранены в библиотеке.')
     expect(about).not.toContain('PDF')
     expect(about).not.toContain('пространств имен')
     expect(about).not.toContain('manifest.json')

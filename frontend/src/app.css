@@ -70,9 +70,8 @@
   --heading: system-ui, 'Segoe UI', Roboto, var(--corpus), sans-serif;
   --mono: ui-monospace, Consolas, var(--corpus), monospace;
 
-  /* Средний уровень шкалы. Их всего три – 21, 15 и 13, – и метрики стоят
-   * посередине, поэтому базовым размером назначен именно он: заголовок и
-   * кнопка объявляют свой, остальное наследует этот и не расходится. */
+  /* Единый кегль текста и кнопок. Размер отдельно задан только заголовку. */
+  --text-width: 520px;
   font: 15px/1.4 var(--sans);
   color-scheme: light dark;
   color: var(--text);
@@ -115,7 +114,9 @@ main {
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  padding: 0 96px 44px;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 96px 44px;
 }
 
 .ready {
@@ -124,7 +125,13 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ready.compact {
+  gap: 12px;
 }
 
 h1 {
@@ -139,31 +146,24 @@ h1 {
   color: var(--text-h);
 }
 
-/* Две метрики в строку. Разделителя между ними нет – только промежуток: на
- * экране из трех элементов черта была бы четвертым. */
-.metrics {
-  display: flex;
-  gap: 48px;
-  margin: 0;
-  color: var(--text);
-}
-
-/* Разбивка: те же метрики, тем же размером.
- *
- * Размером ниже они набирались до 06.09.2026, и это было ответом на экран из
- * тринадцати чисел – без младшей ступени он читался бы как список, у которого
- * нет главного. Чисел осталось пять, ступень выключена решением владельца, и
- * весь экран пакета идет одним размером: разницу между «сколько всего» и «как
- * это устроено» теперь несут порядок строк и промежуток между ними, а не
- * кегль.
- *
- * Промежуток остается меньше, чем у `.metrics`: подписи здесь длиннее, а
- * ширина окна не меняется. */
+/* Переносим метрики целиком, сохраняя подпись и значение в одной группе. */
+.metrics,
 .spread {
   display: flex;
-  gap: 32px;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 4px;
+  max-width: 100%;
   margin: 0;
-  color: var(--text);
+  text-align: center;
+}
+
+.metrics {
+  column-gap: 48px;
+}
+
+.spread {
+  column-gap: 32px;
 }
 
 /* Число – единственное, что здесь меняется от пакета к пакету, и единственное,
@@ -173,41 +173,23 @@ h1 {
   font-weight: 500;
 }
 
-/* Прозаические строки экрана: рассказ о том, что программа сделает, имя
- * стадии, предложение от прогона, путь пакета и отказ команды.
- *
- * Ширина и выключка у них общие и те же, что у заголовка, – это ответы на тот
- * же вопрос «что происходит», а не сообщения, наложенные поверх экрана. Размер
- * и цвет каждая назначает себе сама ниже: их четыре разных, а абзац один. */
+/* Перенос по словам, а для длинных путей и имен – внутри непрерывного фрагмента,
+ * только если он шире всей строки. */
 .about,
 .stage,
 .note,
 .where,
 .failure,
-.patience {
-  max-width: 480px;
+.patience,
+.markup-about {
+  max-width: min(100%, var(--text-width));
   margin: 0;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
-/* Имя стадии – единственное, что во время сборки меняется, и потому набрано
- * цветом заголовка: на него смотрят, все остальное на этом экране читают. */
 .stage {
   color: var(--text-h);
-}
-
-/* Предложение от прогона, обещание подождать и путь пакета – младшим
- * размером: это уточнения к тому, что уже сказано строкой выше. */
-.note,
-.patience,
-.where {
-  font-size: 13px;
-}
-
-/* Путь ломается где придется, и это не косметика: в нем бывает и одно слово в
- * восемьдесят знаков, а окно не меняет ширину и не прокручивается. */
-.where {
-  overflow-wrap: anywhere;
 }
 
 /* Полоса хода.
@@ -217,7 +199,7 @@ h1 {
  * объявить дважды, в светлой палитре и в темной, ради одного элемента,
  * который живет на экране полминуты. */
 .bar {
-  width: 320px;
+  width: min(320px, 100%);
   height: 4px;
   border-radius: 2px;
   background: var(--control);
@@ -268,23 +250,24 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  max-width: 100%;
 }
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
 
 /* Кнопка носит рамку в покое, а не по наведению: элемент, который выглядит
  * кнопкой только под курсором, читается как строка текста. */
 .control {
-  font-family: var(--sans);
-  font-size: 13px;
+  font: inherit;
   font-weight: 500;
-  line-height: 1;
-  height: 30px;
-  padding: 0 18px;
+  min-height: 32px;
+  padding: 4px 18px;
   border: 1px solid var(--control);
   border-radius: 5px;
   background: transparent;
