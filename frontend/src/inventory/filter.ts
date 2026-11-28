@@ -101,16 +101,20 @@ function rowText(tr: HTMLTableRowElement): string {
  *
  * The title was left out with it until 2026-10-04, and a reader looking for a
  * text by name – `Tunnawiya`, `Ḫattušili` – found nothing. It is read as text:
- * a superscript such as `<sup>LÚ</sup>` is its letters, as on the screen. The
- * two are joined with a newline, as the cells of a row are, so a query cannot
- * run from the number into the title.
+ * a superscript such as `<sup>LÚ</sup>` is its letters, as on the screen.
+ * Unicode indices also take their keyboard spelling. Newlines keep a query
+ * from running from the number into the title.
  */
 function groupText(tr: HTMLElement): string {
   const label = tr.querySelector('.group-label')
   if (!label) return fold(tr.textContent ?? '')
   const parts = [label.textContent ?? '']
-  const title = tr.querySelector('.group-title')
-  if (title) parts.push(title.textContent ?? '')
+  const title = tr.querySelector('.group-title')?.textContent
+  if (title) {
+    parts.push(title)
+    const keyboardSpelling = title.replace(/[ᵃ₀-₉]/g, (index) => index.normalize('NFKD'))
+    if (keyboardSpelling !== title) parts.push(keyboardSpelling)
+  }
   return fold(parts.join('\n'))
 }
 

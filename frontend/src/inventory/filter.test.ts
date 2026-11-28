@@ -536,6 +536,30 @@ describe('catalogue titles', () => {
   })
 })
 
+it('finds catalogue indices in keyboard spelling and as printed', () => {
+  inventory([
+    { label: 'CTH 299', cthTitle: 'Sᵃ', rows: [{ siglum: 'HT 42' }] },
+    {
+      label: 'CTH 653',
+      cthTitle: 'Fragments (<sup>LÚ.MEŠ</sup>UR.GI₇)',
+      rows: [{ siglum: 'KBo 1.2' }],
+    },
+  ])
+  attachInventoryFilter(document)
+  for (const [query, siglum] of [
+    ['Sa', 'HT 42'],
+    ['Sᵃ', 'HT 42'],
+    ['UR.GI7', 'KBo 1.2'],
+    ['UR.GI₇', 'KBo 1.2'],
+  ]) {
+    type(query)
+    expect(
+      shown().map((tr) => tr.cells[1].textContent),
+      query,
+    ).toEqual([siglum])
+  }
+})
+
 describe('diacritics', () => {
   // `Ḫattušili` written decomposed: H and U+032E, s and U+030C. A document can
   // carry either form, and so can what a reader types.

@@ -86,17 +86,21 @@
 	*
 	* The title was left out with it until 2026-10-04, and a reader looking for a
 	* text by name – `Tunnawiya`, `Ḫattušili` – found nothing. It is read as text:
-	* a superscript such as `<sup>LÚ</sup>` is its letters, as on the screen. The
-	* two are joined with a newline, as the cells of a row are, so a query cannot
-	* run from the number into the title.
+	* a superscript such as `<sup>LÚ</sup>` is its letters, as on the screen.
+	* Unicode indices also take their keyboard spelling. Newlines keep a query
+	* from running from the number into the title.
 	*/
 	function groupText(tr) {
-		var _tr$textContent, _label$textContent, _title$textContent;
+		var _tr$textContent, _label$textContent, _tr$querySelector;
 		const label = tr.querySelector(".group-label");
 		if (!label) return fold((_tr$textContent = tr.textContent) !== null && _tr$textContent !== void 0 ? _tr$textContent : "");
 		const parts = [(_label$textContent = label.textContent) !== null && _label$textContent !== void 0 ? _label$textContent : ""];
-		const title = tr.querySelector(".group-title");
-		if (title) parts.push((_title$textContent = title.textContent) !== null && _title$textContent !== void 0 ? _title$textContent : "");
+		const title = (_tr$querySelector = tr.querySelector(".group-title")) === null || _tr$querySelector === void 0 ? void 0 : _tr$querySelector.textContent;
+		if (title) {
+			parts.push(title);
+			const keyboardSpelling = title.replace(/[ᵃ₀-₉]/g, (index) => index.normalize("NFKD"));
+			if (keyboardSpelling !== title) parts.push(keyboardSpelling);
+		}
 		return fold(parts.join("\n"));
 	}
 	function setFolded(group, folded) {
