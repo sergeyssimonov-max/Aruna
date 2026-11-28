@@ -30,9 +30,10 @@ What was changed
 ----------------
 
 The text of each title is the catalogue's, word for word. What was changed is
-its markup: the catalogue's italic and Sumerogram styling is dropped, the
-superscript is kept, and runs of whitespace are reduced to one space. No title
-is translated, shortened or reworded.
+its markup: the catalogue's italic and Sumerogram styling is dropped,
+determinatives retain superscript markup, and inline indices are written with
+Unicode superscript or subscript characters. Runs of whitespace are reduced
+to one space. No title is translated, shortened or reworded.
 
 Where the snapshot comes from
 -----------------------------
