@@ -6,8 +6,8 @@
 //! использует имена и правила ядра; обход каталога не подменяет XML-сводку.
 
 use crate::dto::{
-    counted, CommandError, CorpusStats, Fonts, GroupSize, Spread, StatsSource, XmlDocument,
-    XmlLimitCount, XmlLimitDocument, XmlReasonCount, XmlSummary,
+    counted, CommandError, CorpusOverview, CorpusStats, Fonts, GroupSize, OverviewStats, Spread,
+    StatsSource, XmlDocument, XmlLimitCount, XmlLimitDocument, XmlReasonCount, XmlSummary,
 };
 
 /// Почему числа получить не удалось.
@@ -238,11 +238,14 @@ pub(crate) fn read_xml_summary(package: &std::path::Path) -> Result<XmlSummary, 
     // Манифест старого пакета секции не несет, и это не поломка: собран он был
     // до 06.09.2026. Отдельный отказ, а не нули, – ноль некорректных документов
     // и «пакет об этом не знает» на экране выглядят одинаково, а значат разное.
-    let mut section = manifest.xml.ok_or(XmlSummaryError::Absent)?;
+    Ok(xml_summary(manifest.xml.ok_or(XmlSummaryError::Absent)?))
+}
+
+fn xml_summary(mut section: XmlSection) -> XmlSummary {
     let beyond = section.beyond_this_parser.take().unwrap_or_default();
     let totals = section.totals.take().unwrap_or_default();
 
-    Ok(summary(section, beyond, totals))
+    summary(section, beyond, totals)
 }
 
 /// Команда без Tauri, чтобы обе ветки проверялись тестом.
@@ -263,6 +266,10 @@ pub(crate) fn read_stats(package: &std::path::Path) -> Result<CorpusStats, Stats
     if let Some(stats) = counts_from_manifest(package) {
         return Ok(stats);
     }
+    walk_stats(package)
+}
+
+fn walk_stats(package: &std::path::Path) -> Result<CorpusStats, StatsError> {
     let walked = aruna::export::count_package(package).map_err(|err| match err {
         aruna::export::CountError::NotAPackage => StatsError::Missing,
         aruna::export::CountError::Read(err) => StatsError::Read(err.to_string()),
@@ -290,47 +297,51 @@ pub(crate) fn read_stats(package: &std::path::Path) -> Result<CorpusStats, Stats
 /// собирай»: serde проходит массив, ничего из него не строит, а `len` остается
 /// верным. Разбор целиком с материализацией строк стоил бы на порядок дороже
 /// ради данных, которые тут же были бы выброшены.
+#[derive(serde::Deserialize)]
+struct Counts {
+    documents: usize,
+    groups: usize,
+}
+
+#[derive(serde::Deserialize)]
+struct Group {
+    label: String,
+    #[serde(default)]
+    documents: Vec<serde::de::IgnoredAny>,
+}
+
+/// Счетчики письма. Аномалии – картой, а не шестью полями: манифест их
+/// перечисляет сам, и седьмая, добавленная завтра, попадет в сумму без
+/// правки здесь.
+#[derive(serde::Deserialize)]
+struct FontsEntry {
+    documents_not_in_nfc: usize,
+    documents_with_private_use: usize,
+    #[serde(default)]
+    private_use_points: Vec<serde::de::IgnoredAny>,
+    #[serde(default)]
+    anomalies: std::collections::BTreeMap<String, usize>,
+}
+
+#[derive(serde::Deserialize)]
+struct StatsManifest {
+    counts: Counts,
+    /// Не обязателен: манифест без списка групп – это манифест, по
+    /// которому разбивку не построить, а два итога по-прежнему верны.
+    #[serde(default)]
+    groups: Vec<Group>,
+    #[serde(default)]
+    fonts: Option<FontsEntry>,
+}
+
 pub(crate) fn counts_from_manifest(package: &std::path::Path) -> Option<CorpusStats> {
-    #[derive(serde::Deserialize)]
-    struct Counts {
-        documents: usize,
-        groups: usize,
-    }
-
-    #[derive(serde::Deserialize)]
-    struct Group {
-        label: String,
-        #[serde(default)]
-        documents: Vec<serde::de::IgnoredAny>,
-    }
-
-    /// Счетчики письма. Аномалии – картой, а не шестью полями: манифест их
-    /// перечисляет сам, и седьмая, добавленная завтра, попадет в сумму без
-    /// правки здесь.
-    #[derive(serde::Deserialize)]
-    struct FontsEntry {
-        documents_not_in_nfc: usize,
-        documents_with_private_use: usize,
-        #[serde(default)]
-        private_use_points: Vec<serde::de::IgnoredAny>,
-        #[serde(default)]
-        anomalies: std::collections::BTreeMap<String, usize>,
-    }
-
-    #[derive(serde::Deserialize)]
-    struct Manifest {
-        counts: Counts,
-        /// Не обязателен: манифест без списка групп – это манифест, по
-        /// которому разбивку не построить, а два итога по-прежнему верны.
-        #[serde(default)]
-        groups: Vec<Group>,
-        #[serde(default)]
-        fonts: Option<FontsEntry>,
-    }
-
     let text = read_manifest(package)?;
-    let manifest: Manifest = serde_json::from_str(&text).ok()?;
-    Some(CorpusStats {
+    let manifest: StatsManifest = serde_json::from_str(&text).ok()?;
+    Some(wire_stats(manifest))
+}
+
+fn wire_stats(manifest: StatsManifest) -> CorpusStats {
+    CorpusStats {
         manuscripts: counted(manifest.counts.documents),
         groups: counted(manifest.counts.groups),
         source: StatsSource::Manifest,
@@ -346,7 +357,102 @@ pub(crate) fn counts_from_manifest(package: &std::path::Path) -> Option<CorpusSt
             private_use_points: counted(fonts.private_use_points.len()),
             anomalies: counted(fonts.anomalies.values().sum::<usize>()),
         }),
-    })
+    }
+}
+
+use serde_json::value::RawValue;
+
+#[derive(serde::Deserialize)]
+struct OverviewManifest<'a> {
+    #[serde(borrow)]
+    counts: Option<&'a RawValue>,
+    // A missing groups field defaults to an empty list. An explicit null
+    // retains the old statistics reader's fallback to the directory walk.
+    #[serde(borrow, default, deserialize_with = "present_raw")]
+    groups: Option<&'a RawValue>,
+    #[serde(borrow)]
+    fonts: Option<&'a RawValue>,
+    #[serde(borrow)]
+    xml: Option<&'a RawValue>,
+    #[serde(borrow)]
+    source: Option<&'a RawValue>,
+}
+
+fn present_raw<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<&'de RawValue>, D::Error> {
+    serde::Deserialize::deserialize(deserializer).map(Some)
+}
+
+impl OverviewManifest<'_> {
+    fn stats(&self) -> Option<CorpusStats> {
+        Some(wire_stats(StatsManifest {
+            counts: serde_json::from_str(self.counts?.get()).ok()?,
+            groups: self
+                .groups
+                .map(|value| serde_json::from_str(value.get()))
+                .transpose()
+                .ok()?
+                .unwrap_or_default(),
+            fonts: self
+                .fonts
+                .map(|value| serde_json::from_str(value.get()))
+                .transpose()
+                .ok()?,
+        }))
+    }
+}
+
+/// Check the JSON envelope once and decode each section independently.
+pub(crate) fn read_overview(package: &std::path::Path) -> CorpusOverview {
+    let Some(text) = read_manifest(package) else {
+        return CorpusOverview {
+            stats: overview_stats(walk_stats(package)),
+            xml: None,
+            edition: None,
+        };
+    };
+    let Ok(manifest) = serde_json::from_str::<OverviewManifest<'_>>(&text) else {
+        // A duplicated field, for example, may be rejected by one reader
+        // and ignored by another. Keep those individual failure rules.
+        return CorpusOverview {
+            stats: overview_stats(
+                serde_json::from_str::<StatsManifest>(&text)
+                    .map(wire_stats)
+                    .map_or_else(|_| walk_stats(package), Ok),
+            ),
+            xml: serde_json::from_str::<Manifest>(&text)
+                .ok()
+                .and_then(|manifest| manifest.xml)
+                .map(xml_summary),
+            edition: aruna::editions::installed_caption(package).ok().flatten(),
+        };
+    };
+    let stats = manifest.stats().map_or_else(|| walk_stats(package), Ok);
+    let xml = manifest
+        .xml
+        .and_then(|value| serde_json::from_str(value.get()).ok())
+        .map(xml_summary);
+    let edition = package.file_name().and_then(|name| {
+        aruna::editions::caption_from_manifest_source(
+            manifest.source.map(RawValue::get),
+            name.to_str()?,
+        )
+        .ok()
+        .flatten()
+    });
+    CorpusOverview {
+        stats: overview_stats(stats),
+        xml,
+        edition,
+    }
+}
+
+fn overview_stats(stats: Result<CorpusStats, StatsError>) -> OverviewStats {
+    match stats {
+        Ok(stats) => OverviewStats::Ok(stats),
+        Err(error) => OverviewStats::Error(error.to_string()),
+    }
 }
 
 /// Разбивка ядра, переложенная в то, что уходит в окно.

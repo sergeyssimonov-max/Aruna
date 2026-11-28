@@ -4,7 +4,16 @@ import { tick } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.svelte'
 import { STATS_SAMPLE } from './stats'
-import type { BuildFailure, BuildProgress, BuildReport, CorpusStats, XmlSummary } from './bindings'
+import type {
+  BuildFailure,
+  BuildProgress,
+  BuildReport,
+  CorpusOverview,
+  CorpusStats,
+  XmlSummary,
+} from './bindings'
+
+type ReaderResult<T> = { status: 'ok'; data: T } | { status: 'error'; error: string }
 
 /**
  * Мост в Tauri – один модуль, и заглушка тоже одна.
@@ -27,11 +36,12 @@ import type { BuildFailure, BuildProgress, BuildReport, CorpusStats, XmlSummary 
  */
 const {
   corpusLocation,
-  corpusEdition,
+  corpusOverview,
+  overviewEdition,
   corpusUpdate,
   buildUpdate,
-  corpusStats,
-  corpusXml,
+  overviewStats,
+  overviewXml,
   buildCorpus,
   cancelBuild,
   listen,
@@ -41,12 +51,13 @@ const {
   startupFontCheckFailed,
 } = vi.hoisted(() => ({
   corpusLocation: vi.fn(),
+  corpusOverview: vi.fn<(path: string) => Promise<ReaderResult<CorpusOverview>>>(),
   startupFontCheckFailed: vi.fn(),
-  corpusEdition: vi.fn(),
+  overviewEdition: vi.fn<(path: string) => Promise<ReaderResult<string | null>>>(),
   corpusUpdate: vi.fn(),
   buildUpdate: vi.fn(),
-  corpusStats: vi.fn(),
-  corpusXml: vi.fn(),
+  overviewStats: vi.fn<(path: string) => Promise<ReaderResult<CorpusStats>>>(),
+  overviewXml: vi.fn<(path: string) => Promise<ReaderResult<XmlSummary>>>(),
   buildCorpus: vi.fn(),
   cancelBuild: vi.fn(),
   listen: vi.fn(),
@@ -58,12 +69,10 @@ const {
 vi.mock('./bindings', () => ({
   commands: {
     startupFontCheckFailed,
-    corpusEdition,
+    corpusOverview,
     corpusUpdate,
     buildUpdate,
     corpusLocation,
-    corpusStats,
-    corpusXml,
     openInventory,
     buildCorpus,
     cancelBuild,
@@ -239,8 +248,8 @@ async function overPackage(
   xml: XmlSummary | null = markup,
 ): Promise<HTMLElement> {
   corpusLocation.mockResolvedValue(location(true))
-  corpusStats.mockResolvedValue(ok(stats))
-  corpusXml.mockResolvedValue(
+  overviewStats.mockResolvedValue(ok(stats))
+  overviewXml.mockResolvedValue(
     xml === null ? bad('манифест пакета не содержит сведений о разметке') : ok(xml),
   )
   const { container } = render(App)
@@ -282,8 +291,24 @@ async function primary(): Promise<HTMLElement> {
 beforeEach(() => {
   startupFontCheckFailed.mockResolvedValue(false)
   vi.clearAllMocks()
-  corpusEdition.mockReset().mockResolvedValue(ok(null))
+  overviewEdition.mockReset().mockResolvedValue(ok(null))
   corpusUpdate.mockReset().mockResolvedValue(ok(false))
+  // Let tests vary one section of the combined reply at a time.
+  corpusOverview.mockReset().mockImplementation(async (path: string) => {
+    const [stats, xml, edition] = await Promise.allSettled([
+      overviewStats(path),
+      overviewXml(path),
+      overviewEdition(path),
+    ])
+    const counted =
+      stats.status === 'fulfilled' ? stats.value : bad('Не удалось прочитать статистику.')
+    return ok({
+      stats: counted.status === 'ok' ? counted : { status: 'error', data: counted.error },
+      xml: xml.status === 'fulfilled' && xml.value.status === 'ok' ? xml.value.data : null,
+      edition:
+        edition.status === 'fulfilled' && edition.value.status === 'ok' ? edition.value.data : null,
+    })
+  })
   listen.mockImplementation((callback: (event: { payload: BuildProgress }) => void) => {
     emit = (payload: BuildProgress) => {
       callback({ payload })
@@ -359,7 +384,7 @@ describe('пакет есть', () => {
    */
   it('передает в corpus_stats путь, названный corpus_location', async () => {
     await overPackage()
-    expect(corpusStats).toHaveBeenCalledWith(PACKAGE)
+    expect(corpusOverview).toHaveBeenCalledExactlyOnceWith(PACKAGE)
   })
 
   /**
@@ -439,7 +464,7 @@ describe('пакет есть', () => {
    */
   it('на отказе команды показывает текст ошибки, сохраняя заголовок и кнопки', async () => {
     corpusLocation.mockResolvedValue(location(true))
-    corpusStats.mockResolvedValue(bad('пакет по этому пути не найден'))
+    overviewStats.mockResolvedValue(bad('пакет по этому пути не найден'))
 
     render(App)
 
@@ -465,7 +490,7 @@ describe('пакет есть', () => {
   it('показывает, сколько документов не будут преобразованы, и что они в пакете', async () => {
     await overPackage()
 
-    expect(corpusXml).toHaveBeenCalledWith(PACKAGE)
+    expect(corpusOverview).toHaveBeenCalledWith(PACKAGE)
     expect(await screen.findByText(/Не могут быть преобразованы/)).toBeInTheDocument()
     expect(screen.getByText('223')).toBeInTheDocument()
     // Не только числа: экран обязан сказать словами, что документы на месте.
@@ -620,8 +645,8 @@ describe('пакет есть', () => {
         inventory_exists: false,
       }),
     )
-    corpusStats.mockResolvedValue(ok(bare))
-    corpusXml.mockResolvedValue(ok(markup))
+    overviewStats.mockResolvedValue(ok(bare))
+    overviewXml.mockResolvedValue(ok(markup))
     render(App)
 
     expect(await primary()).toHaveTextContent('Пересобрать')
@@ -653,7 +678,7 @@ describe('ничего не собрано', () => {
   it('зовет собрать и не спрашивает чисел', async () => {
     await overNothing()
 
-    expect(corpusStats).not.toHaveBeenCalled()
+    expect(corpusOverview).not.toHaveBeenCalled()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/здесь еще нет/)
     expect(await primary()).toHaveTextContent('Собрать по умолчанию')
     expect(screen.getByRole('button', { name: 'Собрать в папку…' })).toBeInTheDocument()
@@ -1017,7 +1042,7 @@ describe('кончилось', () => {
     expect(counts).toEqual(['24 001', '664', '23 936'])
     expect(screen.queryByText(/Рукописей/)).toBeNull()
     // Оболочка читает разбивку этого пакета, но главные итоги дает сам прогон.
-    expect(corpusStats).toHaveBeenLastCalledWith(PACKAGE)
+    expect(corpusOverview).toHaveBeenLastCalledWith(PACKAGE)
   })
 
   it('показывает предупреждения успешной сборки и позволяет открыть опись', async () => {
@@ -1075,7 +1100,7 @@ describe('кончилось', () => {
     expect(screen.getByText(/Групп из одной рукописи/)).toHaveTextContent('116')
     expect(screen.getByText(/Не могут быть преобразованы/)).toHaveTextContent('223 из 23 936')
     expect(aboutText(container)).toContain('В описи ссылка на такой документ открывает его XML.')
-    expect(corpusXml).toHaveBeenLastCalledWith(PACKAGE)
+    expect(corpusOverview).toHaveBeenLastCalledWith(PACKAGE)
   })
 
   /** Отказов больше, чем у модели: это новый факт, и строка его называет. */
@@ -1099,7 +1124,7 @@ describe('кончилось', () => {
   it('без сведений о разметке называет любой отказ PDF', async () => {
     buildCorpus.mockResolvedValue(ok(report({ pdfs: { built: 23935, refused: 1 } })))
     await overPackage(STATS_SAMPLE.manifest)
-    corpusXml.mockResolvedValue(bad('манифест пакета не содержит сведений о разметке'))
+    overviewXml.mockResolvedValue(bad('манифест пакета не содержит сведений о разметке'))
     await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
 
     expect(await screen.findByText(/Без PDF/)).toBeInTheDocument()
@@ -1109,7 +1134,7 @@ describe('кончилось', () => {
   it('когда все документы прочитаны и переведены, сообщает об этом без пояснения об отказах', async () => {
     buildCorpus.mockResolvedValue(ok(report()))
     await overPackage()
-    corpusXml.mockResolvedValue(ok({ ...markup, unread: 0, objected_to: 0 }))
+    overviewXml.mockResolvedValue(ok({ ...markup, unread: 0, objected_to: 0 }))
     await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
     await screen.findByText(/^PDF –/)
     expect(screen.getByText(/Прочитаны все/)).toHaveTextContent('23 936')
@@ -1122,13 +1147,22 @@ describe('кончилось', () => {
       ok(report({ package: other, pdfs: { built: 23713, refused: 223 } })),
     )
     await overPackage(STATS_SAMPLE.manifest)
-    corpusStats.mockRejectedValueOnce(new Error('read failed'))
+    overviewStats.mockRejectedValueOnce(new Error('read failed'))
     await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
     await screen.findByText(`Папка библиотеки – ${other}`)
-    expect(corpusStats).toHaveBeenLastCalledWith(other)
-    expect(corpusXml).toHaveBeenLastCalledWith(other)
+    expect(corpusOverview).toHaveBeenLastCalledWith(other)
     expect(screen.queryByText(/Самая большая группа/)).toBeNull()
     expect(screen.getByText(/Не могут быть преобразованы/)).toHaveTextContent('223 из 23 936')
+    expect(screen.getByRole('button', { name: 'Открыть опись' })).toBeEnabled()
+  })
+
+  it('сохраняет результат сборки при обрыве запроса сводки', async () => {
+    buildCorpus.mockResolvedValue(ok(report()))
+    await overPackage()
+    corpusOverview.mockRejectedValueOnce(new Error('IPC connection closed'))
+    await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
+
+    expect(await screen.findByRole('heading', { name: /собрана/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Открыть опись' })).toBeEnabled()
   })
 
@@ -1517,7 +1551,7 @@ describe('проверка издания при открытии библиот
   it('дает открыть прежнюю опись во время проверки и собирает только подтвержденное новое издание', async () => {
     const answer = deferred<ReturnType<typeof ok<boolean>>>()
     const updating = deferred<ReturnType<typeof ok<BuildReport>>>()
-    corpusEdition.mockResolvedValueOnce(ok(previous)).mockResolvedValue(ok(current))
+    overviewEdition.mockResolvedValueOnce(ok(previous)).mockResolvedValue(ok(current))
     corpusUpdate.mockReturnValue(answer.promise)
     buildUpdate.mockReturnValue(updating.promise)
     await overPackage()
@@ -1542,7 +1576,7 @@ describe('проверка издания при открытии библиот
     'возвращается к прежней описи после автоматического обновления с исходом $code',
     async (cause) => {
       const answer = deferred<ReturnType<typeof ok<boolean>>>()
-      corpusEdition.mockResolvedValue(ok(previous))
+      overviewEdition.mockResolvedValue(ok(previous))
       corpusUpdate.mockReturnValue(answer.promise)
       buildUpdate.mockResolvedValue(bad(failure({ ...cause, retryable: false })))
       await overPackage()
@@ -1565,7 +1599,7 @@ describe('проверка издания при открытии библиот
 
   it('не запускает вторую сборку по запоздалому ответу после ручного выбора', async () => {
     const answer = deferred<ReturnType<typeof ok<boolean>>>()
-    corpusEdition.mockResolvedValue(ok(previous))
+    overviewEdition.mockResolvedValue(ok(previous))
     corpusUpdate.mockReturnValue(answer.promise)
     buildCorpus.mockReturnValue(deferred<unknown>().promise)
     await overPackage()
@@ -1579,7 +1613,7 @@ describe('проверка издания при открытии библиот
   it.each([ok(false), bad('Проверка Zenodo временно недоступна.')])(
     'сохраняет доступ к прежнему изданию без обновления',
     async (result) => {
-      corpusEdition.mockResolvedValue(ok(previous))
+      overviewEdition.mockResolvedValue(ok(previous))
       corpusUpdate.mockResolvedValue(result)
       await overPackage()
       expect(buildUpdate).not.toHaveBeenCalled()

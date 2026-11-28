@@ -23,7 +23,7 @@ fn the_window_can_read_counts_from_a_package_without_xml_statistics() {
 }
 
 #[test]
-fn both_read_commands_refuse_a_manifest_outside_the_named_package() {
+fn read_commands_refuse_a_manifest_outside_the_named_package() {
     let other = tempfile::tempdir().expect("directory with a different name");
     fs::write(other.path().join(aruna::export::MANIFEST), OLDER_MANIFEST).expect("old manifest");
     let path = other.path().display().to_string();
@@ -33,7 +33,11 @@ fn both_read_commands_refuse_a_manifest_outside_the_named_package() {
         "это не пакет корпуса"
     );
     assert_eq!(
-        corpus_xml(path).expect_err("foreign directory"),
+        corpus_xml(path.clone()).expect_err("foreign directory"),
+        "это не пакет корпуса"
+    );
+    assert_eq!(
+        super::corpus_overview(path).expect_err("foreign directory"),
         "это не пакет корпуса"
     );
 }
@@ -51,4 +55,62 @@ fn location_reports_a_broken_edition_without_falling_back_to_downloads() {
         result.is_err(),
         "a broken selected library must be reported"
     );
+}
+
+#[test]
+fn overview_keeps_independent_sections_and_observes_manifest_replacement() {
+    let dir = tempfile::tempdir().unwrap();
+    let package = dir.path().join("TLHdig_Beta_0.3");
+    fs::create_dir(&package).unwrap();
+    let manifest = package.join(aruna::export::MANIFEST);
+    let path = package.display().to_string();
+    let source = r#"{"archive_md5":"f9acbc8db3111cc7dd88d82f7819a912"}"#;
+    let xml = r#"{"documents":7,"well_formed":7,"not_well_formed":0}"#;
+    let json =
+        format!(r#"{{"source":{source},"counts":{{"documents":7,"groups":2}},"xml":{xml}}}"#);
+    fs::write(&manifest, &json).unwrap();
+
+    let overview = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    assert_eq!(overview["stats"]["status"], "ok");
+    assert_eq!(
+        overview["stats"]["data"],
+        serde_json::to_value(corpus_stats(path.clone()).unwrap()).unwrap()
+    );
+    assert_eq!(
+        overview["xml"],
+        serde_json::to_value(corpus_xml(path.clone()).unwrap()).unwrap()
+    );
+    assert_eq!(
+        overview["edition"],
+        serde_json::to_value(super::corpus_edition(path.clone()).unwrap()).unwrap()
+    );
+    assert!(overview["edition"].as_str().unwrap().contains("Beta 0.3"));
+
+    fs::write(&manifest, json.replace(xml, "false")).unwrap();
+    let changed = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    assert_eq!(changed["stats"], overview["stats"]);
+    assert_eq!(changed["edition"], overview["edition"]);
+    assert!(changed["xml"].is_null());
+
+    fs::write(&manifest, json.replace(source, "false")).unwrap();
+    let changed = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    assert_eq!(changed["stats"], overview["stats"]);
+    assert_eq!(changed["xml"], overview["xml"]);
+    assert!(changed["edition"].is_null());
+
+    fs::write(
+        &manifest,
+        json.replacen(r#""xml":"#, r#""xml":null,"xml":"#, 1),
+    )
+    .unwrap();
+    let changed = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    assert_eq!(changed["stats"], overview["stats"]);
+    assert_eq!(changed["edition"], overview["edition"]);
+    assert!(changed["xml"].is_null());
+
+    fs::write(&manifest, format!("{json} trailing damage")).unwrap();
+    let changed = serde_json::to_value(super::corpus_overview(path).unwrap()).unwrap();
+    assert!(changed["xml"].is_null());
+    assert!(changed["edition"].is_null());
+    assert_ne!(changed["stats"], overview["stats"]);
 }

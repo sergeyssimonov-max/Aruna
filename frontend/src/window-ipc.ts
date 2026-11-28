@@ -55,34 +55,27 @@ export function windowActions(state: WindowState) {
         state.screen = { kind: 'absent' }
         return
       }
-      const counted = await commands.corpusStats(located.data.package)
-      if (counted.status === 'error') {
-        state.trouble = counted.error
-        // Опись открыть все еще можно, если она на месте: числа не сошлись, а
-        // документ – отдельная вещь и от них не зависит.
+      const overview = await commands.corpusOverview(located.data.package)
+      if (reading !== revision) return
+      const data =
+        overview.status === 'ok'
+          ? overview.data
+          : { stats: { status: 'error' as const, data: overview.error }, edition: null, xml: null }
+      if (data.stats.status === 'error') {
+        state.trouble = data.stats.data
+        // Опись доступна, если она на месте, даже при отказе чтения статистики.
         state.screen = {
           kind: 'unreadable',
           inventory: located.data.inventory_exists ? located.data.inventory : null,
         }
         return
       }
-      // В старом манифесте может отсутствовать xml. Числа и опись доступны и без него.
-      const [parsed, edition] = await Promise.allSettled([
-        commands.corpusXml(located.data.package),
-        commands.corpusEdition(located.data.package),
-      ])
-      if (reading !== revision) return
-      state.edition =
-        edition.status === 'fulfilled' && edition.value.status === 'ok' ? edition.value.data : null
-      // Опись отдельным флагом, как и в ветке `unreadable` выше: два флага
-      // бывают разными – каталог пакета на месте, описи в нем уже нет, – и
-      // кнопка над отсутствующим файлом могла кончиться только отказом.
+      state.edition = data.edition
       state.screen = {
         kind: 'present',
-        stats: counted.data,
+        stats: data.stats.data,
         inventory: located.data.inventory_exists ? located.data.inventory : null,
-        markup:
-          parsed.status === 'fulfilled' && parsed.value.status === 'ok' ? parsed.value.data : null,
+        markup: data.xml,
       }
       if (state.edition !== null && located.data.inventory_exists) {
         // The saved inventory is already openable while Zenodo answers.
@@ -126,23 +119,14 @@ export function windowActions(state: WindowState) {
         state.finish(built.data.job)
         // Итоги сборки дает отчет. Разбивку и пояснения читаем из того пакета,
         // который только что опубликован, в том числе при выборе другой папки.
-        const [stats, xml, edition] = await Promise.allSettled([
-          commands.corpusStats(built.data.package),
-          commands.corpusXml(built.data.package),
-          commands.corpusEdition(built.data.package),
-        ])
-        state.edition =
-          edition.status === 'fulfilled' && edition.value.status === 'ok'
-            ? edition.value.data
-            : null
+        const overview = await commands.corpusOverview(built.data.package).catch(() => null)
+        const summary = overview?.status === 'ok' ? overview.data : null
+        state.edition = summary?.edition ?? null
         state.screen = {
           kind: 'built',
           report: built.data,
-          spread:
-            stats.status === 'fulfilled' && stats.value.status === 'ok'
-              ? stats.value.data.spread
-              : null,
-          markup: xml.status === 'fulfilled' && xml.value.status === 'ok' ? xml.value.data : null,
+          spread: summary?.stats.status === 'ok' ? summary.stats.data.spread : null,
+          markup: summary?.xml ?? null,
         }
       } else {
         failed(built.error)

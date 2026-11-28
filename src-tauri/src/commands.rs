@@ -2,9 +2,10 @@
 
 use crate::build::{self, Building};
 use crate::dto::{
-    BuildFailure, BuildProgress, BuildReport, CommandError, CorpusLocation, CorpusStats, XmlSummary,
+    BuildFailure, BuildProgress, BuildReport, CommandError, CorpusLocation, CorpusOverview,
+    CorpusStats, XmlSummary,
 };
-use crate::read::{is_link, named_package, read_stats, read_xml_summary};
+use crate::read::{is_link, named_package, read_overview, read_stats, read_xml_summary};
 
 /// Ошибка команды – предложение, а не структура.
 ///
@@ -240,6 +241,14 @@ fn corpus_xml(path: String) -> Result<XmlSummary, String> {
     read_xml_summary(package).map_err(said)
 }
 
+#[tauri::command(async)]
+#[specta::specta]
+fn corpus_overview(path: String) -> Result<CorpusOverview, String> {
+    let package = std::path::Path::new(&path);
+    named_package(package).map_err(said)?;
+    Ok(read_overview(package))
+}
+
 /// Собрать корпус и сказать, что вышло.
 ///
 /// Ядро выбирает текущее издание TLHdig на Zenodo, как при сборке из консоли.
@@ -309,6 +318,7 @@ pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
             startup_font_check_failed,
             corpus_location,
             corpus_stats,
+            corpus_overview,
             corpus_edition,
             corpus_update,
             build_update,

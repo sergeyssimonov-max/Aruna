@@ -14,6 +14,7 @@ export const commands = {
 	 *  второй догадки о том, где лежит пакет, здесь нет.
 	 */
 	corpusStats: (path: string) => typedError<CorpusStats, string>(__TAURI_INVOKE("corpus_stats", { path })),
+	corpusOverview: (path: string) => typedError<CorpusOverview, string>(__TAURI_INVOKE("corpus_overview", { path })),
 	corpusEdition: (path: string) => typedError<string | null, string>(__TAURI_INVOKE("corpus_edition", { path })),
 	corpusUpdate: (path: string) => typedError<boolean, string>(__TAURI_INVOKE("corpus_update", { path })),
 	buildUpdate: () => typedError<BuildReport, BuildFailure>(__TAURI_INVOKE("build_update")),
@@ -200,6 +201,13 @@ export type CorpusLocation = {
 	inventory_exists: boolean,
 };
 
+/**  Сведения для одного экрана из одной копии манифеста. */
+export type CorpusOverview = {
+	stats: OverviewStats,
+	xml: XmlSummary | null,
+	edition: string | null,
+};
+
 /**
  *  Сколько в собранном пакете рукописей и групп.
  * 
@@ -243,6 +251,8 @@ export type GroupSize = {
 	label: string,
 	fragments: number,
 };
+
+export type OverviewStats = { status: "ok"; data: CorpusStats } | { status: "error"; data: string };
 
 /**
  *  Сколько PDF построено и сколько отказано: `export::PdfCount` ядра.

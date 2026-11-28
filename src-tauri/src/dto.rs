@@ -16,6 +16,21 @@ pub(crate) struct CorpusLocation {
     pub(super) inventory_exists: bool,
 }
 
+/// Сведения для одного экрана из одной копии манифеста.
+#[derive(Debug, serde::Serialize, specta::Type)]
+pub(crate) struct CorpusOverview {
+    pub stats: OverviewStats,
+    pub xml: Option<XmlSummary>,
+    pub edition: Option<String>,
+}
+
+#[derive(Debug, serde::Serialize, specta::Type)]
+#[serde(tag = "status", content = "data", rename_all = "snake_case")]
+pub(crate) enum OverviewStats {
+    Ok(CorpusStats),
+    Error(String),
+}
+
 /// Чем команда окна может отказать.
 ///
 /// Ни в одном тексте нет пути файловой системы, и это правило, а не случайность
