@@ -32,6 +32,29 @@ fn edition_inventory_and_package_names_must_match() {
     ));
 }
 
+#[test]
+fn an_inventory_accepts_a_parent_folder_alias_but_refuses_a_package_alias() {
+    let dir = tempfile::tempdir().unwrap();
+    let library_parent = dir.path().join("library");
+    let package_name = "TLHdig_Beta_0.4";
+    let inventory_name = "TLHdig_Beta_0.4.html";
+    let package = library_parent.join(package_name);
+    fs::create_dir_all(&package).unwrap();
+    fs::write(package.join(inventory_name), b"<html></html>").unwrap();
+
+    // A real package may sit inside a folder reached through an alias.
+    let parent_alias = dir.path().join("library-alias");
+    std::os::unix::fs::symlink(&library_parent, &parent_alias).unwrap();
+    assert!(named_inventory(&parent_alias.join(package_name).join(inventory_name)).is_ok());
+
+    let package_alias = dir.path().join(package_name);
+    std::os::unix::fs::symlink(&package, &package_alias).unwrap();
+    assert!(matches!(
+        named_inventory(&package_alias.join(inventory_name)),
+        Err(CommandError::NotInventory)
+    ));
+}
+
 /// **Ничего, кроме описи, эта команда не открывает.**
 ///
 /// Та граница, которую должна была дать область путей плагина и не дала:
