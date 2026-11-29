@@ -74,6 +74,22 @@ const cths: CthNode[] = [
 ]
 
 describe('Tree', () => {
+  it('переводит фокус из поиска в дерево и открывает рукопись с клавиатуры', async () => {
+    const onselect = vi.fn()
+    render(Tree, { tree: cths, selected: null, onselect })
+    screen.getByRole('searchbox').focus()
+    await userEvent.keyboard('{ArrowDown}')
+    const group = screen.getByRole('treeitem', { name: /CTH 1 / })
+    expect(group).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}')
+    expect(onselect).toHaveBeenCalledWith({ cth: 1, id: 'KBo 3.22' })
+    await userEvent.keyboard('{End}')
+    expect(screen.getByRole('treeitem', { name: /CTH 81 / })).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}{Home}{ArrowLeft}')
+    expect(group).toHaveFocus()
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('держит в DOM только окно строк, а не весь корпус', async () => {
     const big: CthNode = {
       cth: 470,
@@ -241,5 +257,27 @@ describe('ReaderScreen', () => {
     a.tree = vi.fn().mockRejectedValue(new Error('Пакет не найден.'))
     render(ReaderScreen, { pkg: '/p', api: a })
     expect(await screen.findByText('Пакет не найден.')).toBeInTheDocument()
+  })
+
+  it('сохраняет PDF видимой рукописи, пока загружается следующая', async () => {
+    const a = api()
+    let refuse!: (error: Error) => void
+    const next = new Promise<FragmentDoc>((_, reject) => {
+      refuse = reject
+    })
+    a.fragment = vi.fn().mockResolvedValueOnce(doc()).mockReturnValueOnce(next)
+    const savePdf = vi.fn().mockResolvedValue(undefined)
+    a.savePdf = savePdf
+    render(ReaderScreen, { pkg: '/p', api: a })
+    await userEvent.click(await screen.findByText('CTH 1'))
+    await userEvent.click(screen.getByText('KBo 3.22'))
+    await screen.findByRole('heading', { name: /Proclamation of Anitta/ })
+    await userEvent.click(screen.getByText('CTH 81'))
+    await userEvent.click(screen.getByText('KUB 1.1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Скачать PDF' }))
+    expect(savePdf).toHaveBeenCalledWith('/p', { cth: 1, id: 'KBo 3.22' })
+    refuse(new Error('Рукопись недоступна.'))
+    expect(await screen.findByText('Рукопись недоступна.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Скачать PDF' })).toBeDisabled()
   })
 })

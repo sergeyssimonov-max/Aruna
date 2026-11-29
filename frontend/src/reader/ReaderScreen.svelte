@@ -70,9 +70,9 @@
   }
 
   async function pdf() {
-    if (!selected) return
+    if (!doc) return
     try {
-      await api.savePdf(pkg, selected)
+      await api.savePdf(pkg, doc.key)
     } catch (e) {
       say(describe(e))
     }
