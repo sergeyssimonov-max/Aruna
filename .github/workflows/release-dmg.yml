@@ -228,9 +228,9 @@ jobs:
       # policies over one graph started disagreeing with each other about a
       # licence the tree had carried all along.
       - name: Install cargo-deny
-        uses: taiki-e/install-action@8cca0918f8471c33515202b73f56ab27f2bed283 # v2.87.29
+        uses: taiki-e/install-action@18101caa61cb89118e2ee749786f33c6d1f8a8cb # v2.90.9
         with:
-          tool: cargo-deny
+          tool: cargo-deny@0.22.1
           fallback: none
 
       - name: Dependency policy
