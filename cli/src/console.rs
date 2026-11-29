@@ -534,7 +534,7 @@ mod tests {
                 expected: "аа".into(),
                 got: "бб".into(),
             },
-            ArunaError::Zip(zip::result::ZipError::FileNotFound),
+            ArunaError::from(zip::result::ZipError::FileNotFound),
             ArunaError::EmptyArchive,
             ArunaError::Cancelled {
                 phase: Phase::Publishing,

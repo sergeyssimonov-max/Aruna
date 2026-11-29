@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1433 – crates 751, npm 682. Distinct licence texts: 690. Requires review: 142.
+Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires review: 142.
 
 ## Packages
 
@@ -115,6 +115,7 @@ Packages: 1433 – crates 751, npm 682. Distinct licence texts: 690. Requires re
 | comemo-macros | 0.5.1 | crate | MIT OR Apache-2.0 | requires review |
 | concurrent-queue | 2.5.0 | crate | Apache-2.0 OR MIT | T1, T2 |
 | const-oid | 0.10.3 | crate | Apache-2.0 OR MIT | T11, T146 |
+| constant_time_eq | 0.6.1 | crate | CC0-1.0 OR MIT-0 OR Apache-2.0 | T5, T161, T690 |
 | cookie | 0.18.3 | crate | MIT OR Apache-2.0 | T274, T651 |
 | core-foundation | 0.10.1 | crate | MIT OR Apache-2.0 | T1, T38 |
 | core-foundation-sys | 0.8.7 | crate | MIT OR Apache-2.0 | T1, T38 |
@@ -616,7 +617,7 @@ Packages: 1433 – crates 751, npm 682. Distinct licence texts: 690. Requires re
 | ttf-parser | 0.25.1 | crate | MIT OR Apache-2.0 | T1, T193 |
 | two-face | 0.4.5 | crate | MIT OR Apache-2.0 | T1, T530 |
 | typed-arena | 2.0.2 | crate | MIT | T508 |
-| typed-path | 0.12.3 | crate | MIT OR Apache-2.0 | T5, T2 |
+| typed-path | 0.13.0 | crate | MIT OR Apache-2.0 | T5, T2 |
 | typeid | 1.0.3 | crate | MIT OR Apache-2.0 | T5, T2 |
 | typenum | 1.20.1 | crate | MIT OR Apache-2.0 | T606, T356, T524 |
 | typst | 0.15.1 | crate | Apache-2.0 | T5, T681 |
@@ -643,7 +644,7 @@ Packages: 1433 – crates 751, npm 682. Distinct licence texts: 690. Requires re
 | unicode-ident | 1.0.27 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T5, T2, T665 |
 | unicode-math-class | 0.1.0 | crate | MIT OR Apache-2.0 | T5, T24 |
 | unicode-normalization | 0.1.26 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T665 |
-| unicode-properties | 0.1.5 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T690 |
+| unicode-properties | 0.1.5 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T691 |
 | unicode-script | 0.5.9 | crate | MIT OR Apache-2.0 | T440, T437 |
 | unicode-segmentation | 1.13.3 | crate | MIT OR Apache-2.0 | T73, T1, T39 |
 | unicode-vo | 0.1.0 | crate | MIT/Apache-2.0 | T1, T106 |
@@ -763,10 +764,11 @@ Packages: 1433 – crates 751, npm 682. Distinct licence texts: 690. Requires re
 | zerofrom | 0.1.8 | crate | Unicode-3.0 | T8 |
 | zerofrom-derive | 0.1.8 | crate | Unicode-3.0 | T8 |
 | zeroize | 1.9.2 | crate | Apache-2.0 OR MIT | T20, T469 |
+| zeroize_derive | 1.5.0 | crate | Apache-2.0 OR MIT | T20, T555 |
 | zerotrie | 0.2.5 | crate | Unicode-3.0 | T8 |
 | zerovec | 0.11.8 | crate | Unicode-3.0 | T8 |
 | zerovec-derive | 0.11.6 | crate | Unicode-3.0 | T8 |
-| zip | 9.0.5 | crate | MIT | T366 |
+| zip | 9.8.2 | crate | MIT | T366 |
 | zlib-rs | 0.6.9 | crate | Zlib | T630 |
 | zmij | 1.0.23 | crate | MIT | T2 |
 | zune-core | 0.5.3 | crate | MIT OR Apache-2.0 OR Zlib | T9, T176, T175 |
@@ -1854,7 +1856,7 @@ limitations under the License.
 
 ### T2
 
-SHA-256 `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3`. Used by: adler2 2.0.1 (LICENSE-MIT), anyhow 1.0.104 (LICENSE-MIT), async-channel 2.5.0 (LICENSE-MIT), async-executor 1.14.1 (LICENSE-MIT), async-io 2.6.0 (LICENSE-MIT), async-lock 3.4.2 (LICENSE-MIT), async-process 2.5.0 (LICENSE-MIT), async-signal 0.2.14 (LICENSE-MIT), async-task 4.7.1 (LICENSE-MIT), async-trait 0.1.92 (LICENSE-MIT), atomic-waker 1.1.2 (LICENSE-MIT), biblatex 0.12.0 (LICENSE-MIT), blocking 1.7.0 (LICENSE-MIT), camino 1.2.6 (LICENSE-MIT), cargo-platform 0.1.9 (LICENSE-MIT), cargo_metadata 0.19.2 (LICENSE-MIT), citationberg 0.7.0 (LICENSE-MIT), concurrent-queue 2.5.0 (LICENSE-MIT), displaydoc 0.2.7 (LICENSE-MIT), dtoa 1.0.11 (LICENSE-MIT), dyn-clone 1.0.20 (LICENSE-MIT), endi 1.1.1 (LICENSE-MIT), erased-serde 0.4.11 (LICENSE-MIT), event-listener 5.4.2 (LICENSE-MIT), event-listener-strategy 0.5.4 (LICENSE-MIT), fastrand 2.5.0 (LICENSE-MIT), futures-lite 2.6.1 (LICENSE-MIT), hayagriva 0.10.1 (LICENSE-MIT), hermit-abi 0.5.2 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), linux-raw-sys 0.12.1 (LICENSE-MIT), num_enum 0.7.6 (LICENSE-MIT), num_enum_derive 0.7.6 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), ordered-stream 0.2.0 (LICENSE-MIT), parking 2.2.1 (LICENSE-MIT), paste 1.0.15 (LICENSE-MIT), pin-project-lite 0.2.17 (LICENSE-MIT), piper 0.2.5 (LICENSE-MIT), polling 3.11.0 (LICENSE-MIT), portable-atomic 1.15.0 (LICENSE-MIT), portable-atomic-util 0.2.7 (LICENSE-MIT), proc-macro-crate 1.3.1 (LICENSE-MIT), proc-macro-crate 2.0.2 (LICENSE-MIT), proc-macro-crate 3.5.0 (LICENSE-MIT), proc-macro2 1.0.107 (LICENSE-MIT), quote 1.0.47 (LICENSE-MIT), ref-cast 1.0.27 (LICENSE-MIT), ref-cast-impl 1.0.27 (LICENSE-MIT), rustix 1.1.6 (LICENSE-MIT), rustversion 1.0.23 (LICENSE-MIT), semver 1.0.28 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde-untagged 0.1.9 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_derive 1.0.229 (LICENSE-MIT), serde_derive_internals 0.29.1 (LICENSE-MIT), serde_json 1.0.154 (LICENSE-MIT), serde_path_to_error 0.1.20 (LICENSE-MIT), serde_repr 0.1.21 (LICENSE-MIT), serde_yaml 0.9.34+deprecated (LICENSE-MIT), servo_arc 0.4.3 (LICENSE-MIT), servo_arc 0.5.0 (LICENSE-MIT), syn 1.0.109 (LICENSE-MIT), syn 2.0.119 (LICENSE-MIT), syn 3.0.10 (LICENSE-MIT), system-deps 6.2.2 (LICENSE-MIT), system-deps 7.0.8 (LICENSE-MIT), thin-vec 0.2.21 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), thiserror 2.0.21 (LICENSE-MIT), thiserror-impl 1.0.69 (LICENSE-MIT), thiserror-impl 2.0.21 (LICENSE-MIT), typed-path 0.12.3 (LICENSE-MIT), typeid 1.0.3 (LICENSE-MIT), unic-langid 0.9.6 (LICENSE-MIT), unic-langid-impl 0.9.6 (LICENSE-MIT), unic-langid-macros 0.9.6 (LICENSE-MIT), unic-langid-macros-impl 0.9.6 (LICENSE-MIT), unicode-ident 1.0.27 (LICENSE-MIT), unsafe-libyaml 0.2.11 (LICENSE-MIT), wasi 0.11.1+wasi-snapshot-preview1 (LICENSE-MIT), wasip2 1.0.4+wasi-0.2.12 (LICENSE-MIT), wasm-streams 0.5.0 (LICENSE-MIT), wit-bindgen 0.57.1 (LICENSE-MIT), x11 2.21.0 (LICENSE-MIT), x11-dl 2.21.0 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT), zvariant_utils 4.2.0 (LICENSE).
+SHA-256 `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3`. Used by: adler2 2.0.1 (LICENSE-MIT), anyhow 1.0.104 (LICENSE-MIT), async-channel 2.5.0 (LICENSE-MIT), async-executor 1.14.1 (LICENSE-MIT), async-io 2.6.0 (LICENSE-MIT), async-lock 3.4.2 (LICENSE-MIT), async-process 2.5.0 (LICENSE-MIT), async-signal 0.2.14 (LICENSE-MIT), async-task 4.7.1 (LICENSE-MIT), async-trait 0.1.92 (LICENSE-MIT), atomic-waker 1.1.2 (LICENSE-MIT), biblatex 0.12.0 (LICENSE-MIT), blocking 1.7.0 (LICENSE-MIT), camino 1.2.6 (LICENSE-MIT), cargo-platform 0.1.9 (LICENSE-MIT), cargo_metadata 0.19.2 (LICENSE-MIT), citationberg 0.7.0 (LICENSE-MIT), concurrent-queue 2.5.0 (LICENSE-MIT), displaydoc 0.2.7 (LICENSE-MIT), dtoa 1.0.11 (LICENSE-MIT), dyn-clone 1.0.20 (LICENSE-MIT), endi 1.1.1 (LICENSE-MIT), erased-serde 0.4.11 (LICENSE-MIT), event-listener 5.4.2 (LICENSE-MIT), event-listener-strategy 0.5.4 (LICENSE-MIT), fastrand 2.5.0 (LICENSE-MIT), futures-lite 2.6.1 (LICENSE-MIT), hayagriva 0.10.1 (LICENSE-MIT), hermit-abi 0.5.2 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), linux-raw-sys 0.12.1 (LICENSE-MIT), num_enum 0.7.6 (LICENSE-MIT), num_enum_derive 0.7.6 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), ordered-stream 0.2.0 (LICENSE-MIT), parking 2.2.1 (LICENSE-MIT), paste 1.0.15 (LICENSE-MIT), pin-project-lite 0.2.17 (LICENSE-MIT), piper 0.2.5 (LICENSE-MIT), polling 3.11.0 (LICENSE-MIT), portable-atomic 1.15.0 (LICENSE-MIT), portable-atomic-util 0.2.7 (LICENSE-MIT), proc-macro-crate 1.3.1 (LICENSE-MIT), proc-macro-crate 2.0.2 (LICENSE-MIT), proc-macro-crate 3.5.0 (LICENSE-MIT), proc-macro2 1.0.107 (LICENSE-MIT), quote 1.0.47 (LICENSE-MIT), ref-cast 1.0.27 (LICENSE-MIT), ref-cast-impl 1.0.27 (LICENSE-MIT), rustix 1.1.6 (LICENSE-MIT), rustversion 1.0.23 (LICENSE-MIT), semver 1.0.28 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde-untagged 0.1.9 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_derive 1.0.229 (LICENSE-MIT), serde_derive_internals 0.29.1 (LICENSE-MIT), serde_json 1.0.154 (LICENSE-MIT), serde_path_to_error 0.1.20 (LICENSE-MIT), serde_repr 0.1.21 (LICENSE-MIT), serde_yaml 0.9.34+deprecated (LICENSE-MIT), servo_arc 0.4.3 (LICENSE-MIT), servo_arc 0.5.0 (LICENSE-MIT), syn 1.0.109 (LICENSE-MIT), syn 2.0.119 (LICENSE-MIT), syn 3.0.10 (LICENSE-MIT), system-deps 6.2.2 (LICENSE-MIT), system-deps 7.0.8 (LICENSE-MIT), thin-vec 0.2.21 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), thiserror 2.0.21 (LICENSE-MIT), thiserror-impl 1.0.69 (LICENSE-MIT), thiserror-impl 2.0.21 (LICENSE-MIT), typed-path 0.13.0 (LICENSE-MIT), typeid 1.0.3 (LICENSE-MIT), unic-langid 0.9.6 (LICENSE-MIT), unic-langid-impl 0.9.6 (LICENSE-MIT), unic-langid-macros 0.9.6 (LICENSE-MIT), unic-langid-macros-impl 0.9.6 (LICENSE-MIT), unicode-ident 1.0.27 (LICENSE-MIT), unsafe-libyaml 0.2.11 (LICENSE-MIT), wasi 0.11.1+wasi-snapshot-preview1 (LICENSE-MIT), wasip2 1.0.4+wasi-0.2.12 (LICENSE-MIT), wasm-streams 0.5.0 (LICENSE-MIT), wit-bindgen 0.57.1 (LICENSE-MIT), x11 2.21.0 (LICENSE-MIT), x11-dl 2.21.0 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT), zvariant_utils 4.2.0 (LICENSE).
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -1928,7 +1930,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### T5
 
-SHA-256 `62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a`. Used by: anyhow 1.0.104 (LICENSE-APACHE), async-trait 0.1.92 (LICENSE-APACHE), codex 0.3.0 (LICENSE), comemo 0.5.1 (LICENSE-APACHE), dtoa 1.0.11 (LICENSE-APACHE), dyn-clone 1.0.20 (LICENSE-APACHE), ecow 0.2.6 (LICENSE-APACHE), erased-serde 0.4.11 (LICENSE-APACHE), glifo 0.1.1 (LICENSE-APACHE), hypher 0.1.8 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.190 (LICENSE-APACHE), num_enum 0.7.6 (LICENSE-APACHE), num_enum_derive 0.7.6 (LICENSE-APACHE), paste 1.0.15 (LICENSE-APACHE), pdf-writer 0.15.0 (LICENSE-APACHE), proc-macro2 1.0.107 (LICENSE-APACHE), quote 1.0.47 (LICENSE-APACHE), ref-cast 1.0.27 (LICENSE-APACHE), ref-cast-impl 1.0.27 (LICENSE-APACHE), rustversion 1.0.23 (LICENSE-APACHE), ryu 1.0.23 (LICENSE-APACHE), semver 1.0.28 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde-untagged 0.1.9 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_derive 1.0.229 (LICENSE-APACHE), serde_derive_internals 0.29.1 (LICENSE-APACHE), serde_json 1.0.154 (LICENSE-APACHE), serde_path_to_error 0.1.20 (LICENSE-APACHE), serde_repr 0.1.21 (LICENSE-APACHE), serde_urlencoded 0.7.1 (LICENSE-APACHE), serde_yaml 0.9.34+deprecated (LICENSE-APACHE), subsetter 0.2.6 (LICENSE-APACHE), syn 2.0.119 (LICENSE-APACHE), syn 3.0.10 (LICENSE-APACHE), thin-vec 0.2.21 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE), thiserror 2.0.21 (LICENSE-APACHE), thiserror-impl 1.0.69 (LICENSE-APACHE), thiserror-impl 2.0.21 (LICENSE-APACHE), typed-path 0.12.3 (LICENSE-APACHE), typeid 1.0.3 (LICENSE-APACHE), typst-assets 0.15.1 (LICENSE), unicode-ident 1.0.27 (LICENSE-APACHE), unicode-math-class 0.1.0 (LICENSE-APACHE), unscanny 0.1.0 (LICENSE-APACHE), wasm-streams 0.5.0 (LICENSE-APACHE), xmp-writer 0.3.3 (LICENSE-APACHE).
+SHA-256 `62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a`. Used by: anyhow 1.0.104 (LICENSE-APACHE), async-trait 0.1.92 (LICENSE-APACHE), codex 0.3.0 (LICENSE), comemo 0.5.1 (LICENSE-APACHE), constant_time_eq 0.6.1 (LICENSE-APACHE), dtoa 1.0.11 (LICENSE-APACHE), dyn-clone 1.0.20 (LICENSE-APACHE), ecow 0.2.6 (LICENSE-APACHE), erased-serde 0.4.11 (LICENSE-APACHE), glifo 0.1.1 (LICENSE-APACHE), hypher 0.1.8 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.190 (LICENSE-APACHE), num_enum 0.7.6 (LICENSE-APACHE), num_enum_derive 0.7.6 (LICENSE-APACHE), paste 1.0.15 (LICENSE-APACHE), pdf-writer 0.15.0 (LICENSE-APACHE), proc-macro2 1.0.107 (LICENSE-APACHE), quote 1.0.47 (LICENSE-APACHE), ref-cast 1.0.27 (LICENSE-APACHE), ref-cast-impl 1.0.27 (LICENSE-APACHE), rustversion 1.0.23 (LICENSE-APACHE), ryu 1.0.23 (LICENSE-APACHE), semver 1.0.28 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde-untagged 0.1.9 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_derive 1.0.229 (LICENSE-APACHE), serde_derive_internals 0.29.1 (LICENSE-APACHE), serde_json 1.0.154 (LICENSE-APACHE), serde_path_to_error 0.1.20 (LICENSE-APACHE), serde_repr 0.1.21 (LICENSE-APACHE), serde_urlencoded 0.7.1 (LICENSE-APACHE), serde_yaml 0.9.34+deprecated (LICENSE-APACHE), subsetter 0.2.6 (LICENSE-APACHE), syn 2.0.119 (LICENSE-APACHE), syn 3.0.10 (LICENSE-APACHE), thin-vec 0.2.21 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE), thiserror 2.0.21 (LICENSE-APACHE), thiserror-impl 1.0.69 (LICENSE-APACHE), thiserror-impl 2.0.21 (LICENSE-APACHE), typed-path 0.13.0 (LICENSE-APACHE), typeid 1.0.3 (LICENSE-APACHE), typst-assets 0.15.1 (LICENSE), unicode-ident 1.0.27 (LICENSE-APACHE), unicode-math-class 0.1.0 (LICENSE-APACHE), unscanny 0.1.0 (LICENSE-APACHE), wasm-streams 0.5.0 (LICENSE-APACHE), xmp-writer 0.3.3 (LICENSE-APACHE).
 
 ```text
                               Apache License
@@ -3554,7 +3556,7 @@ SOFTWARE.
 
 ### T20
 
-SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`. Used by: embed_plist 1.2.2 (LICENSE-APACHE), encoding_rs 0.8.44 (LICENSE-APACHE), kurbo 0.13.1 (LICENSE-APACHE), multiversion_no_op 1.0.0 (LICENSE-APACHE), polycool 0.4.0 (LICENSE-APACHE), siphasher 1.0.4 (LICENSE-APACHE), tinyvec 1.13.3 (LICENSE-APACHE.md), utf16_iter 1.0.5 (LICENSE-APACHE), utf8_iter 1.0.4 (LICENSE-APACHE), write16 1.0.0 (LICENSE-APACHE), zeroize 1.9.2 (LICENSE-APACHE), ejs 3.1.10 (LICENSE), spdx-correct 3.2.0 (LICENSE), validate-npm-package-license 3.0.4 (LICENSE).
+SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`. Used by: embed_plist 1.2.2 (LICENSE-APACHE), encoding_rs 0.8.44 (LICENSE-APACHE), kurbo 0.13.1 (LICENSE-APACHE), multiversion_no_op 1.0.0 (LICENSE-APACHE), polycool 0.4.0 (LICENSE-APACHE), siphasher 1.0.4 (LICENSE-APACHE), tinyvec 1.13.3 (LICENSE-APACHE.md), utf16_iter 1.0.5 (LICENSE-APACHE), utf8_iter 1.0.4 (LICENSE-APACHE), write16 1.0.0 (LICENSE-APACHE), zeroize 1.9.2 (LICENSE-APACHE), zeroize_derive 1.5.0 (LICENSE-APACHE), ejs 3.1.10 (LICENSE), spdx-correct 3.2.0 (LICENSE), validate-npm-package-license 3.0.4 (LICENSE).
 
 ```text
 
@@ -11413,7 +11415,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### T161
 
-SHA-256 `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`. Used by: dunce 1.0.5 (LICENSE), type-fest 4.41.0 (license-cc0).
+SHA-256 `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`. Used by: constant_time_eq 0.6.1 (LICENSE-CC0), dunce 1.0.5 (LICENSE), type-fest 4.41.0 (license-cc0).
 
 ```text
 Creative Commons Legal Code
@@ -21679,7 +21681,7 @@ copy of the Program in return for a fee.
 
 ### T366
 
-SHA-256 `58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79`. Used by: zip 9.0.5 (LICENSE).
+SHA-256 `58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79`. Used by: zip 9.8.2 (LICENSE).
 
 ```text
 The MIT License (MIT)
@@ -36522,7 +36524,7 @@ SOFTWARE.
 
 ### T555
 
-SHA-256 `b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0`. Used by: chacha20 0.10.2 (LICENSE-MIT).
+SHA-256 `b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0`. Used by: chacha20 0.10.2 (LICENSE-MIT), zeroize_derive 1.5.0 (LICENSE-MIT).
 
 ```text
 Copyright (c) 2019-2026 The RustCrypto Project Developers
@@ -43181,6 +43183,27 @@ SOFTWARE.
 ```
 
 ### T690
+
+SHA-256 `9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d`. Used by: constant_time_eq 0.6.1 (LICENSE-MIT0).
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### T691
 
 SHA-256 `e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96`. Used by: unicode-properties 0.1.5 (LICENSE-UNICODE).
 

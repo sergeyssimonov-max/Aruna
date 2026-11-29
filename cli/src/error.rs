@@ -73,7 +73,8 @@ pub enum ArunaError {
     },
 
     #[error("failed to read ZIP archive: {0}")]
-    Zip(#[from] zip::result::ZipError),
+    // Keep the upstream error as the source without growing every ArunaError.
+    Zip(#[source] Box<zip::result::ZipError>),
 
     #[error("ZIP archive is empty or contains no XML documents")]
     EmptyArchive,
@@ -247,6 +248,12 @@ pub enum ArunaError {
 
     #[error("could not resolve Downloads directory")]
     DownloadsDir,
+}
+
+impl From<zip::result::ZipError> for ArunaError {
+    fn from(error: zip::result::ZipError) -> Self {
+        Self::Zip(Box::new(error))
+    }
 }
 
 impl ArunaError {

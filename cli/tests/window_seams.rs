@@ -611,7 +611,7 @@ fn every_failure() -> Vec<ArunaError> {
             expected: "a".into(),
             got: "b".into(),
         },
-        ArunaError::Zip(zip::result::ZipError::FileNotFound),
+        ArunaError::from(zip::result::ZipError::FileNotFound),
         ArunaError::EmptyArchive,
         ArunaError::Cancelled {
             phase: Phase::Exporting,
