@@ -158,13 +158,11 @@ fn check_inventory_for_opening(
 ) -> Result<(), String> {
     // Only inspect the configured library parent. IPC also accepts standalone
     // inventories, whose location must not authorize recovery in another folder.
-    if let Some(package) = inventory.parent().filter(|p| {
-        p.file_name().is_some_and(|name| {
-            inventory.extension().is_some_and(|ext| ext == "html")
-                && name.to_str().is_some_and(aruna::editions::is_package_name)
-                && inventory.file_stem() == Some(name)
-        })
-    }) {
+    let stem = inventory_stem(inventory).map_err(said)?;
+    if let Some(package) = inventory
+        .parent()
+        .filter(|p| p.file_name() == Some(stem.as_ref()))
+    {
         let parent = package
             .parent()
             .ok_or_else(|| said(CommandError::NotInventory))?;
@@ -184,7 +182,7 @@ fn check_inventory_for_opening(
             }
         }
     }
-    named_inventory(inventory).map_err(said)
+    check_inventory_file(inventory, stem).map_err(said)
 }
 
 /// Проверка без Tauri, чтобы обе отказные ветки проверялись тестом.
@@ -193,12 +191,19 @@ fn check_inventory_for_opening(
 /// папки или из отчета сборки – а нажимают на кнопку позже, и между тем и
 /// другим файл могли убрать.
 pub(super) fn named_inventory(path: &std::path::Path) -> Result<(), CommandError> {
-    let stem = path
-        .file_name()
+    check_inventory_file(path, inventory_stem(path)?)
+}
+
+// Decide which package name is being requested before recovery can restore its files.
+fn inventory_stem(path: &Path) -> Result<&str, CommandError> {
+    path.file_name()
         .and_then(|s| s.to_str())
         .and_then(|s| s.strip_suffix(".html"))
         .filter(|name| aruna::editions::is_package_name(name))
-        .ok_or(CommandError::NotInventory)?;
+        .ok_or(CommandError::NotInventory)
+}
+
+fn check_inventory_file(path: &Path, stem: &str) -> Result<(), CommandError> {
     let parent = path.parent();
     // Previously supported standalone inventories may be anywhere. New edition
     // files opened by the window always belong to their matching package.

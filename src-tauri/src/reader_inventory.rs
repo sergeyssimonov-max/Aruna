@@ -50,14 +50,13 @@ fn write_view(path: &Path, bytes: &[u8]) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn reopening_a_saved_inventory_reuses_its_view_and_leaves_the_package_alone() {
-        let dir = tempfile::tempdir().unwrap();
-        let package = dir.path().join(aruna::export::PACKAGE);
-        fs::create_dir(&package).unwrap();
+    const ORIGINAL: &[u8] = b"<html><table id=\"inv\"></table></html>";
+
+    fn legacy_inventory(parent: &Path) -> PathBuf {
+        let package = parent.join(aruna::export::PACKAGE);
+        fs::create_dir_all(&package).unwrap();
         let inventory = package.join(aruna::paths::OUTPUT_FILE_NAME);
-        let original = b"<html><table id=\"inv\"></table></html>";
-        fs::write(&inventory, original).unwrap();
+        fs::write(&inventory, ORIGINAL).unwrap();
         let manifest = serde_json::json!({
             "package": aruna::export::PACKAGE,
             "inventory": aruna::paths::OUTPUT_FILE_NAME,
@@ -65,17 +64,70 @@ mod tests {
             "groups": [],
         });
         fs::write(package.join(aruna::export::MANIFEST), manifest.to_string()).unwrap();
+        inventory
+    }
+
+    #[test]
+    fn reopening_a_saved_inventory_reuses_its_view_and_leaves_the_package_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let inventory = legacy_inventory(dir.path());
+        let package = inventory.parent().unwrap();
         let cache = dir.path().join("caches");
 
         let view = prepare(&inventory, &cache).expect("browser view");
         assert!(view.starts_with(&cache));
         assert_eq!(prepare(&inventory, &cache).as_ref(), Some(&view));
-        assert_eq!(fs::read(&inventory).unwrap(), original);
-        assert_eq!(fs::read_dir(&package).unwrap().count(), 2);
+        assert_eq!(fs::read(&inventory).unwrap(), ORIGINAL);
+        assert_eq!(fs::read_dir(package).unwrap().count(), 2);
         let base = tauri::Url::from_directory_path(package.canonicalize().unwrap()).unwrap();
         let html = fs::read_to_string(view).unwrap();
         assert!(html.contains(&format!("<base href=\"{base}\"/>")));
         assert!(html.contains("Manuscripts: 0"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn concurrent_readers_of_separate_read_only_copies_keep_their_own_base_urls() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let dir = tempfile::tempdir().unwrap();
+        let cache = dir.path().join("cache");
+        let inventories = ["first", "second"].map(|name| legacy_inventory(&dir.path().join(name)));
+        for inventory in &inventories {
+            let package = inventory.parent().unwrap();
+            fs::write(package.join("bookmarks.txt"), b"reader's bookmarks").unwrap();
+            for entry in fs::read_dir(package).unwrap() {
+                fs::set_permissions(entry.unwrap().path(), fs::Permissions::from_mode(0o444))
+                    .unwrap();
+            }
+            fs::set_permissions(package, fs::Permissions::from_mode(0o555)).unwrap();
+        }
+
+        let start = std::sync::Barrier::new(2);
+        let views = std::thread::scope(|scope| {
+            let workers = inventories.each_ref().map(|inventory| {
+                scope.spawn(|| {
+                    start.wait();
+                    prepare(inventory, &cache).expect("view of a read-only package")
+                })
+            });
+            workers.map(|worker| worker.join().unwrap())
+        });
+        assert_ne!(views[0], views[1]);
+        for (inventory, view) in inventories.iter().zip(views) {
+            let package = inventory.parent().unwrap();
+            let base = tauri::Url::from_directory_path(package.canonicalize().unwrap()).unwrap();
+            assert!(fs::read_to_string(view)
+                .unwrap()
+                .contains(&format!("<base href=\"{base}\"/>")));
+            assert_eq!(fs::read(inventory).unwrap(), ORIGINAL);
+            assert_eq!(
+                fs::read(package.join("bookmarks.txt")).unwrap(),
+                b"reader's bookmarks"
+            );
+            assert_eq!(fs::read_dir(package).unwrap().count(), 3);
+            fs::set_permissions(package, fs::Permissions::from_mode(0o755)).unwrap();
+        }
     }
 
     #[test]
