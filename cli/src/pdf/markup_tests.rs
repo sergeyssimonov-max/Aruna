@@ -224,6 +224,14 @@ fn crossed_note_tags_preserve_cdata_and_numeric_editorial_marks() {
 }
 
 #[test]
+fn an_unpaired_note_tag_preserves_the_sign_and_omits_editorial_markup() {
+    for end in ["&lt;/Akk&gt;", "&#60;/Akk&#62;", "</Akk>"] {
+        let note = format!("A<!--editor--><?draft note?>B<wsep c='𒑱'/>C {end} D");
+        assert_eq!(in_note(&note), "KBo 0.1\n{note: AB𒑱C D}");
+    }
+}
+
+#[test]
 fn note_references_decode_once_and_only_complete_known_tags_become_markup() {
     assert_eq!(
         in_note("&#x03C;d&#101;l_in&#47;&gt;m&#060;del_fin/&#062; &lt;x/&gt; &lt;del_in a='b'/&gt; &amp;#60;del_in/&amp;#62;"),

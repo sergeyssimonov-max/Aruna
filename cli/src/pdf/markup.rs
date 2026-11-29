@@ -7,7 +7,7 @@
 //! fragment inside a root that binds the two prefixes the corpus writes. A
 //! fragment that parser will not read – crossed tags, a tag cut short – goes
 //! to a lenient reader: a tag is `<`, a name, anything but `<` up to `>`;
-//! everything else is text. Neither ever drops text, and neither fails.
+//! both readers skip complete comments and processing instructions and keep the surrounding text.
 
 use std::borrow::Cow;
 
@@ -349,8 +349,8 @@ fn is_vocabulary_tag(inner: &str) -> bool {
 
 /// The lenient reader: `<`, `/`?, a name (a letter or `_`, then anything but
 /// whitespace, `/`, `<`, `>`, `=`, `"`), anything but `<` up to `>` is a tag;
-/// `/` before the `>` closes it at once. Everything else is text, the five
-/// entities and character references resolved.
+/// `/` before the `>` closes it at once. Complete comments and processing
+/// instructions are omitted. Text spans have their references resolved separately.
 pub fn lenient(s: &str) -> Vec<Event<'static>> {
     let mut out = Vec::new();
     let mut text = String::new();
@@ -358,26 +358,29 @@ pub fn lenient(s: &str) -> Vec<Event<'static>> {
     while let Some(at) = rest.find('<') {
         text.push_str(&rest[..at]);
         let after = &rest[at + 1..];
-        match lenient_tag(after) {
-            Some((len, event, closed)) => {
-                if !text.is_empty() {
-                    out.push(Event::Text(Cow::Owned(unescape(&text))));
-                    text.clear();
-                }
-                let name = match &event {
-                    Event::Start(t) => Some(t.local.clone()),
-                    _ => None,
-                };
-                out.push(event);
-                if let (true, Some(name)) = (closed, name) {
-                    out.push(Event::End(name));
-                }
-                rest = &after[len..];
-            }
-            None => {
-                text.push('<');
-                rest = after;
-            }
+        let tag = lenient_tag(after);
+        rest = if let Some((len, _, _)) = &tag {
+            &after[*len..]
+        } else if let Some(tail) = after_editorial_markup(after) {
+            tail
+        } else {
+            text.push('<');
+            rest = after;
+            continue;
+        };
+
+        // Resolve each text span separately, including on either side of a comment.
+        if !text.is_empty() {
+            out.push(Event::Text(Cow::Owned(unescape(&text))));
+            text.clear();
+        }
+        if let Some((_, event, closed)) = tag {
+            let end = match &event {
+                Event::Start(t) if closed => Some(Event::End(t.local.clone())),
+                _ => None,
+            };
+            out.push(event);
+            out.extend(end);
         }
     }
     text.push_str(rest);
@@ -385,6 +388,17 @@ pub fn lenient(s: &str) -> Vec<Event<'static>> {
         out.push(Event::Text(Cow::Owned(unescape(&text))));
     }
     out
+}
+
+/// The document reader omits complete comments and processing instructions.
+fn after_editorial_markup(after_lt: &str) -> Option<&str> {
+    if let Some(comment) = after_lt.strip_prefix("!--") {
+        return comment.split_once("-->").map(|(_, tail)| tail);
+    }
+    after_lt
+        .strip_prefix('?')?
+        .split_once("?>")
+        .map(|(_, tail)| tail)
 }
 
 /// A tag at the head of `s` (after its `<`): its length up to and with the
@@ -442,26 +456,24 @@ fn name_at_end(s: &str) -> &str {
     &s[start..]
 }
 
-/// `name="value"` pairs, by local name, the value's entities resolved.
+/// Quoted attribute values, by local name, with their entities resolved.
 fn lenient_attributes(mut s: &str) -> Vec<(Cow<'static, str>, Cow<'static, str>)> {
     let mut out = Vec::new();
     while let Some(eq) = s.find('=') {
         let name = name_at_end(s[..eq].trim_end());
         let after = s[eq + 1..].trim_start();
-        let Some(value) = after.strip_prefix('"') else {
+        let mut chars = after.chars();
+        let Some(quote @ ('\'' | '"')) = chars.next() else {
             break;
         };
-        let Some(close) = value.find('"') else {
+        let Some((value, tail)) = chars.as_str().split_once(quote) else {
             break;
         };
         let local = name.rsplit(':').next().unwrap_or(name);
         if !local.is_empty() {
-            out.push((
-                Cow::Owned(local.to_string()),
-                Cow::Owned(unescape(&value[..close])),
-            ));
+            out.push((Cow::Owned(local.to_string()), Cow::Owned(unescape(value))));
         }
-        s = &value[close + 1..];
+        s = tail;
     }
     out
 }
