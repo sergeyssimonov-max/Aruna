@@ -375,11 +375,10 @@ fn the_manifest_names_what_the_content_gate_turned_away() {
 
 /// The same question, asked of the corpus this program exists for.
 ///
-/// Heavy on purpose — it builds the whole 384 MB package into a temporary
-/// directory and reads every file back — so it is `#[ignore]` and the ordinary
-/// `nextest` run stays under ten seconds. It is the acceptance check for the
-/// authenticity contour, and the anchors it asserts are the ones the
-/// specification records in 3.6: 23 936 documents, 23 941 files.
+/// This acceptance test builds the complete Beta 0.3 package in a temporary
+/// directory and reads its files back. The expected total includes the
+/// published XML, successful PDFs and the five package-level files (see
+/// `FILES_IN_PACKAGE`). Run it explicitly with the heavy corpus tests.
 ///
 /// Skipped, like `tests/corpus.rs`, when the archive is not on this machine;
 /// `ARUNA_REQUIRE_FIXTURE=1` turns that skip into a failure.
