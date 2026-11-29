@@ -432,7 +432,10 @@ document, no exception for one).
 
 In Beta 0.4, the note in KUB 26.29+ and the cuneiform line in KBo 70.109+
 escape tag delimiters twice. In fragment text, a complete vocabulary tag
-without attributes is interpreted at that layer too. The citation reads
+without attributes is interpreted at that layer too. Named, decimal and
+hexadecimal character references for its delimiters have the same meaning.
+CDATA in a fragment is literal, including tag names, references and editorial
+angles, even when adjacent markup is malformed. The citation reads
 “Lesung nach de Martino 1996, 77.” and the sign reads `!![m]`. Other text
 in the fragment keeps its literal characters.
 
