@@ -421,10 +421,11 @@ an entity in a note and 84 in `cu`. Both are read by the parser of the
 documents, as a fragment inside a root that binds `AO:` and `text:`. A
 fragment that parser will not read – crossed tags, as in `CTH 434/KBo 20.82`,
 a tag cut short – goes to a lenient reader: a tag is `<`, a name, anything but
-`<` up to `>`. Both readers omit complete comments and processing instructions,
+`<` up to an unquoted `>`. Both readers omit complete comments and processing instructions,
 keep the surrounding text and accept either XML quote character around an
-attribute value. An unbalanced fragment does not prevent the document from
-being rendered. A tag whose name has what is not a name in it – the
+attribute value. A literal `>` within matching quotes belongs to the value.
+An unbalanced fragment does not prevent the document from being rendered.
+A tag whose name has what is not a name in it – the
 one in the corpus is `<wsepc="𒀹"/>` in the `cu` of `CTH 470/CHDS 7.200`,
 which the parser of the documents, not checking names, takes for an element
 named `wsepc="𒀹"` – is named by its run of name characters, and what
