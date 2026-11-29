@@ -7,7 +7,7 @@ use crate::dto::{
 };
 use crate::read::{is_link, named_package, read_overview, read_stats, read_xml_summary};
 use aruna::error::ArunaError;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Ошибка команды – предложение, а не структура.
 ///
@@ -139,12 +139,10 @@ fn open_inventory_from_disk(app: &tauri::AppHandle, path: &str) -> Result<(), St
         .app_cache_dir()
         .ok()
         .and_then(|cache| crate::reader_inventory::prepare(inventory, &cache));
-    if view
-        .as_deref()
-        .and_then(std::path::Path::to_str)
-        .is_some_and(|view| opener.open_path(view, None::<&str>).is_ok())
-    {
-        return Ok(());
+    if let Some(view) = view.as_deref().and_then(Path::to_str) {
+        if opener.open_path(view, None::<&str>).is_ok() {
+            return Ok(());
+        }
     }
     opener
         .open_path(path, None::<&str>)
@@ -166,23 +164,26 @@ fn check_inventory_for_opening(
         let parent = package
             .parent()
             .ok_or_else(|| said(CommandError::NotInventory))?;
-        let configured = [chosen, downloads];
-        if configured.contains(&Some(parent)) {
-            reader_paths(parent)?;
-        } else {
-            let resolved = parent.canonicalize().ok().filter(|resolved| {
-                configured
-                    .into_iter()
-                    .flatten()
-                    .any(|root| root.canonicalize().is_ok_and(|path| &path == resolved))
-            });
-            if let Some(resolved) = resolved {
-                // Use the same resolved directory for the comparison and recovery.
-                reader_paths(&resolved)?;
-            }
+        if let Some(root) = configured_library_root(parent, [chosen, downloads]) {
+            reader_paths(&root)?;
         }
     }
     check_inventory_file(inventory, stem).map_err(said)
+}
+
+// An exact match keeps the configured spelling. For an alias, recovery must
+// use the very directory we compared, even if the alias is later redirected.
+fn configured_library_root(parent: &Path, configured: [Option<&Path>; 2]) -> Option<PathBuf> {
+    if configured.contains(&Some(parent)) {
+        return Some(parent.to_owned());
+    }
+    let resolved = parent.canonicalize().ok()?;
+    for root in configured.into_iter().flatten() {
+        if root.canonicalize().is_ok_and(|path| path == resolved) {
+            return Some(resolved);
+        }
+    }
+    None
 }
 
 /// Проверка без Tauri, чтобы обе отказные ветки проверялись тестом.

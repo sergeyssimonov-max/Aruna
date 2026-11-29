@@ -4,15 +4,14 @@ use crate::dto::CommandError;
 use crate::read::{named_package, read_xml_summary};
 use std::fs;
 
-/// Опись – это файл с тем именем, которое объявило ядро, и лежать он может
-/// где угодно: «Собрать в папку…» кладет его в папку, названную человеком.
 #[test]
-fn the_inventory_is_the_file_the_core_names_wherever_it_lies() {
+fn both_standalone_inventory_names_open_outside_a_package() {
     let dir = tempfile::tempdir().unwrap();
-    let inventory = dir.path().join(aruna::paths::OUTPUT_FILE_NAME);
-    fs::write(&inventory, b"<html></html>").unwrap();
-
-    assert!(named_inventory(&inventory).is_ok());
+    for name in ["TLHdig.html", "TLHdig_Beta_0.3.html"] {
+        let inventory = dir.path().join(name);
+        fs::write(&inventory, b"<html></html>").unwrap();
+        named_inventory(&inventory).unwrap_or_else(|err| panic!("{name}: {err:?}"));
+    }
 }
 
 #[test]
