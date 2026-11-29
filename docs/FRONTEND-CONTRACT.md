@@ -672,7 +672,7 @@ three headline totals come from the build report. If either read fails, the
 other details and the inventory action remain available. The separate «Без PDF»
 line appears only when refusals exceed the known XML objections.
 
-The window gets the installed edition caption from `corpus_overview` and queries the permanent TLHdig collection with `corpus_update`. Rust retains the verified record and its destination for `build_update`. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
+The window gets the installed edition caption from `corpus_overview` and queries the permanent TLHdig collection with `corpus_update`. It passes the same installed package path to `build_update`. Rust keeps a separate verification result for each path and consumes it only when that build acquires the build slot. A busy refusal leaves the result available. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
 
 **The types are generated, not written twice.** `frontend/src/bindings.ts` comes
 out of the same declarations that register the commands — specta 2.0.0-rc.25,
