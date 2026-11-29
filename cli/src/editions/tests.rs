@@ -445,6 +445,64 @@ fn a_blocked_receipt_directory_reports_the_write_failure() {
 }
 
 #[test]
+fn an_update_offer_expires_when_the_source_changes_at_the_same_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let previous = reference().unwrap();
+    let root = dir.path().join(previous.package_name());
+    fs::create_dir(&root).unwrap();
+    let inventory = root.join(inventory_name(&root));
+    fs::write(&inventory, b"saved inventory").unwrap();
+    let manifest = root.join(crate::export::MANIFEST);
+    let source = |e: &Edition| json!({"archive_md5": e.md5, "zenodo": e});
+    fs::write(&manifest, json!({"source": source(&previous)}).to_string()).unwrap();
+    assert_eq!(library_paths(dir.path()).unwrap().0, root);
+    let offer = Update {
+        root: root.clone(),
+        previous: previous.clone(),
+        edition: future(b"next archive"),
+    };
+
+    let mut replaced = previous;
+    replaced.date = "2026-11-20".into();
+    let bytes = json!({"source": source(&replaced)}).to_string();
+    fs::write(&manifest, &bytes).unwrap();
+    assert_eq!(library_paths(dir.path()).unwrap().0, root);
+    assert!(matches!(
+        offer.build(&crate::app::CorpusRequest::default(), &Job::unattended()),
+        Err(ArunaError::Edition(EditionIssue::Conflict))
+    ));
+    assert_eq!(fs::read_to_string(manifest).unwrap(), bytes);
+    assert_eq!(fs::read(inventory).unwrap(), b"saved inventory");
+}
+
+#[test]
+fn a_reader_caption_from_the_source_matches_the_installed_edition() {
+    let dir = tempfile::tempdir().unwrap();
+    for edition in [Edition::parse(BETA03).unwrap(), reference().unwrap()] {
+        let name = edition.package_name();
+        let root = dir.path().join(&name);
+        fs::create_dir(&root).unwrap();
+        let source = json!({"archive_md5": edition.md5, "zenodo": edition});
+        fs::write(
+            root.join(crate::export::MANIFEST),
+            json!({"source": source}).to_string(),
+        )
+        .unwrap();
+        let caption = caption_from_manifest_source(Some(&source.to_string()), &name).unwrap();
+        assert_eq!(caption.as_deref(), Some(edition.caption().as_str()));
+        assert_eq!(installed_caption(&root).unwrap(), caption);
+    }
+    assert_eq!(
+        caption_from_manifest_source(None, crate::export::LEGACY_PACKAGE).unwrap(),
+        None
+    );
+    assert!(matches!(
+        caption_from_manifest_source(Some("{"), BETA04_PACKAGE),
+        Err(ArunaError::Edition(EditionIssue::Installed))
+    ));
+}
+
+#[test]
 fn unusable_latest_metadata_uses_only_a_verified_cached_edition() {
     let dir = tempfile::tempdir().unwrap();
     let bytes = b"verified archive";

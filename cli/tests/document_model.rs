@@ -487,6 +487,22 @@ fn the_model_says_what_xsltproc_says_for_the_valid_fixtures() {
     eprintln!("fixtures: {compared} identical to xsltproc, refused: {refused:#?}");
 }
 
+#[test]
+fn spaces_around_comments_instructions_and_cdata_survive_export_and_reading() {
+    let body =
+        b"<text> left &amp; <!--note--> mid <?editor keep?> <![CDATA[ & ]]> &#38; right </text>";
+    let exported = aruna::export::normalize_document(body);
+    assert!(
+        exported.ends_with(body),
+        "the XML body must remain byte-for-byte intact"
+    );
+    if xsltproc_present() {
+        let expected = Xsltproc::new().listing(body).expect("reference listing");
+        let document = Document::read(&exported).expect("read published XML");
+        assert_eq!(comparable(&listing(&document)), comparable(&expected));
+    }
+}
+
 /// The same comparison over every document the model reads.
 #[test]
 #[ignore = "whole corpus against xsltproc in batches of 16; run by hand"]
