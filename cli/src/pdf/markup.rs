@@ -130,14 +130,20 @@ impl Tag<'_> {
             .map(|(_, v)| v.as_ref())
     }
 
-    fn into_owned(self) -> Tag<'static> {
+    fn into_fragment_tag(self) -> Tag<'static> {
         Tag {
             prefix: self.prefix.map(|p| Cow::Owned(p.into_owned())),
             local: Cow::Owned(self.local.into_owned()),
             attributes: self
                 .attributes
                 .into_iter()
-                .map(|(k, v)| (Cow::Owned(k.into_owned()), Cow::Owned(v.into_owned())))
+                // The lenient reader also takes the final name in e.g. `!!c="…"`.
+                .map(|(key, value)| {
+                    (
+                        Cow::Owned(name_at_end(&key).to_owned()),
+                        Cow::Owned(value.into_owned()),
+                    )
+                })
                 .collect(),
             sole_text: self.sole_text.map(|t| Cow::Owned(t.into_owned())),
         }
@@ -153,9 +159,9 @@ pub enum Event<'a> {
 }
 
 impl Event<'_> {
-    fn into_owned(self) -> Event<'static> {
+    fn into_fragment_event(self) -> Event<'static> {
         match self {
-            Event::Start(t) => Event::Start(t.into_owned()),
+            Event::Start(t) => Event::Start(t.into_fragment_tag()),
             Event::End(n) => Event::End(Cow::Owned(n.into_owned())),
             Event::Text(t) => Event::Text(Cow::Owned(t.into_owned())),
         }
@@ -213,38 +219,22 @@ const OPEN: &str = "<r xmlns:AO=\"http://hethiter.net/ns/AO/1.0\" \
                     xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\">";
 
 /// The events of markup carried as text (a note's `c`, a line's `cu`), its
-/// entities already resolved once by the model: the vocabulary's names
-/// between `〈` and `〉` become tags, the rest is read as markup.
+/// entities already resolved once by the model. Both readers take the same
+/// normalized fragment, including literal CDATA and escaped vocabulary tags.
 pub fn fragment(s: &str) -> Vec<Event<'static>> {
     if !s.contains(['<', '&', '\u{2329}']) {
         return vec![Event::Text(Cow::Owned(s.to_string()))];
     }
     let s = normalize_fragment(s);
     let wrapped = format!("{OPEN}{s}</r>");
-    match Document::read(wrapped.as_bytes()) {
-        Ok(doc) => {
-            let mut ev = events(&doc);
-            // The root's own start and end.
-            ev.pop();
-            ev.into_iter()
-                .skip(1)
-                .map(|e| match e.into_owned() {
-                    // The parser takes a name with stray characters before it
-                    // as it is; read it as the lenient reader does.
-                    Event::Start(mut t) => {
-                        for (k, _) in &mut t.attributes {
-                            if name_at_end(k).len() != k.len() {
-                                *k = Cow::Owned(name_at_end(k).to_string());
-                            }
-                        }
-                        Event::Start(t)
-                    }
-                    e => e,
-                })
-                .collect()
-        }
-        Err(_) => lenient(&s),
-    }
+    let Ok(doc) = Document::read(wrapped.as_bytes()) else {
+        return lenient(&s);
+    };
+    let mut events = events(&doc).into_iter();
+    // Leave out the synthetic root's start and end.
+    events.next();
+    events.next_back();
+    events.map(Event::into_fragment_event).collect()
 }
 
 /// Normalize only the corpus's tag spellings in character data, before the
@@ -258,23 +248,18 @@ fn normalize_fragment(s: &str) -> Cow<'_, str> {
     while let Some((at, marker)) = rest.match_indices(['<', '〈', '&']).next() {
         let (text, token) = rest.split_at(at);
         out.push_str(text);
-        rest = match marker {
+        // A reader appends output only after it recognizes a complete token.
+        let tail = match marker {
             "<" => copy_xml_token(token, &mut out),
-            "〈" => angle_tag(&token[marker.len()..]).map(|(tag, tail)| {
-                out.push('<');
-                out.push_str(tag);
-                out.push('>');
-                tail
-            }),
-            _ => escaped_tag(token).map(|(tag, tail)| {
-                out.push_str(&tag);
-                tail
-            }),
-        }
-        .unwrap_or_else(|| {
+            "〈" => copy_angle_tag(token, &mut out),
+            _ => copy_escaped_tag(token, &mut out),
+        };
+        if let Some(tail) = tail {
+            rest = tail;
+        } else {
             out.push_str(marker);
-            &token[marker.len()..]
-        });
+            rest = &token[marker.len()..];
+        }
     }
     out.push_str(rest);
     Cow::Owned(out)
@@ -301,15 +286,23 @@ fn copy_xml_token<'a>(s: &'a str, out: &mut String) -> Option<&'a str> {
 }
 
 /// Between editorial angles only known corpus names become markup.
-fn angle_tag(after: &str) -> Option<(&str, &str)> {
+fn copy_angle_tag<'a>(s: &'a str, out: &mut String) -> Option<&'a str> {
+    let after = s.strip_prefix('〈')?;
     let end = after.find(['〈', '〉'])?;
     let tail = after[end..].strip_prefix('〉')?;
-    is_vocabulary_tag(&after[..end]).then_some((&after[..end], tail))
+    let tag = &after[..end];
+    if !is_vocabulary_tag(tag) {
+        return None;
+    }
+    out.push('<');
+    out.push_str(tag);
+    out.push('>');
+    Some(tail)
 }
 
 /// Read exactly one layer of references around a bare vocabulary tag. Do not
 /// decode its neighbours, unknown names, attributes or a further escaped layer.
-fn escaped_tag(s: &str) -> Option<(String, &str)> {
+fn copy_escaped_tag<'a>(s: &'a str, out: &mut String) -> Option<&'a str> {
     let ('<', mut rest) = reference(s)? else {
         return None;
     };
@@ -333,7 +326,8 @@ fn escaped_tag(s: &str) -> Option<(String, &str)> {
                     return None;
                 }
                 tag.push('>');
-                return Some((tag, tail));
+                out.push_str(&tag);
+                return Some(tail);
             }
             '/' => tag.push('/'),
             ch if is_name_char(ch) => tag.push(ch),
