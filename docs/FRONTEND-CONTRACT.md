@@ -616,10 +616,26 @@ leaves its path scope empty — the plugin's own description says so — and an
 empty scope refuses every path, which is what the window got from 2026-09-02 to
 2026-09-07: `Not allowed to open path …`, in English and carrying a path, twice
 against §3. No scope could have been written, either: «Собрать в папку…» puts
-the inventory wherever a person chose, and a scope of `**` is not a scope. The
-boundary is narrower here — one file, the one `paths::OUTPUT_FILE_NAME` names,
-anywhere on disk — and the refusal comes back as a sentence the window can show
-as it stands.
+the inventory wherever a person chose, and a scope of `**` is not a scope.
+
+When opening an inventory, the Rust command checks the path in this order.
+
+1. Read the requested package name from the HTML filename using the core's
+   edition naming rules. For example, Beta 0.4 uses
+   `TLHdig_Beta_0.4/TLHdig_Beta_0.4.html`.
+2. If the file is inside its matching package, check the directory containing
+   that package. Only the selected library folder and Downloads can trigger
+   recovery. A symbolic link to either folder also qualifies when it resolves
+   to the same directory. Recovery runs before checking that the file exists
+   because it may restore the file.
+3. Check the inventory on disk. The HTML file must be a regular file and
+   neither it nor its immediate parent may be a symbolic link. Edition names
+   must match the enclosing folder. The standalone names `TLHdig.html` and
+   `TLHdig_Beta_0.3.html` are accepted in other folders as well.
+
+The [opening tests](../src-tauri/src/tests/opening.rs) cover filenames and
+links. The [package command tests](../src-tauri/src/tests/package_commands.rs)
+exercise recovery through a folder alias and opening a standalone inventory.
 
 The command opens legacy inventories in the current layout when a saved package
 manifest accounts for every original document link. The core renders the page from

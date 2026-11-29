@@ -430,14 +430,23 @@ follows stands as text in its place, less `=`, quotes, `/` and whitespace:
 the sign `𒀹` is shown (owner's decision of 2026-10-27, a rule for every
 document, no exception for one).
 
-In Beta 0.4, the note in KUB 26.29+ and the cuneiform line in KBo 70.109+
-escape tag delimiters twice. In fragment text, a complete vocabulary tag
-without attributes is interpreted at that layer too. Named, decimal and
-hexadecimal character references for its delimiters have the same meaning.
-CDATA in a fragment is literal, including tag names, references and editorial
-angles, even when adjacent markup is malformed. The citation reads
-“Lesung nach de Martino 1996, 77.” and the sign reads `!![m]`. Other text
-in the fragment keeps its literal characters.
+The outer XML reader has already decoded the attribute once when it reaches
+[`fragment`](../cli/src/pdf/markup.rs). The examples below start at that
+point. Both the strict and lenient readers receive the same normalized text.
+
+| Attribute value after the outer XML read | Text on the PDF page |
+|---|---|
+| `&lt;del_in/&gt;m&lt;del_fin/&gt;` | `[m]` |
+| `&#60;del_in/&#62;m&#x3c;del_fin/&#x3e;` | `[m]` |
+| `<![CDATA[<del_in/> &lt;x&gt; 〈del_in/〉]]>` | `<del_in/> &lt;x&gt; 〈del_in/〉` |
+| `&lt;x/&gt;` or `&amp;lt;del_in/&amp;gt;` | `<x/>` or `&lt;del_in/&gt;`, respectively |
+
+The extra layer of escaping denotes markup only for a complete vocabulary
+tag without attributes. CDATA remains literal even beside crossed tags. The
+[PDF markup tests](../cli/src/pdf/markup_tests.rs) check both rules against
+control examples. Two tests use the original Beta 0.4 fragments to check
+the citation “Lesung nach de Martino 1996, 77.” in KUB 26.29+ and the
+damaged sign `!![m]` in KBo 70.109+.
 
 `check` lists, as a warning and not a failure, every document whose notes,
 `cu` or shown values carry a tag name that no rule and no name of
