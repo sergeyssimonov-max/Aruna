@@ -51,9 +51,43 @@ fn location_reports_a_broken_edition_without_falling_back_to_downloads() {
     fs::write(package.join("TLHdig_Beta_0.4.html"), b"inventory").unwrap();
     fs::write(package.join(aruna::export::MANIFEST), b"{broken").unwrap();
     let result = super::locate_reader(downloads.path(), Some(chosen.path().to_owned()));
-    assert!(
-        result.is_err(),
-        "a broken selected library must be reported"
+    assert_eq!(
+        result.err().as_deref(),
+        Some("Не удалось проверить папку библиотеки. По описи и сопроводительным сведениям не удалось установить издание библиотеки.")
+    );
+}
+
+#[test]
+fn recovery_errors_keep_backup_paths_out_of_the_window() {
+    let downloads = tempfile::tempdir().unwrap();
+    let chosen = tempfile::tempdir().unwrap();
+    let backup = chosen
+        .path()
+        .join(format!(".{}.previous", aruna::export::PACKAGE));
+    fs::create_dir(&backup).unwrap();
+    let detail = aruna::export::reader_paths(chosen.path()).unwrap_err();
+    assert!(detail.to_string().contains(backup.to_str().unwrap()));
+
+    let startup = super::locate_reader(downloads.path(), Some(chosen.path().to_owned()));
+    // The button calls the same reader before handing the inventory to a browser.
+    let opening = super::reader_paths(chosen.path());
+    for message in [startup.err(), opening.err()] {
+        assert_eq!(
+            message.as_deref(),
+            Some("Не удалось открыть библиотеку. Проблем при проверке – 1.")
+        );
+    }
+    assert!(backup.is_dir());
+}
+
+#[test]
+fn location_keeps_a_system_error_and_its_path_out_of_the_window() {
+    let dir = tempfile::tempdir().unwrap();
+    let parent = dir.path().join("not-a-directory");
+    fs::write(&parent, b"file").unwrap();
+    assert_eq!(
+        super::reader_paths(&parent).unwrap_err(),
+        "Не удалось проверить папку библиотеки."
     );
 }
 

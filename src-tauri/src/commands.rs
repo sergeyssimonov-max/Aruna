@@ -6,6 +6,7 @@ use crate::dto::{
     CorpusStats, XmlSummary,
 };
 use crate::read::{is_link, named_package, read_overview, read_stats, read_xml_summary};
+use aruna::error::ArunaError;
 
 /// Ошибка команды – предложение, а не структура.
 ///
@@ -41,19 +42,25 @@ fn corpus_location(app: tauri::AppHandle) -> Result<CorpusLocation, String> {
 fn reader_paths(
     parent: &std::path::Path,
 ) -> Result<(std::path::PathBuf, std::path::PathBuf), String> {
-    aruna::export::reader_paths(parent).map_err(|e| match e {
-        aruna::error::ArunaError::ExportInvalid { first, .. } => {
-            format!("Не удалось открыть библиотеку. {first}")
+    aruna::export::reader_paths(parent).map_err(|error| {
+        // В выпуске плагин журнала не подключен, поэтому оставляем и stderr.
+        let diagnostic = format!("Не удалось проверить папку библиотеки {}. {error}", parent.display());
+        log::error!("{diagnostic}");
+        eprintln!("Aruna: {diagnostic}");
+
+        match error {
+            ArunaError::ExportInvalid { count, .. } => {
+                format!("Не удалось открыть библиотеку. Проблем при проверке – {count}.")
+            }
+            ArunaError::Edition(issue) => {
+                format!("Не удалось проверить папку библиотеки. {}", issue.russian())
+            }
+            ArunaError::PublishBusy { .. } => {
+                "Другой запуск Aruna еще публикует библиотеку. Дождитесь его окончания и попробуйте снова."
+                    .into()
+            }
+            _ => "Не удалось проверить папку библиотеки.".into(),
         }
-        aruna::error::ArunaError::Edition(issue) => format!(
-            "Не удалось проверить папку библиотеки {}. {}",
-            parent.display(),
-            issue.russian()
-        ),
-        _ => format!(
-            "Не удалось проверить папку библиотеки {}. {e}",
-            parent.display()
-        ),
     })
 }
 
