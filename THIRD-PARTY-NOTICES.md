@@ -947,15 +947,15 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | @typescript-eslint/typescript-estree | 8.73.0 | npm | MIT | T32 |
 | @typescript-eslint/utils | 8.73.0 | npm | MIT | T32 |
 | @typescript-eslint/visitor-keys | 8.73.0 | npm | MIT | T32 |
-| @vitest/coverage-v8 | 5.1.0 | npm | MIT | T42 |
-| @vitest/istanbul-lib-coverage | 2.1.0 | npm | MIT | T147 |
-| @vitest/istanbul-lib-report | 2.1.0 | npm | MIT | T147 |
-| @vitest/mocker | 5.1.0 | npm | MIT | T42 |
+| @vitest/coverage-v8 | 5.1.2 | npm | MIT | T42 |
+| @vitest/istanbul-lib-coverage | 2.1.1 | npm | MIT | T147 |
+| @vitest/istanbul-lib-report | 2.1.1 | npm | MIT | T147 |
+| @vitest/mocker | 5.1.2 | npm | MIT | T42 |
 | @vitest/pretty-format | 3.2.7 | npm | MIT | T181 |
 | @vitest/pretty-format | 4.1.11 | npm | MIT | T42 |
 | @vitest/snapshot | 3.2.7 | npm | MIT | T181 |
 | @vitest/snapshot | 4.1.11 | npm | MIT | T42 |
-| @vitest/spy | 5.1.0 | npm | MIT | T42 |
+| @vitest/spy | 5.1.2 | npm | MIT | T42 |
 | @vitest/utils | 4.1.11 | npm | MIT | T42 |
 | @wdio/cli | 9.31.9 | npm | MIT | T14 |
 | @wdio/config | 9.31.9 | npm | MIT | T14 |
@@ -1375,7 +1375,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | tar-stream | 3.2.0 | npm | MIT | T322 |
 | teex | 1.0.1 | npm | MIT | T402 |
 | text-decoder | 1.2.7 | npm | Apache-2.0 | T9 |
-| tinybench | 6.2.2 | npm | MIT | T98 |
+| tinybench | 6.2.5 | npm | MIT | T98 |
 | tinyexec | 1.3.1 | npm | MIT | T667 |
 | tinyglobby | 0.2.17 | npm | MIT | T262 |
 | tinyrainbow | 2.0.0 | npm | MIT | T98 |
@@ -1406,7 +1406,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | validate-npm-package-license | 3.0.4 | npm | Apache-2.0 | T20 |
 | vite | 8.3.8 | npm | MIT | T517 |
 | vitefu | 1.1.3 | npm | MIT | T640 |
-| vitest | 5.1.0 | npm | MIT | T432 |
+| vitest | 5.1.2 | npm | MIT | T432 |
 | w3c-xmlserializer | 6.0.0 | npm | MIT | T533 |
 | wait-port | 1.1.0 | npm | MIT | T271 |
 | wcwidth | 1.0.1 | npm | MIT | T388 |
@@ -5024,7 +5024,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ### T42
 
-SHA-256 `04575fc5bfae19a9b63100f8691f901a2e15a399011ac02db435a9ef27295551`. Used by: @vitest/coverage-v8 5.1.0 (LICENSE), @vitest/mocker 5.1.0 (LICENSE), @vitest/pretty-format 4.1.11 (LICENSE), @vitest/snapshot 4.1.11 (LICENSE), @vitest/spy 5.1.0 (LICENSE), @vitest/utils 4.1.11 (LICENSE).
+SHA-256 `04575fc5bfae19a9b63100f8691f901a2e15a399011ac02db435a9ef27295551`. Used by: @vitest/coverage-v8 5.1.2 (LICENSE), @vitest/mocker 5.1.2 (LICENSE), @vitest/pretty-format 4.1.11 (LICENSE), @vitest/snapshot 4.1.11 (LICENSE), @vitest/spy 5.1.2 (LICENSE), @vitest/utils 4.1.11 (LICENSE).
 
 ```text
 MIT License
@@ -7914,7 +7914,7 @@ limitations under the License.
 
 ### T98
 
-SHA-256 `cebc084d54e6dd99e53292ddb4bc1cdb63d9bfcd9ce438fe3aa6eb106d79e2ea`. Used by: tinybench 6.2.2 (LICENSE), tinyrainbow 2.0.0 (LICENCE), tinyrainbow 3.2.0 (LICENCE).
+SHA-256 `cebc084d54e6dd99e53292ddb4bc1cdb63d9bfcd9ce438fe3aa6eb106d79e2ea`. Used by: tinybench 6.2.5 (LICENSE), tinyrainbow 2.0.0 (LICENCE), tinyrainbow 3.2.0 (LICENCE).
 
 ```text
 MIT License
@@ -10826,7 +10826,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T147
 
-SHA-256 `77bf9ac1273b3af5c59c632e9dfad86bd1961f65d8a56c76b5fb844488b4991c`. Used by: @vitest/istanbul-lib-coverage 2.1.0 (LICENSE), @vitest/istanbul-lib-report 2.1.0 (LICENSE).
+SHA-256 `77bf9ac1273b3af5c59c632e9dfad86bd1961f65d8a56c76b5fb844488b4991c`. Used by: @vitest/istanbul-lib-coverage 2.1.1 (LICENSE), @vitest/istanbul-lib-report 2.1.1 (LICENSE).
 
 ```text
 Copyright 2012-2015 Yahoo! Inc.
@@ -25172,7 +25172,7 @@ SOFTWARE.
 
 ### T432
 
-SHA-256 `7f3ddf93a2280ef07bddd352939f5a09d345e1ffe619c518c010021344f22312`. Used by: vitest 5.1.0 (LICENSE.md).
+SHA-256 `7f3ddf93a2280ef07bddd352939f5a09d345e1ffe619c518c010021344f22312`. Used by: vitest 5.1.2 (LICENSE.md).
 
 ```text
 # Vitest core license
