@@ -430,6 +430,12 @@ follows stands as text in its place, less `=`, quotes, `/` and whitespace:
 the sign `𒀹` is shown (owner's decision of 2026-10-27, a rule for every
 document, no exception for one).
 
+In Beta 0.4, the note in KUB 26.29+ and the cuneiform line in KBo 70.109+
+escape tag delimiters twice. In fragment text, a complete vocabulary tag
+without attributes is interpreted at that layer too. The citation reads
+“Lesung nach de Martino 1996, 77.” and the sign reads `!![m]`. Other text
+in the fragment keeps its literal characters.
+
 `check` lists, as a warning and not a failure, every document whose notes,
 `cu` or shown values carry a tag name that no rule and no name of
 `VOCABULARY` knows, with the names and their counts (owner's decision of
