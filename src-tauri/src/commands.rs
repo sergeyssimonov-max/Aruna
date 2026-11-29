@@ -7,6 +7,7 @@ use crate::dto::{
 };
 use crate::read::{is_link, named_package, read_overview, read_stats, read_xml_summary};
 use aruna::error::ArunaError;
+use std::path::Path;
 
 /// Ошибка команды – предложение, а не структура.
 ///
@@ -124,31 +125,14 @@ fn open_inventory_from_disk(app: &tauri::AppHandle, path: &str) -> Result<(), St
     use tauri::Manager as _;
     use tauri_plugin_opener::OpenerExt as _;
 
-    let inventory = std::path::Path::new(path);
-    // Only inspect the configured library parent. IPC also accepts standalone
-    // inventories, whose location must not authorize recovery in another folder.
-    if let Some(package) = inventory.parent().filter(|p| {
-        p.file_name().is_some_and(|name| {
-            inventory.extension().is_some_and(|ext| ext == "html")
-                && name.to_str().is_some_and(aruna::editions::is_package_name)
-                && inventory.file_stem() == Some(name)
-        })
-    }) {
-        let parent = package
-            .parent()
-            .ok_or_else(|| said(CommandError::NotInventory))?;
-        let chosen = app
-            .path()
-            .app_config_dir()
-            .ok()
-            .and_then(|dir| build::last_library(&dir));
-        if chosen.as_deref() == Some(parent)
-            || aruna::paths::downloads_dir().is_ok_and(|p| p == parent)
-        {
-            reader_paths(parent)?;
-        }
-    }
-    named_inventory(inventory).map_err(said)?;
+    let inventory = Path::new(path);
+    let chosen = app
+        .path()
+        .app_config_dir()
+        .ok()
+        .and_then(|dir| build::last_library(&dir));
+    let downloads = aruna::paths::downloads_dir().ok();
+    check_inventory_for_opening(inventory, chosen.as_deref(), downloads.as_deref())?;
     let opener = app.opener();
     let view = app
         .path()
@@ -165,6 +149,42 @@ fn open_inventory_from_disk(app: &tauri::AppHandle, path: &str) -> Result<(), St
     opener
         .open_path(path, None::<&str>)
         .map_err(|_| said(CommandError::Opening))
+}
+
+fn check_inventory_for_opening(
+    inventory: &Path,
+    chosen: Option<&Path>,
+    downloads: Option<&Path>,
+) -> Result<(), String> {
+    // Only inspect the configured library parent. IPC also accepts standalone
+    // inventories, whose location must not authorize recovery in another folder.
+    if let Some(package) = inventory.parent().filter(|p| {
+        p.file_name().is_some_and(|name| {
+            inventory.extension().is_some_and(|ext| ext == "html")
+                && name.to_str().is_some_and(aruna::editions::is_package_name)
+                && inventory.file_stem() == Some(name)
+        })
+    }) {
+        let parent = package
+            .parent()
+            .ok_or_else(|| said(CommandError::NotInventory))?;
+        let configured = [chosen, downloads];
+        if configured.contains(&Some(parent)) {
+            reader_paths(parent)?;
+        } else {
+            let resolved = parent.canonicalize().ok().filter(|resolved| {
+                configured
+                    .into_iter()
+                    .flatten()
+                    .any(|root| root.canonicalize().is_ok_and(|path| &path == resolved))
+            });
+            if let Some(resolved) = resolved {
+                // Use the same resolved directory for the comparison and recovery.
+                reader_paths(&resolved)?;
+            }
+        }
+    }
+    named_inventory(inventory).map_err(said)
 }
 
 /// Проверка без Tauri, чтобы обе отказные ветки проверялись тестом.

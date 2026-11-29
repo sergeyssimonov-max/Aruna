@@ -69,14 +69,87 @@ fn recovery_errors_keep_backup_paths_out_of_the_window() {
     assert!(detail.to_string().contains(backup.to_str().unwrap()));
 
     let startup = super::locate_reader(downloads.path(), Some(chosen.path().to_owned()));
-    // The button calls the same reader before handing the inventory to a browser.
-    let opening = super::reader_paths(chosen.path());
+    let inventory = chosen
+        .path()
+        .join(aruna::export::PACKAGE)
+        .join(aruna::paths::OUTPUT_FILE_NAME);
+    let opening =
+        super::check_inventory_for_opening(&inventory, Some(chosen.path()), Some(downloads.path()));
     for message in [startup.err(), opening.err()] {
         assert_eq!(
             message.as_deref(),
             Some("Не удалось открыть библиотеку. Проблем при проверке – 1.")
         );
     }
+    assert!(backup.is_dir());
+}
+
+#[test]
+fn opening_through_a_library_folder_alias_restores_the_previous_package() {
+    use std::io::Write as _;
+
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    fs::create_dir(&library).unwrap();
+    let archive = dir.path().join("fixture.zip");
+    let mut zip = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
+    zip.start_file(
+        "root/CTH 1_XML_HFR/KBo 1.1.xml",
+        zip::write::SimpleFileOptions::default(),
+    )
+    .unwrap();
+    zip.write_all(include_bytes!(
+        "../../../cli/fixtures/xml/valid/sections.xml"
+    ))
+    .unwrap();
+    zip.finish().unwrap();
+    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/resources/fonts");
+    aruna::export::build(
+        &archive,
+        &library,
+        "test",
+        &aruna::app::load_fonts(Some(&fonts)).unwrap(),
+        &aruna::job::Job::unattended(),
+    )
+    .unwrap();
+
+    let package = library.join(aruna::export::PACKAGE);
+    let backup = library.join(format!(".{}.previous", aruna::export::PACKAGE));
+    let inventory_name = aruna::paths::OUTPUT_FILE_NAME;
+    let original = fs::read(package.join(inventory_name)).unwrap();
+    let alias = dir.path().join("library-alias");
+    std::os::unix::fs::symlink(&library, &alias).unwrap();
+    let inventory = alias.join(aruna::export::PACKAGE).join(inventory_name);
+
+    for (chosen, downloads) in [
+        (Some(library.as_path()), None),
+        (None, Some(library.as_path())),
+    ] {
+        fs::rename(&package, &backup).unwrap();
+        assert!(!inventory.exists());
+        super::check_inventory_for_opening(&inventory, chosen, downloads)
+            .expect("opening must recover the library through its alias");
+        assert_eq!(fs::read(&inventory).unwrap(), original);
+        assert!(!backup.exists());
+    }
+}
+
+#[test]
+fn opening_a_standalone_inventory_does_not_recover_its_folder() {
+    let chosen = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let package = outside.path().join(aruna::export::PACKAGE);
+    fs::create_dir(&package).unwrap();
+    let inventory = package.join(aruna::paths::OUTPUT_FILE_NAME);
+    fs::write(&inventory, b"<html></html>").unwrap();
+    let backup = outside
+        .path()
+        .join(format!(".{}.previous", aruna::export::PACKAGE));
+    fs::create_dir(&backup).unwrap();
+
+    // Recovery would reject this incomplete package and prevent opening.
+    super::check_inventory_for_opening(&inventory, Some(chosen.path()), None).unwrap();
+    assert_eq!(fs::read(inventory).unwrap(), b"<html></html>");
     assert!(backup.is_dir());
 }
 
