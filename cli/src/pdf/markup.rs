@@ -6,7 +6,7 @@
 //! The text of an attribute is read by the parser of the documents, as a
 //! fragment inside a root that binds the two prefixes the corpus writes. A
 //! fragment that parser will not read – crossed tags, a tag cut short – goes
-//! to a lenient reader: a tag is `<`, a name, anything but `<` up to `>`;
+//! to a lenient reader: a tag is `<`, a name, anything but `<` up to an unquoted `>`;
 //! both readers skip complete comments and processing instructions and keep the surrounding text.
 
 use std::borrow::Cow;
@@ -348,7 +348,7 @@ fn is_vocabulary_tag(inner: &str) -> bool {
 }
 
 /// The lenient reader: `<`, `/`?, a name (a letter or `_`, then anything but
-/// whitespace, `/`, `<`, `>`, `=`, `"`), anything but `<` up to `>` is a tag;
+/// whitespace, `/`, `<`, `>`, `=`, `"`), anything but `<` up to an unquoted `>` is a tag;
 /// `/` before the `>` closes it at once. Complete comments and processing
 /// instructions are omitted. Text spans have their references resolved separately.
 pub fn lenient(s: &str) -> Vec<Event<'static>> {
@@ -409,10 +409,7 @@ fn lenient_tag(s: &str) -> Option<(usize, Event<'static>, bool)> {
     if !body.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
         return None;
     }
-    let end = body.find(['<', '>'])?;
-    if !body[end..].starts_with('>') {
-        return None;
-    }
+    let end = lenient_tag_end(body)?;
     let inner = &body[..end];
     // The name runs to whitespace or `/`, as the parser of the documents
     // reads it: `<wsepc="𒀹"/>` is named `wsepc="𒀹"` by both.
@@ -437,6 +434,28 @@ fn lenient_tag(s: &str) -> Option<(usize, Event<'static>, bool)> {
         })
     };
     Some((len, event, closed && !close))
+}
+
+/// Offset of the closing `>`. A raw `<` starts a new candidate even if the
+/// current tag is broken. For an unclosed quote, keep the old recovery point
+/// (the first `>` after that quote), so following manuscript text survives.
+fn lenient_tag_end(body: &str) -> Option<usize> {
+    let mut quote = None;
+    let mut unclosed_quote_end = None;
+    for (at, byte) in body.bytes().enumerate() {
+        match (quote, byte) {
+            (_, b'<') => break,
+            (None, b'>') => return Some(at),
+            (None, b'\'' | b'"') => quote = Some(byte),
+            (Some(open), b) if b == open => {
+                quote = None;
+                unclosed_quote_end = None;
+            }
+            (Some(_), b'>') if unclosed_quote_end.is_none() => unclosed_quote_end = Some(at),
+            _ => {}
+        }
+    }
+    unclosed_quote_end
 }
 
 /// A character of a name: a letter, a digit, `_`, `-`, `.` or `:`.
