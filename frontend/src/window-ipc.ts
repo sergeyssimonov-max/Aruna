@@ -92,15 +92,16 @@ export function windowActions(state: WindowState) {
       const update = await commands.corpusUpdate(path)
       if (revision !== reading || state.screen.kind !== 'present') return
       if (update.status === 'error') state.trouble = update.error
-      else if (update.data) await build(state.destination, true)
+      else if (update.data) await build(state.destination, path)
     } catch {
       if (revision === reading) state.trouble = 'Не удалось проверить новые издания на Zenodo.'
     }
   }
 
-  async function build(chosen: string | null, automatic = false): Promise<void> {
+  async function build(chosen: string | null, updatePath?: string): Promise<void> {
     revision++
-    const previous = automatic && state.screen.kind === 'present' ? state.screen : null
+    const previous =
+      updatePath !== undefined && state.screen.kind === 'present' ? state.screen : null
     function failed(failure: import('./bindings').BuildFailure) {
       state.finish()
       if (previous !== null) {
@@ -114,7 +115,10 @@ export function windowActions(state: WindowState) {
     }
     state.begin(chosen, previous?.inventory ?? null)
     try {
-      const built = automatic ? await commands.buildUpdate() : await commands.buildCorpus(chosen)
+      const built =
+        updatePath === undefined
+          ? await commands.buildCorpus(chosen)
+          : await commands.buildUpdate(updatePath)
       if (built.status === 'ok') {
         state.finish(built.data.job)
         // Итоги сборки дает отчет. Разбивку и пояснения читаем из того пакета,

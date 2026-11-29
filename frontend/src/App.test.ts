@@ -1566,6 +1566,7 @@ describe('проверка издания при открытии библиот
     updating.settle(ok(report()))
     expect(await screen.findByText(current)).toBeInTheDocument()
     expect(buildUpdate).toHaveBeenCalledTimes(1)
+    expect(buildUpdate).toHaveBeenCalledWith(PACKAGE)
     expect(buildCorpus).not.toHaveBeenCalled()
   })
 

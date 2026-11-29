@@ -2,6 +2,39 @@
 
 use crate::dto::{counted, BuildFailure, BuildProgress, BuildReport, PdfReport};
 use crate::FONT_RESOURCES;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// A check can only replace or clear the result for its own installed package.
+pub(super) struct PendingUpdates<U = aruna::editions::Update>(Mutex<HashMap<PathBuf, U>>);
+
+impl<U> Default for PendingUpdates<U> {
+    fn default() -> Self {
+        Self(Mutex::new(HashMap::new()))
+    }
+}
+
+impl<U> PendingUpdates<U> {
+    fn entries(&self) -> MutexGuard<'_, HashMap<PathBuf, U>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(super) fn remember(&self, path: PathBuf, update: Option<U>) {
+        let mut entries = self.entries();
+        if let Some(update) = update {
+            entries.insert(path, update);
+        } else {
+            entries.remove(&path);
+        }
+    }
+
+    fn take(&self, path: &Path) -> Result<U, BuildFailure> {
+        self.entries().remove(path).ok_or_else(|| {
+            BuildFailure::shell("edition", "Нет подтвержденного нового издания.", false)
+        })
+    }
+}
 
 /// Синк прогресса, который шлет события в окно.
 ///
@@ -203,7 +236,7 @@ pub(super) async fn start(
     app: tauri::AppHandle,
     state: &Building,
     destination: Option<String>,
-    update: Option<aruna::editions::Update>,
+    update_path: Option<PathBuf>,
 ) -> Result<BuildReport, BuildFailure> {
     use tauri::Manager as _;
 
@@ -226,7 +259,10 @@ pub(super) async fn start(
             job: counted(id.get()),
             built: std::sync::Mutex::new(None),
         };
-        let mut report = if let Some(update) = update {
+        let mut report = if let Some(path) = update_path {
+            // A busy refusal never runs this closure. Only a build which has
+            // claimed the slot may consume the check for this exact package.
+            let update = handle.state::<PendingUpdates>().take(&path)?;
             let job = aruna::job::Job::with_id(id, &sink, &flag);
             build_report(update.build(&request, &job))
         } else {
@@ -313,6 +349,49 @@ fn build_report(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_checks_and_claims_are_scoped_to_the_package() {
+        let pending = PendingUpdates::default();
+        let first = Path::new("/library-a/TLHdig_Beta_0.3");
+        let second = Path::new("/library-b/TLHdig_Beta_0.3");
+        let unchecked = Path::new("/library-c/TLHdig_Beta_0.3");
+        pending.remember(first.to_owned(), Some("first"));
+        pending.remember(second.to_owned(), Some("second"));
+        assert_eq!(pending.take(unchecked).unwrap_err().code, "edition");
+        assert_eq!(pending.take(first).unwrap(), "first");
+        assert_eq!(pending.take(second).unwrap(), "second");
+        assert_eq!(pending.take(first).unwrap_err().code, "edition");
+
+        pending.remember(first.to_owned(), Some("first"));
+        pending.remember(second.to_owned(), Some("second"));
+        pending.remember(second.to_owned(), None);
+        assert_eq!(pending.take(second).unwrap_err().code, "edition");
+        assert_eq!(pending.take(first).unwrap(), "first");
+    }
+
+    #[test]
+    fn a_busy_build_does_not_consume_the_confirmed_update() {
+        let building = Building::default();
+        let held = building.claim(aruna::job::Cancel::new()).unwrap();
+        let pending = std::sync::Arc::new(PendingUpdates::default());
+        let path = Path::new("/library/TLHdig_Beta_0.3");
+        pending.remember(path.to_owned(), Some("verified"));
+
+        let request = pending.clone();
+        let failure = tauri::async_runtime::block_on(in_slot(
+            &building,
+            aruna::job::Cancel::new(),
+            move || {
+                let _ = request.take(path)?;
+                panic!("a busy build must not run its worker");
+            },
+        ))
+        .unwrap_err();
+        assert_eq!(failure.code, "busy");
+        drop(held);
+        assert_eq!(pending.take(path).unwrap(), "verified");
+    }
 
     #[test]
     fn location_write_failure_preserves_the_previous_setting() {

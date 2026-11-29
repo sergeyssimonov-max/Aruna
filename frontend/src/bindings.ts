@@ -17,7 +17,7 @@ export const commands = {
 	corpusOverview: (path: string) => typedError<CorpusOverview, string>(__TAURI_INVOKE("corpus_overview", { path })),
 	corpusEdition: (path: string) => typedError<string | null, string>(__TAURI_INVOKE("corpus_edition", { path })),
 	corpusUpdate: (path: string) => typedError<boolean, string>(__TAURI_INVOKE("corpus_update", { path })),
-	buildUpdate: () => typedError<BuildReport, BuildFailure>(__TAURI_INVOKE("build_update")),
+	buildUpdate: (path: string) => typedError<BuildReport, BuildFailure>(__TAURI_INVOKE("build_update", { path })),
 	/**
 	 *  Что разборщик сказал о документах пакета, лежащего по этому пути.
 	 * 

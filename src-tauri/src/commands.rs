@@ -1,6 +1,6 @@
 //! Команды окна и единая регистрация для IPC и генерации bindings.
 
-use crate::build::{self, Building};
+use crate::build::{self, Building, PendingUpdates};
 use crate::dto::{
     BuildFailure, BuildProgress, BuildReport, CommandError, CorpusLocation, CorpusOverview,
     CorpusStats, XmlSummary,
@@ -208,20 +208,9 @@ fn corpus_edition(path: String) -> Result<Option<String>, String> {
         .map_err(|_| "Не удалось прочитать сведения об издании.".to_owned())
 }
 
-#[derive(Default)]
-pub(super) struct PendingUpdate(std::sync::Mutex<Option<aruna::editions::Update>>);
-
-impl PendingUpdate {
-    fn slot(&self) -> std::sync::MutexGuard<'_, Option<aruna::editions::Update>> {
-        self.0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-}
-
 #[tauri::command(async)]
 #[specta::specta]
-fn corpus_update(path: String, pending: tauri::State<'_, PendingUpdate>) -> Result<bool, String> {
+fn corpus_update(path: String, pending: tauri::State<'_, PendingUpdates>) -> Result<bool, String> {
     let path = std::path::Path::new(&path);
     named_package(path).map_err(said)?;
     let update = aruna::editions::check_update(path).map_err(|e| match e {
@@ -229,7 +218,7 @@ fn corpus_update(path: String, pending: tauri::State<'_, PendingUpdate>) -> Resu
         _ => "Не удалось проверить новые издания на Zenodo. Сохраненная опись доступна.".into(),
     })?;
     let available = update.is_some();
-    *pending.slot() = update;
+    pending.remember(path.to_owned(), update);
     Ok(available)
 }
 
@@ -309,12 +298,9 @@ async fn build_corpus(
 async fn build_update(
     app: tauri::AppHandle,
     state: tauri::State<'_, Building>,
-    pending: tauri::State<'_, PendingUpdate>,
+    path: String,
 ) -> Result<BuildReport, BuildFailure> {
-    let update = pending.slot().take().ok_or_else(|| {
-        BuildFailure::shell("edition", "Нет подтвержденного нового издания.", false)
-    })?;
-    build::start(app, state.inner(), None, Some(update)).await
+    build::start(app, state.inner(), None, Some(path.into())).await
 }
 
 /// Попросить текущую сборку остановиться.
