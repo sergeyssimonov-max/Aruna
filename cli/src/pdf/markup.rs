@@ -221,7 +221,7 @@ pub fn fragment(s: &str) -> Vec<Event<'static>> {
     }
     let s = angle_tags(s);
     let wrapped = format!("{OPEN}{s}</r>");
-    match Document::read(wrapped.as_bytes()) {
+    let parsed = match Document::read(wrapped.as_bytes()) {
         Ok(doc) => {
             let mut ev = events(&doc);
             // The root's own start and end.
@@ -244,6 +244,49 @@ pub fn fragment(s: &str) -> Vec<Event<'static>> {
                 .collect()
         }
         Err(_) => lenient(&s),
+    };
+    if !s.contains("&lt;") {
+        return parsed;
+    }
+    let mut out = Vec::new();
+    for event in parsed {
+        match event {
+            Event::Text(text) if text.contains('<') => escaped_text_tags(&text, &mut out),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Beta 0.4 also spells bare vocabulary tags with an extra layer of escaping.
+/// At this point the fragment parser has decoded the text. Interpret only
+/// complete tags without attributes, leaving the surrounding text verbatim.
+fn escaped_text_tags(text: &str, out: &mut Vec<Event<'static>>) {
+    let mut start = 0;
+    for (open, _) in text.match_indices('<') {
+        let after = &text[open + 1..];
+        let Some(end) = after.find(['<', '>']) else {
+            break;
+        };
+        if !after[end..].starts_with('>') {
+            continue;
+        }
+        let inner = &after[..end];
+        let name = inner
+            .strip_prefix('/')
+            .or_else(|| inner.strip_suffix('/'))
+            .unwrap_or(inner);
+        if !name.chars().all(is_name_char) || !VOCABULARY.contains(&name) {
+            continue;
+        }
+        if start < open {
+            out.push(Event::Text(Cow::Owned(text[start..open].to_string())));
+        }
+        start = open + end + 2;
+        out.extend(lenient(&text[open..start]));
+    }
+    if start < text.len() {
+        out.push(Event::Text(Cow::Owned(text[start..].to_string())));
     }
 }
 

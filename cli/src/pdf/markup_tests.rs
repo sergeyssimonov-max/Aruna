@@ -171,6 +171,28 @@ fn a_line_of_cuneiform_shows_its_signs_and_no_markup() {
 }
 
 #[test]
+fn beta04_kub_26_29_retains_the_complete_citation_in_the_note() {
+    assert_eq!(
+        in_note("Lesung nach &lt;SP_f_AO_3a_-LIT&gt;de Martino 1996&lt;/SP_f_AO_3a_-LIT&gt;, 77."),
+        "KBo 0.1\n{note: Lesung nach de Martino 1996, 77.}"
+    );
+}
+
+#[test]
+fn beta04_kbo_70_109_retains_the_boundaries_of_the_damaged_sign() {
+    let cu = attr("𒀭𒌋 !!&lt;del_in/&gt;m&lt;del_fin/&gt; 𒄿𒅀");
+    assert_eq!(shown(&format!("<lb cu=\"{cu}\"/>")), "KBo 0.1\n𒀭𒌋 !![m] 𒄿𒅀");
+}
+
+#[test]
+fn an_escaped_tag_does_not_reinterpret_surrounding_editorial_text() {
+    assert_eq!(
+        in_note("A &amp; B &lt;x&gt; &lt;del_in/&gt;m&lt;del_fin/&gt; &amp;lt;del_in/&amp;gt;"),
+        "KBo 0.1\n{note: A & B <x> [m] &lt;del_in/&gt;}"
+    );
+}
+
+#[test]
 fn entities_are_their_characters() {
     // `CTH 321/KBo 3.7`: `&amp;amp;` in the source, `&amp;` in the value.
     assert_eq!(
