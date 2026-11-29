@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 ///
 /// Generous by one, so a legitimate package is never near the limit and a tree
 /// that trips it is definitely not one.
-const MAX_DEPTH: u32 = 4;
+pub(super) const MAX_DEPTH: u32 = 4;
 
 /// The most an inventory may be. The real one is 6.5 MiB for 24 000
 /// manuscripts; a file at this size is not an inventory this program wrote.

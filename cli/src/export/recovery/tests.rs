@@ -49,28 +49,36 @@ fn build(dir: &Path, label: &str) {
     crate::export::build(&zip, dir, label, &fonts, &Job::unattended()).unwrap();
 }
 
-fn publisher(out: &Path, phase: &str) {
-    let pause = || {
-        fs::File::create_new(out.join("reached-rename")).unwrap();
-        let mut go = [0; 1];
-        std::io::stdin().read_exact(&mut go).unwrap();
-    };
+fn publisher(out: &Path, phase: &str, name: &str) {
+    assert!(is_package_name(name));
     let lock = Publication::acquire(out, &Job::unattended()).unwrap();
-    let target = out.join(PACKAGE);
+    let target = out.join(name);
     let staging = Staging::fresh(out.join(staging_name())).unwrap();
-    fs::rename(out.join("new").join(PACKAGE), staging.path()).unwrap();
+    fs::rename(out.join("new").join(name), staging.path()).unwrap();
     let previous = Replaced::aside(&target, out).unwrap();
-    if phase != "after" {
-        pause();
+    if matches!(phase, "before" | "concurrent") {
+        pause(out);
     }
     previous
-        .publish(staging, out, lock.exclusive, || {
-            if phase == "after" {
-                pause();
-            }
-            verify_copy(&target, PACKAGE)
-        })
+        .publish(staging, out, lock.exclusive, || verify_copy(&target, name))
         .unwrap();
+}
+
+fn pause(out: &Path) {
+    fs::File::create_new(out.join("reached-rename")).unwrap();
+    let mut go = [0; 1];
+    std::io::stdin().read_exact(&mut go).unwrap();
+}
+
+pub(in crate::export) fn pause_at_completion(target: &Path, phase: &str) {
+    if std::env::var("ARUNA_TEST_RECOVERY_PHASE").as_deref() == Ok(phase)
+        && target.parent()
+            == std::env::var_os("ARUNA_TEST_RECOVERY_CHILD")
+                .as_deref()
+                .map(Path::new)
+    {
+        pause(target.parent().unwrap());
+    }
 }
 
 #[test]
@@ -79,13 +87,29 @@ fn reader_at_publication_boundaries() {
         return publisher(
             Path::new(&out),
             &std::env::var("ARUNA_TEST_RECOVERY_PHASE").unwrap(),
+            &std::env::var("ARUNA_TEST_RECOVERY_PACKAGE").unwrap_or_else(|_| PACKAGE.to_owned()),
         );
     }
-    for (phase, occupied) in [
-        ("before", false),
-        ("before", true),
-        ("after", false),
-        ("concurrent", false),
+    #[derive(Clone, Copy)]
+    enum Change {
+        None,
+        Backup,
+        MissingBackup,
+        Receipt,
+        WorkingXml,
+    }
+    for (phase, occupied, change) in [
+        ("before", false, Change::None),
+        ("before", true, Change::None),
+        ("before-mark", false, Change::None),
+        ("before-mark", true, Change::None),
+        ("after-mark", false, Change::None),
+        ("after-mark", true, Change::None),
+        ("after-mark", false, Change::Backup),
+        ("after-mark", true, Change::MissingBackup),
+        ("after-mark", false, Change::Receipt),
+        ("after-mark", false, Change::WorkingXml),
+        ("concurrent", false, Change::None),
     ] {
         let dir = tempfile::tempdir().unwrap();
         let out = dir.path();
@@ -151,6 +175,30 @@ fn reader_at_publication_boundaries() {
             use std::os::unix::process::ExitStatusExt;
             assert_eq!(child.wait().unwrap().signal(), Some(9));
         }
+        let receipt = out.join(format!(".{PACKAGE}.publish-complete"));
+        assert_eq!(receipt.is_file(), phase == "after-mark");
+        match change {
+            Change::None => {}
+            Change::Backup => fs::write(previous.join("user-notes.txt"), b"keep").unwrap(),
+            Change::MissingBackup => fs::remove_dir_all(&previous).unwrap(),
+            Change::Receipt => fs::write(&receipt, b"{").unwrap(),
+            Change::WorkingXml => {
+                let xml = new
+                    .keys()
+                    .find(|p| p.extension().is_some_and(|s| s == "xml"))
+                    .unwrap();
+                fs::write(target.join(xml), b"damaged").unwrap();
+                assert!(reader_paths(out)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("контрольная сумма"));
+                assert!(receipt.is_file());
+                assert_eq!(snapshot(&previous), working);
+                continue;
+            }
+        }
+        let saved = backups(out).unwrap().remove(PACKAGE).unwrap_or_default();
+        let saved_snapshots: Vec<_> = saved.iter().map(|path| snapshot(path)).collect();
         let (root, inventory) = reader_paths(out).unwrap();
         assert_eq!(root, target);
         assert!(inventory.is_file());
@@ -158,7 +206,15 @@ fn reader_at_publication_boundaries() {
             snapshot(&root),
             if phase == "before" { working } else { new }
         );
-        if let Some(earlier) = earlier {
+        if matches!(change, Change::None) && phase == "after-mark" {
+            assert!(!receipt.exists());
+            assert!(backups(out).unwrap().is_empty());
+        } else if matches!(phase, "before-mark" | "after-mark") {
+            assert!(!saved.is_empty());
+            for (path, expected) in saved.iter().zip(saved_snapshots) {
+                assert_eq!(snapshot(path), expected);
+            }
+        } else if let Some(earlier) = earlier {
             assert_eq!(snapshot(&previous), earlier);
         }
         assert_eq!(reader_paths(out).unwrap(), (root, inventory));

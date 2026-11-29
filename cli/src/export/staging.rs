@@ -5,7 +5,7 @@
 //! A failed publication attempts to restore the working package. If rollback
 //! fails, the saved packages remain available to the next run.
 
-use super::{create_dir_all, remove_dir_all, PACKAGE};
+use super::{completion::Completion, create_dir_all, remove_dir_all, PACKAGE};
 use crate::error::{ArunaError, Result};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -77,11 +77,27 @@ impl Replaced {
     ) -> Result<(T, Vec<PathBuf>)> {
         let result = staging.publish(&self.target).and_then(|()| {
             self.published();
-            read_back()
+            let completion = if exclusive { self.completion() } else { None };
+            read_back().map(|value| (value, completion))
         });
         self.finished = true;
         match result {
-            Ok(value) => Ok((value, self.committed(destination, exclusive))),
+            Ok((value, completion)) => {
+                #[cfg(test)]
+                if completion.is_some() {
+                    super::recovery::pause_at_completion(&self.target, "before-mark");
+                }
+                let receipt = completion.and_then(|stamp| stamp.record(&self.target));
+                #[cfg(test)]
+                if receipt.is_some() {
+                    super::recovery::pause_at_completion(&self.target, "after-mark");
+                }
+                let left = self.committed(destination, exclusive);
+                if let Some(path) = receipt.filter(|_| left.is_empty()) {
+                    let _ = fs::remove_file(path);
+                }
+                Ok((value, left))
+            }
             Err(publication) => match self.restore() {
                 Ok(()) => Err(publication),
                 Err(rollback) => Err(ArunaError::ExportRollback {
@@ -90,6 +106,22 @@ impl Replaced {
                 }),
             },
         }
+    }
+
+    fn completion(&self) -> Option<Completion> {
+        let backups = match self.aside.as_ref()? {
+            SavedPackage::Previous(path) => vec![path.clone()],
+            SavedPackage::Displaced(slot) => {
+                let previous = self.previous.as_ref()?;
+                if !slot.follows(previous)
+                    || super::recovery::verify_copy(previous, &slot.1).is_err()
+                {
+                    return None;
+                }
+                vec![slot.package(), previous.clone()]
+            }
+        };
+        Completion::capture(&self.target, &backups)
     }
 
     fn restore(&self) -> Result<()> {
@@ -218,7 +250,7 @@ impl RecoverySlot {
         let _ = fs::remove_dir(&self.0);
     }
 
-    fn retire(&self, left: &mut Vec<PathBuf>) {
+    pub(super) fn retire(&self, left: &mut Vec<PathBuf>) {
         let package = self.package();
         match fs::remove_dir_all(&package) {
             Ok(()) => (),

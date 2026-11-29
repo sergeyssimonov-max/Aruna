@@ -19,6 +19,7 @@
 //! Everything above that line is pure, which is what lets a synthetic archive
 //! of four documents exercise the same code the 24 000-manuscript corpus does.
 
+mod completion;
 pub mod counts;
 mod documents;
 pub mod inventory;

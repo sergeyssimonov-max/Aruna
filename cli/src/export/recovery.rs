@@ -132,7 +132,9 @@ fn recover(target: &Path, name: &str, saved: &[PathBuf], exclusive: bool) -> Res
     if target_metadata(target)?.is_some() {
         // A kill after the second rename may have left a complete new edition.
         // Never move or delete an occupied working name on a reader's behalf.
-        return verify_copy(target, name);
+        verify_copy(target, name)?;
+        let _ = super::completion::finish(target, name, saved);
+        return Ok(());
     }
     let candidate = match saved {
         [only] => only,
@@ -171,7 +173,7 @@ fn recover(target: &Path, name: &str, saved: &[PathBuf], exclusive: bool) -> Res
 
 // The directory may have been created outside Aruna during validation. Even
 // an empty directory belongs to its creator. Use one no-replace operation.
-fn restore_name(candidate: &Path, target: &Path) -> Result<()> {
+pub(super) fn restore_name(candidate: &Path, target: &Path) -> Result<()> {
     use rustix::fs::{renameat_with, RenameFlags, CWD};
     renameat_with(CWD, candidate, CWD, target, RenameFlags::NOREPLACE)
         .map_err(|err| ArunaError::io(target)(err.into()))
@@ -250,7 +252,7 @@ fn check_pdf(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn verify_copy(root: &Path, name: &str) -> Result<()> {
+pub(super) fn verify_copy(root: &Path, name: &str) -> Result<()> {
     if !target_metadata(root)?.is_some_and(|m| m.is_dir()) {
         return Err(invalid(root, "ожидалась папка библиотеки"));
     }
@@ -334,5 +336,7 @@ fn verify_copy(root: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+pub(super) use tests::pause_at_completion;
 #[cfg(test)]
 mod tests;
