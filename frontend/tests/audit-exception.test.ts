@@ -199,7 +199,7 @@ const TOOLING_MARKERS = [
   { pkg: 'glob', version: '14.0.6', file: 'dist/esm/glob.js', marker: 'windowsPathsNoEscape' },
   {
     pkg: 'minimatch',
-    version: '11.0.8',
+    version: '11.0.9',
     file: 'dist/commonjs/index.js',
     marker: 'firstPhasePreProcess',
   },
@@ -332,7 +332,7 @@ describe('the fixed glob and minimatch tooling', () => {
         const caller = createRequire(join(dir, 'package.json'))
         const glob = createRequire(caller.resolve('glob'))
         expect(caller('glob/package.json').version).toBe('14.0.6')
-        expect(glob('minimatch/package.json').version).toBe('11.0.8')
+        expect(glob('minimatch/package.json').version).toBe('11.0.9')
       }
     }
   })

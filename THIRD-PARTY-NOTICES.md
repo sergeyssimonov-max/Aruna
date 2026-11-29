@@ -1250,7 +1250,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | magicast | 0.5.5 | npm | MIT | T433 |
 | mdn-data | 2.27.1 | npm | CC0-1.0 | T307 |
 | min-indent | 1.0.1 | npm | MIT | T490 |
-| minimatch | 11.0.8 | npm | BlueOak-1.0.0 | T123 |
+| minimatch | 11.0.9 | npm | BlueOak-1.0.0 | T123 |
 | minimatch | 3.1.5 | npm | ISC | T34 |
 | minimatch | 5.1.9 | npm | ISC | T174 |
 | minipass | 7.1.3 | npm | BlueOak-1.0.0 | T61 |
@@ -8869,7 +8869,7 @@ SOFTWARE.
 
 ### T123
 
-SHA-256 `2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901`. Used by: minimatch 11.0.8 (LICENSE.md).
+SHA-256 `2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901`. Used by: minimatch 11.0.9 (LICENSE.md).
 
 ```text
 # Blue Oak Model License
