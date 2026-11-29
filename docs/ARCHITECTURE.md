@@ -191,6 +191,13 @@ can be restored by an atomic no-replace rename. When a retry displaces a package
 into a recovery slot, a hard link to the older backup's manifest records their
 relationship on filesystems that support it. If the newest copy cannot be
 identified, the reader reports the saved paths and leaves the copies in place.
+After successful read-back, an exclusive publisher can leave a completion
+receipt beside the package before removing its backups. It records the
+filesystem identity, names and change times of the working tree and the
+specific backups held by that publication. If interrupted after writing the
+receipt, the reader fully validates the working package once and finishes
+cleanup only when the trees still match. An absent or inconsistent receipt
+keeps the backups available for inspection.
 This protocol addresses process termination. Power-loss durability is a separate
 filesystem property.
 
