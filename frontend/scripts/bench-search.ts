@@ -5,14 +5,14 @@
  * node scripts/bench-search.ts <package-dir> [chrome|webkit|both] [--verify-order]
  * ```
  *
- * `<package-dir>` is a `TLHdig_Beta_0.3` folder built for the purpose —
+ * `<package-dir>` is an edition folder built for the purpose —
  * `export_beta <archive.zip> <sandbox>` — and never the reader's own: a
  * `bench-search.html` is written beside the inventory for the length of the
  * run, so that its links and `@font-face` resolve exactly as the inventory's
  * do. A folder under `~/Downloads` is refused for that reason.
  *
  * The search is `src/inventory/filter.ts`, bundled into the page. It runs in
- * whatever browser opens `TLHdig_Beta_0.3.html` and never in the desktop
+ * whatever browser opens its inventory and never in the desktop
  * window, so that is where it is measured:
  *
  * - `chrome` — the installed Chrome as a separate headless process with a
@@ -27,7 +27,16 @@
  */
 
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -393,13 +402,18 @@ async function main(): Promise<number> {
     return 2
   }
   const page = join(dir, BENCH_PAGE)
-  writeFileSync(
-    page,
-    html.slice(0, end) +
-      `<script>(${harness.toString()})(${mode === '--verify-order'})</script>\n` +
-      html.slice(end),
-  )
+  const fd = openSync(page, 'wx')
   try {
+    try {
+      writeFileSync(
+        fd,
+        html.slice(0, end) +
+          `<script>(${harness.toString()})(${mode === '--verify-order'})</script>\n` +
+          html.slice(end),
+      )
+    } finally {
+      closeSync(fd)
+    }
     if (engineArg !== 'webkit') print('chrome', await runChrome(page))
     if (engineArg !== 'chrome') print('webkit', await runWebKit(page))
   } finally {
