@@ -219,9 +219,9 @@ pub fn fragment(s: &str) -> Vec<Event<'static>> {
     if !s.contains(['<', '&', '\u{2329}']) {
         return vec![Event::Text(Cow::Owned(s.to_string()))];
     }
-    let s = angle_tags(s);
+    let s = normalize_fragment(s);
     let wrapped = format!("{OPEN}{s}</r>");
-    let parsed = match Document::read(wrapped.as_bytes()) {
+    match Document::read(wrapped.as_bytes()) {
         Ok(doc) => {
             let mut ev = events(&doc);
             // The root's own start and end.
@@ -244,81 +244,103 @@ pub fn fragment(s: &str) -> Vec<Event<'static>> {
                 .collect()
         }
         Err(_) => lenient(&s),
-    };
-    if !s.contains("&lt;") {
-        return parsed;
-    }
-    let mut out = Vec::new();
-    for event in parsed {
-        match event {
-            Event::Text(text) if text.contains('<') => escaped_text_tags(&text, &mut out),
-            other => out.push(other),
-        }
-    }
-    out
-}
-
-/// Beta 0.4 also spells bare vocabulary tags with an extra layer of escaping.
-/// At this point the fragment parser has decoded the text. Interpret only
-/// complete tags without attributes, leaving the surrounding text verbatim.
-fn escaped_text_tags(text: &str, out: &mut Vec<Event<'static>>) {
-    let mut start = 0;
-    for (open, _) in text.match_indices('<') {
-        let after = &text[open + 1..];
-        let Some(end) = after.find(['<', '>']) else {
-            break;
-        };
-        if !after[end..].starts_with('>') {
-            continue;
-        }
-        let inner = &after[..end];
-        let name = inner
-            .strip_prefix('/')
-            .or_else(|| inner.strip_suffix('/'))
-            .unwrap_or(inner);
-        if !name.chars().all(is_name_char) || !VOCABULARY.contains(&name) {
-            continue;
-        }
-        if start < open {
-            out.push(Event::Text(Cow::Owned(text[start..open].to_string())));
-        }
-        start = open + end + 2;
-        out.extend(lenient(&text[open..start]));
-    }
-    if start < text.len() {
-        out.push(Event::Text(Cow::Owned(text[start..].to_string())));
     }
 }
 
-/// `〈name〉`, `〈/name〉` and `〈name/〉` (with anything after the name) as
-/// tags, when the name is the vocabulary's.
-pub fn angle_tags(s: &str) -> Cow<'_, str> {
-    if !s.contains('\u{2329}') {
+/// Normalize only the corpus's tag spellings in character data, before the
+/// document model joins ordinary text and CDATA into a single text node.
+fn normalize_fragment(s: &str) -> Cow<'_, str> {
+    if !s.contains('〈') && !s.contains("&lt;") && !s.contains("&#") && !s.contains("<![CDATA[") {
         return Cow::Borrowed(s);
     }
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
-    while let Some(at) = rest.find('\u{2329}') {
-        out.push_str(&rest[..at]);
-        let after = &rest[at + '\u{2329}'.len_utf8()..];
-        let inner_end = after.find(['\u{2329}', '\u{232A}']);
-        match inner_end {
-            Some(end)
-                if after[end..].starts_with('\u{232A}') && is_vocabulary_tag(&after[..end]) =>
-            {
+    while let Some((at, marker)) = rest.match_indices(['<', '〈', '&']).next() {
+        let (text, token) = rest.split_at(at);
+        out.push_str(text);
+        rest = match marker {
+            "<" => copy_xml_token(token, &mut out),
+            "〈" => angle_tag(&token[marker.len()..]).map(|(tag, tail)| {
                 out.push('<');
-                out.push_str(&after[..end]);
+                out.push_str(tag);
                 out.push('>');
-                rest = &after[end + '\u{232A}'.len_utf8()..];
-            }
-            _ => {
-                out.push('\u{2329}');
-                rest = after;
-            }
+                tail
+            }),
+            _ => escaped_tag(token).map(|(tag, tail)| {
+                out.push_str(&tag);
+                tail
+            }),
         }
+        .unwrap_or_else(|| {
+            out.push_str(marker);
+            &token[marker.len()..]
+        });
     }
     out.push_str(rest);
     Cow::Owned(out)
+}
+
+/// Skip over real XML tokens, including quoted attributes. Express CDATA as
+/// escaped XML text so that both the strict and lenient readers keep it literal.
+fn copy_xml_token<'a>(s: &'a str, out: &mut String) -> Option<&'a str> {
+    use quick_xml::events::Event as Xml;
+
+    let mut reader = quick_xml::Reader::from_str(s);
+    reader.config_mut().allow_unmatched_ends = true;
+    let event = reader.read_event().ok()?;
+    let (token, tail) = s.split_at(reader.buffer_position() as usize);
+    match event {
+        Xml::CData(data) => out.push_str(&quick_xml::escape::partial_escape(data.xml10_content())),
+        Xml::Start(_) | Xml::Empty(_) | Xml::End(_) if !token[1..].contains('<') => {
+            out.push_str(token)
+        }
+        Xml::Comment(_) | Xml::PI(_) => out.push_str(token),
+        _ => return None,
+    }
+    Some(tail)
+}
+
+/// Between editorial angles only known corpus names become markup.
+fn angle_tag(after: &str) -> Option<(&str, &str)> {
+    let end = after.find(['〈', '〉'])?;
+    let tail = after[end..].strip_prefix('〉')?;
+    is_vocabulary_tag(&after[..end]).then_some((&after[..end], tail))
+}
+
+/// Read exactly one layer of references around a bare vocabulary tag. Do not
+/// decode its neighbours, unknown names, attributes or a further escaped layer.
+fn escaped_tag(s: &str) -> Option<(String, &str)> {
+    let ('<', mut rest) = reference(s)? else {
+        return None;
+    };
+    let mut tag = String::from("<");
+    loop {
+        let mut chars = rest.chars();
+        let raw = chars.next()?;
+        let (ch, tail) = if raw == '&' {
+            reference(rest)?
+        } else {
+            (raw, chars.as_str())
+        };
+        match ch {
+            '>' => {
+                let inner = &tag[1..];
+                let name = inner
+                    .strip_prefix('/')
+                    .or_else(|| inner.strip_suffix('/'))
+                    .unwrap_or(inner);
+                if !VOCABULARY.contains(&name) {
+                    return None;
+                }
+                tag.push('>');
+                return Some((tag, tail));
+            }
+            '/' => tag.push('/'),
+            ch if is_name_char(ch) => tag.push(ch),
+            _ => return None,
+        }
+        rest = tail;
+    }
 }
 
 /// Whether what stands between the brackets is a tag of the vocabulary:
@@ -461,27 +483,10 @@ fn unescape(s: &str) -> String {
     while let Some(at) = rest.find('&') {
         out.push_str(&rest[..at]);
         let after = &rest[at + 1..];
-        let resolved = after.find(';').and_then(|semi| {
-            let name = &after[..semi];
-            let c = match name {
-                "lt" => Some('<'),
-                "gt" => Some('>'),
-                "amp" => Some('&'),
-                "quot" => Some('"'),
-                "apos" => Some('\''),
-                _ => name
-                    .strip_prefix("#x")
-                    .or_else(|| name.strip_prefix("#X"))
-                    .and_then(|h| u32::from_str_radix(h, 16).ok())
-                    .or_else(|| name.strip_prefix('#').and_then(|d| d.parse().ok()))
-                    .and_then(char::from_u32),
-            };
-            c.map(|c| (c, semi))
-        });
-        match resolved {
-            Some((c, semi)) => {
+        match reference(&rest[at..]) {
+            Some((c, tail)) => {
                 out.push(c);
-                rest = &after[semi + 1..];
+                rest = tail;
             }
             None => {
                 out.push('&');
@@ -491,4 +496,26 @@ fn unescape(s: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// A single XML entity or numeric character reference and the remaining input.
+fn reference(s: &str) -> Option<(char, &str)> {
+    let after = s.strip_prefix('&')?;
+    let end = after.find([';', '&', '<'])?;
+    let tail = after[end..].strip_prefix(';')?;
+    let name = &after[..end];
+    let c = match name {
+        "lt" => Some('<'),
+        "gt" => Some('>'),
+        "amp" => Some('&'),
+        "quot" => Some('"'),
+        "apos" => Some('\''),
+        _ => name
+            .strip_prefix("#x")
+            .or_else(|| name.strip_prefix("#X"))
+            .and_then(|h| u32::from_str_radix(h, 16).ok())
+            .or_else(|| name.strip_prefix('#').and_then(|d| d.parse().ok()))
+            .and_then(char::from_u32),
+    };
+    Some((c?, tail))
 }

@@ -193,6 +193,45 @@ fn an_escaped_tag_does_not_reinterpret_surrounding_editorial_text() {
 }
 
 #[test]
+fn note_tag_character_references_are_independent_of_neighbouring_text() {
+    for (open, close) in [("&lt;", "&gt;"), ("&#60;", "&#62;"), ("&#x3c;", "&gt;")] {
+        let sign = format!("{open}del_in/{close}m{open}del_fin/{close}");
+        assert_eq!(in_note(&sign), "KBo 0.1\n{note: [m]}");
+        assert_eq!(
+            in_note(&format!("&lt;x&gt; {sign} &amp; y")),
+            "KBo 0.1\n{note: <x> [m] & y}"
+        );
+    }
+}
+
+#[test]
+fn note_cdata_stays_literal_beside_encoded_editorial_marks() {
+    let literal = "<del_in/> &lt;del_fin/&gt; 〈del_in/〉";
+    let cdata = format!("<![CDATA[{literal}]]>");
+    assert_eq!(in_note(&cdata), format!("KBo 0.1\n{{note: {literal}}}"));
+    assert_eq!(
+        in_note(&format!("&lt;del_in/&gt;{cdata}&#60;del_fin/&#62;")),
+        format!("KBo 0.1\n{{note: [{literal}]}}")
+    );
+}
+
+#[test]
+fn crossed_note_tags_preserve_cdata_and_numeric_editorial_marks() {
+    assert_eq!(
+        in_note("<Akk><Hit><![CDATA[<del_in/>&lt;x&gt;]]>&#60;del_in/&#62;m&#60;del_fin/&#62;</Akk></Hit>"),
+        "KBo 0.1\n{note: <del_in/>&lt;x&gt;[m]}"
+    );
+}
+
+#[test]
+fn note_references_decode_once_and_only_complete_known_tags_become_markup() {
+    assert_eq!(
+        in_note("&#x03C;d&#101;l_in&#47;&gt;m&#060;del_fin/&#062; &lt;x/&gt; &lt;del_in a='b'/&gt; &amp;#60;del_in/&amp;#62;"),
+        "KBo 0.1\n{note: [m] <x/> <del_in a='b'/> &#60;del_in/&#62;}"
+    );
+}
+
+#[test]
 fn entities_are_their_characters() {
     // `CTH 321/KBo 3.7`: `&amp;amp;` in the source, `&amp;` in the value.
     assert_eq!(
