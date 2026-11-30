@@ -1,4 +1,4 @@
-use super::{corpus_stats, corpus_xml};
+use super::read::{corpus_edition, corpus_overview, corpus_stats, corpus_xml};
 use std::fs;
 
 const OLDER_MANIFEST: &str = r#"{"schema":1,"counts":{"documents":7,"groups":2}}"#;
@@ -37,7 +37,7 @@ fn read_commands_refuse_a_manifest_outside_the_named_package() {
         "это не пакет корпуса"
     );
     assert_eq!(
-        super::corpus_overview(path).expect_err("foreign directory"),
+        corpus_overview(path).expect_err("foreign directory"),
         "это не пакет корпуса"
     );
 }
@@ -177,7 +177,7 @@ fn overview_keeps_independent_sections_and_observes_manifest_replacement() {
         format!(r#"{{"source":{source},"counts":{{"documents":7,"groups":2}},"xml":{xml}}}"#);
     fs::write(&manifest, &json).unwrap();
 
-    let overview = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    let overview = serde_json::to_value(corpus_overview(path.clone()).unwrap()).unwrap();
     assert_eq!(overview["stats"]["status"], "ok");
     assert_eq!(
         overview["stats"]["data"],
@@ -189,18 +189,18 @@ fn overview_keeps_independent_sections_and_observes_manifest_replacement() {
     );
     assert_eq!(
         overview["edition"],
-        serde_json::to_value(super::corpus_edition(path.clone()).unwrap()).unwrap()
+        serde_json::to_value(corpus_edition(path.clone()).unwrap()).unwrap()
     );
     assert!(overview["edition"].as_str().unwrap().contains("Beta 0.3"));
 
     fs::write(&manifest, json.replace(xml, "false")).unwrap();
-    let changed = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    let changed = serde_json::to_value(corpus_overview(path.clone()).unwrap()).unwrap();
     assert_eq!(changed["stats"], overview["stats"]);
     assert_eq!(changed["edition"], overview["edition"]);
     assert!(changed["xml"].is_null());
 
     fs::write(&manifest, json.replace(source, "false")).unwrap();
-    let changed = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    let changed = serde_json::to_value(corpus_overview(path.clone()).unwrap()).unwrap();
     assert_eq!(changed["stats"], overview["stats"]);
     assert_eq!(changed["xml"], overview["xml"]);
     assert!(changed["edition"].is_null());
@@ -210,13 +210,13 @@ fn overview_keeps_independent_sections_and_observes_manifest_replacement() {
         json.replacen(r#""xml":"#, r#""xml":null,"xml":"#, 1),
     )
     .unwrap();
-    let changed = serde_json::to_value(super::corpus_overview(path.clone()).unwrap()).unwrap();
+    let changed = serde_json::to_value(corpus_overview(path.clone()).unwrap()).unwrap();
     assert_eq!(changed["stats"], overview["stats"]);
     assert_eq!(changed["edition"], overview["edition"]);
     assert!(changed["xml"].is_null());
 
     fs::write(&manifest, format!("{json} trailing damage")).unwrap();
-    let changed = serde_json::to_value(super::corpus_overview(path).unwrap()).unwrap();
+    let changed = serde_json::to_value(corpus_overview(path).unwrap()).unwrap();
     assert!(changed["xml"].is_null());
     assert!(changed["edition"].is_null());
     assert_ne!(changed["stats"], overview["stats"]);
