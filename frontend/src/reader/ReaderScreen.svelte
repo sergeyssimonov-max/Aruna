@@ -24,6 +24,7 @@
   let drawer = $state(false)
 
   let ticket = 0
+  let disposed = false
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
   const treeShown = $derived(!collapsed || drawer)
@@ -31,6 +32,7 @@
   const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
   function say(text: string) {
+    if (disposed) return
     notice = text
     clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => (notice = ''), 3200)
@@ -49,7 +51,10 @@
         message = 'Выберите фрагмент слева.'
       })
       .catch((e: unknown) => (message = describe(e)))
-    return () => clearTimeout(noticeTimer)
+    return () => {
+      disposed = true
+      clearTimeout(noticeTimer)
+    }
   })
 
   async function select(key: FragmentKey) {

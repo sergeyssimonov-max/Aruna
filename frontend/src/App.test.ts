@@ -1522,7 +1522,7 @@ it('ни в одном состоянии не дает выбора сверх 
   expect(buildCorpus.mock.calls).toEqual([[null], [null], [FOLDER]])
 })
 
-it('снимает подписку на прогресс при размонтировании', async () => {
+it('снимает подписку на прогресс при каждом закрытии окна', async () => {
   corpusLocation.mockResolvedValue(location(false))
   const { unmount } = render(App)
 
@@ -1530,6 +1530,12 @@ it('снимает подписку на прогресс при размонт�
   unmount()
 
   await vi.waitFor(() => expect(unlisten).toHaveBeenCalledTimes(1))
+
+  const second = render(App)
+  await vi.waitFor(() => expect(listen).toHaveBeenCalledTimes(2))
+  second.unmount()
+
+  await vi.waitFor(() => expect(unlisten).toHaveBeenCalledTimes(2))
 })
 
 it('снимает подписку даже при регистрации после закрытия окна', async () => {

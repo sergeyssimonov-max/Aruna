@@ -241,7 +241,7 @@ describe('ReaderScreen', () => {
 
   it('открывает фрагмент из дерева и сворачивает дерево по ⌘B', async () => {
     const a = api()
-    render(ReaderScreen, { pkg: '/p', api: a })
+    const { unmount } = render(ReaderScreen, { pkg: '/p', api: a })
     await userEvent.click(await screen.findByText('CTH 1'))
     await userEvent.click(screen.getByText('KBo 3.22'))
     expect(await screen.findByText('Proclamation of Anitta')).toBeInTheDocument()
@@ -250,6 +250,11 @@ describe('ReaderScreen', () => {
     const toggle = screen.getByRole('button', { name: 'Свернуть дерево' })
     await fireEvent.keyDown(window, { key: 'b', metaKey: true })
     expect(toggle).toHaveAccessibleName('Показать дерево')
+
+    unmount()
+    const shortcut = new KeyboardEvent('keydown', { key: 'b', metaKey: true, cancelable: true })
+    window.dispatchEvent(shortcut)
+    expect(shortcut.defaultPrevented).toBe(false)
   })
 
   it('показывает ошибку ядра как есть', async () => {
@@ -257,6 +262,30 @@ describe('ReaderScreen', () => {
     a.tree = vi.fn().mockRejectedValue(new Error('Пакет не найден.'))
     render(ReaderScreen, { pkg: '/p', api: a })
     expect(await screen.findByText('Пакет не найден.')).toBeInTheDocument()
+  })
+
+  it('не запускает таймер уведомления при отказе сохранения PDF после закрытия экрана', async () => {
+    let refuse!: (error: Error) => void
+    const saving = new Promise<void>((_, reject) => {
+      refuse = reject
+    })
+    const savePdf = vi.fn().mockReturnValue(saving)
+    const { unmount } = render(ReaderScreen, { pkg: '/p', api: { ...api(), savePdf } })
+    await userEvent.click(await screen.findByText('CTH 1'))
+    await userEvent.click(screen.getByText('KBo 3.22'))
+    await screen.findByRole('heading', { name: /Proclamation of Anitta/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Скачать PDF' }))
+    expect(savePdf).toHaveBeenCalledOnce()
+
+    unmount()
+    const timer = vi.spyOn(globalThis, 'setTimeout')
+    try {
+      refuse(new Error('Не удалось сохранить PDF.'))
+      await saving.catch(() => undefined)
+      expect(timer.mock.calls.filter(([, delay]) => delay === 3200)).toHaveLength(0)
+    } finally {
+      timer.mockRestore()
+    }
   })
 
   it('сохраняет PDF видимой рукописи, пока загружается следующая', async () => {
