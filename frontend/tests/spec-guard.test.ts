@@ -39,7 +39,6 @@ const TAURI_CONF = json('../../src-tauri/tauri.conf.json')
 const CARGO = text('../../src-tauri/Cargo.toml')
 const CORE_CARGO = text('../../cli/Cargo.toml')
 const TAURI_LIB = text('../../src-tauri/src/lib.rs')
-const TAURI_COMMANDS = text('../../src-tauri/src/commands.rs')
 const TAURI_SOURCES = readdirSync(at('../../src-tauri/src'), { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.rs') && !file.startsWith('tests/'))
   .sort()
@@ -321,7 +320,7 @@ describe('the window is granted what it calls and nothing more', () => {
    */
   it('does not grant open_path, whose scope cannot be filled', () => {
     expect(DEFAULT_CAPABILITY.permissions).not.toContain('opener:allow-open-path')
-    expect(TAURI_COMMANDS).toContain('fn open_inventory')
+    expect(TAURI_SOURCES).toContain('fn open_inventory(')
   })
 
   /**

@@ -37,7 +37,7 @@ pub(crate) enum OverviewStats {
 /// формулировок: §3 контракта запрещает пускать пути в сообщения для человека,
 /// и до 07.09.2026 его нарушал не наш код, а плагин – `open_path` возвращал
 /// `Not allowed to open path /Users/…/TLHdig_Beta_0.3.html`, по-английски и с
-/// путем. Теперь опись открывает `commands::open_inventory`, и отказ приходит отсюда.
+/// путем. Теперь опись открывает `open_inventory`, и отказ приходит отсюда.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum CommandError {
     #[error("не удалось определить папку загрузок")]

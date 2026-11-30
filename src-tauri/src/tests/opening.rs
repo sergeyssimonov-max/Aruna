@@ -1,5 +1,5 @@
 use super::read::{read_manifest, XmlSummaryError};
-use crate::commands::named_inventory;
+use crate::commands::inventory::named_inventory;
 use crate::dto::CommandError;
 use crate::read::{named_package, read_xml_summary};
 use std::fs;

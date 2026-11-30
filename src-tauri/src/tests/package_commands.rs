@@ -1,3 +1,4 @@
+use super::inventory::{check_inventory_for_opening, locate_reader, reader_paths};
 use super::read::{corpus_edition, corpus_overview, corpus_stats, corpus_xml};
 use std::fs;
 
@@ -50,7 +51,7 @@ fn location_reports_a_broken_edition_without_falling_back_to_downloads() {
     fs::create_dir(&package).unwrap();
     fs::write(package.join("TLHdig_Beta_0.4.html"), b"inventory").unwrap();
     fs::write(package.join(aruna::export::MANIFEST), b"{broken").unwrap();
-    let result = super::locate_reader(downloads.path(), Some(chosen.path().to_owned()));
+    let result = locate_reader(downloads.path(), Some(chosen.path().to_owned()));
     assert_eq!(
         result.err().as_deref(),
         Some("Не удалось проверить папку библиотеки. По описи и сопроводительным сведениям не удалось установить издание библиотеки.")
@@ -68,13 +69,13 @@ fn recovery_errors_keep_backup_paths_out_of_the_window() {
     let detail = aruna::export::reader_paths(chosen.path()).unwrap_err();
     assert!(detail.to_string().contains(backup.to_str().unwrap()));
 
-    let startup = super::locate_reader(downloads.path(), Some(chosen.path().to_owned()));
+    let startup = locate_reader(downloads.path(), Some(chosen.path().to_owned()));
     let inventory = chosen
         .path()
         .join(aruna::export::PACKAGE)
         .join(aruna::paths::OUTPUT_FILE_NAME);
     let opening =
-        super::check_inventory_for_opening(&inventory, Some(chosen.path()), Some(downloads.path()));
+        check_inventory_for_opening(&inventory, Some(chosen.path()), Some(downloads.path()));
     for message in [startup.err(), opening.err()] {
         assert_eq!(
             message.as_deref(),
@@ -127,7 +128,7 @@ fn opening_through_a_library_folder_alias_restores_the_previous_package() {
     ] {
         fs::rename(&package, &backup).unwrap();
         assert!(!inventory.exists());
-        super::check_inventory_for_opening(&inventory, chosen, downloads)
+        check_inventory_for_opening(&inventory, chosen, downloads)
             .expect("opening must recover the library through its alias");
         assert_eq!(fs::read(&inventory).unwrap(), original);
         assert!(!backup.exists());
@@ -148,7 +149,7 @@ fn opening_a_standalone_inventory_does_not_recover_its_folder() {
     fs::create_dir(&backup).unwrap();
 
     // Recovery would reject this incomplete package and prevent opening.
-    super::check_inventory_for_opening(&inventory, Some(chosen.path()), None).unwrap();
+    check_inventory_for_opening(&inventory, Some(chosen.path()), None).unwrap();
     assert_eq!(fs::read(inventory).unwrap(), b"<html></html>");
     assert!(backup.is_dir());
 }
@@ -159,7 +160,7 @@ fn location_keeps_a_system_error_and_its_path_out_of_the_window() {
     let parent = dir.path().join("not-a-directory");
     fs::write(&parent, b"file").unwrap();
     assert_eq!(
-        super::reader_paths(&parent).unwrap_err(),
+        reader_paths(&parent).unwrap_err(),
         "Не удалось проверить папку библиотеки."
     );
 }

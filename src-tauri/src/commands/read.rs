@@ -1,7 +1,7 @@
 //! Команды чтения сведений об установленном издании корпуса.
 
 #[cfg(doc)]
-use super::corpus_location;
+use super::inventory::corpus_location;
 use super::said;
 use crate::dto::{CorpusOverview, CorpusStats, XmlSummary};
 use crate::read::{named_package, read_overview, read_stats, read_xml_summary};
