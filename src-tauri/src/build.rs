@@ -302,7 +302,7 @@ pub(super) fn window_request(resources: Option<std::path::PathBuf>) -> aruna::ap
 /// проверить можно и исход, и то, что под окончательным именем ничего не
 /// осталось.
 ///
-/// Контракт провода не затронут: `commands::build_corpus` сохраняет имя, аргументы и
+/// Контракт провода не затронут: `build_corpus` сохраняет имя, аргументы и
 /// форму ответа, а `bindings.ts` порождается из них.
 pub(super) fn build_once(
     id: aruna::job::JobId,
