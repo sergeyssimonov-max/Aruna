@@ -3,6 +3,7 @@
 mod build;
 pub(super) mod inventory;
 mod read;
+mod startup;
 
 use crate::dto::BuildProgress;
 
@@ -18,12 +19,6 @@ pub(super) fn said(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-#[tauri::command]
-#[specta::specta]
-fn startup_font_check_failed(fonts: tauri::State<crate::FontResources>) -> bool {
-    fonts.failed()
-}
-
 /// Команды и события, объявленные один раз.
 ///
 /// Отсюда и рантайм (`invoke_handler`, `mount_events`), и типы для окна: то же
@@ -33,7 +28,7 @@ fn startup_font_check_failed(fonts: tauri::State<crate::FontResources>) -> bool 
 pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(tauri_specta::collect_commands![
-            startup_font_check_failed,
+            startup::startup_font_check_failed,
             inventory::corpus_location,
             read::corpus_stats,
             read::corpus_overview,
