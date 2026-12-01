@@ -1426,7 +1426,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | wrap-ansi | 7.0.0 | npm | MIT | T4 |
 | wrap-ansi | 9.0.2 | npm | MIT | T4 |
 | wrappy | 1.0.2 | npm | ISC | T34 |
-| ws | 8.21.3 | npm | MIT | T283 |
+| ws | 8.23.1 | npm | MIT | T283 |
 | xml-name-validator | 5.0.0 | npm | Apache-2.0 | T27 |
 | xmlchars | 2.2.0 | npm | MIT | T337 |
 | y18n | 5.0.8 | npm | ISC | T251 |
@@ -16720,7 +16720,7 @@ THE SOFTWARE.
 
 ### T283
 
-SHA-256 `2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef`. Used by: ws 8.21.3 (LICENSE).
+SHA-256 `2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef`. Used by: ws 8.23.1 (LICENSE).
 
 ```text
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
