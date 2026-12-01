@@ -912,7 +912,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | @tauri-apps/plugin-dialog | 2.8.4 | npm | MIT OR Apache-2.0 | T41 |
 | @tauri-apps/plugin-log | 2.10.0 | npm | MIT OR Apache-2.0 | T41 |
 | @testing-library/dom | 10.4.1 | npm | MIT | T166 |
-| @testing-library/jest-dom | 7.0.1 | npm | MIT | T166 |
+| @testing-library/jest-dom | 8.0.0 | npm | MIT | T166 |
 | @testing-library/svelte-core | 1.1.3 | npm | MIT | T112 |
 | @testing-library/svelte | 5.4.2 | npm | MIT | T112 |
 | @testing-library/user-event | 14.6.10 | npm | MIT | T550 |
@@ -11636,7 +11636,7 @@ SOFTWARE.
 
 ### T166
 
-SHA-256 `bf8fd38056b7606deccfcadb4d8ca1c210082d8ef5513426d2650daedc30bed3`. Used by: @testing-library/dom 10.4.1 (LICENSE), @testing-library/jest-dom 7.0.1 (LICENSE).
+SHA-256 `bf8fd38056b7606deccfcadb4d8ca1c210082d8ef5513426d2650daedc30bed3`. Used by: @testing-library/dom 10.4.1 (LICENSE), @testing-library/jest-dom 8.0.0 (LICENSE).
 
 ```text
 The MIT License (MIT)
