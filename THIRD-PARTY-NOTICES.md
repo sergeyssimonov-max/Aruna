@@ -1049,7 +1049,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | crc-32 | 1.2.2 | npm | Apache-2.0 | T572 |
 | crc32-stream | 6.0.0 | npm | MIT | T85 |
 | create-wdio | 9.31.6 | npm | MIT | T14 |
-| cross-spawn | 7.0.6 | npm | MIT | T531 |
+| cross-spawn | 7.1.2 | npm | MIT | T531 |
 | css-select | 5.2.2 | npm | BSD-2-Clause | T28 |
 | css-shorthand-properties | 1.1.2 | npm | MIT | T273 |
 | css-tree | 3.2.1 | npm | MIT | T420 |
@@ -35297,7 +35297,7 @@ SOFTWARE.
 
 ### T531
 
-SHA-256 `aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1`. Used by: cross-spawn 7.0.6 (LICENSE).
+SHA-256 `aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1`. Used by: cross-spawn 7.1.2 (LICENSE).
 
 ```text
 The MIT License (MIT)
