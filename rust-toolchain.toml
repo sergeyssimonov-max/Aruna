@@ -4,6 +4,6 @@
 # components it uses and sets RUSTUP_AUTO_INSTALL=0 to avoid extra downloads.
 # Historical measurements in PERFORMANCE.md retain their original toolchains.
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]
 targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"]
