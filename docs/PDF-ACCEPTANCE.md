@@ -352,8 +352,8 @@ it has `<`, an optional `/`, a letter or `_`, and further on a `>` – the
 pattern `</?[A-Za-z_][A-Za-z0-9_.:-]*[^>]*/?>`; the literals `&lt;`, `&gt;`,
 `&amp;`, `&#`; or `〈` (U+2329), an optional `/`, a name of the corpus's markup
 and further on `〉` (U+232A). The names are `VOCABULARY` of
-`cli/src/pdf/markup.rs`, 90 of them: 84 measured in the notes and 4 in `cu`
-on 2026-10-26, 4 added by the owner on 2026-10-27. The same brackets around
+`cli/src/pdf/markup.rs`. The 90 names established on Beta 0.3 are joined by
+`SP_f_AO_3a_CORR` and `ras_x` from Beta 0.4. The same brackets around
 anything else are text – the corpus writes emendations so, `ku-〈e〉-da`.
 `check` reads every PDF of a package for it, in the text with ActualText and
 without, and in the document information dictionary – the row "markup or an

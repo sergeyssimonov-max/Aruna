@@ -451,6 +451,15 @@ control examples. Two tests use the original Beta 0.4 fragments to check
 the citation “Lesung nach de Martino 1996, 77.” in KUB 26.29+ and the
 damaged sign `!![m]` in KBo 70.109+.
 
+Beta 0.4 also writes standalone damage boundaries as end tags in notes.
+An unmatched `</del_in>`, `</del_fin>`, `</laes_in>` or `</laes_fin>`
+prints the same mark as its empty element. A paired element prints its mark
+once. In KUB 16.55 this gives `pí-e[n?-ki-t]a-pát`. In KUB 22.65 the
+reading ends `pí-an-⸢ta?⸣-[`. The source supplies no closing bracket.
+KUB 16.55 also writes `</de_fin>` after `a-al-li-i`. The parallel reading
+in the same note and the word carrying the note both mark this position
+with `del_fin`, so this unmatched spelling also prints `]`.
+
 `check` lists, as a warning and not a failure, every document whose notes,
 `cu` or shown values carry a tag name that no rule and no name of
 `VOCABULARY` knows, with the names and their counts (owner's decision of
@@ -460,9 +469,10 @@ damaged sign `!![m]` in KBo 70.109+.
 in the body, and the list is empty.
 
 The corpus writes the same markup between `〈` and `〉` (U+2329, U+232A) as
-well, in 216 documents. There a name of `VOCABULARY` (`markup.rs`; 84 names
-measured in notes, 4 in `cu`, 4 added by the owner) is a tag; anything else
-between the brackets is text, an emendation: `ku-〈e〉-da`.
+well, in 216 Beta 0.3 documents. Between these brackets only names listed in
+`VOCABULARY` in `markup.rs` are markup. The list includes the Beta 0.4
+spellings `SP_f_AO_3a_CORR` and `ras_x`. Editorial emendations such as
+`ku-〈e〉-da` remain literal.
 
 **The value a rule shows is markup too** where it carries it – 56 values of
 `c` of `gap`, `materlect` and `corr` on TLHdig Beta 0.3, `corr c="<ras_in/>"`
@@ -495,7 +505,7 @@ stylesheet is silent too, the owner decided (2026-10-27, C1–C7).
 | `surpl`, its `c` | `〈〈` value `〉〉` | `HPMxml.css` `surpl:before` |
 | `gap`, its `c` | in the line; with `t="line"` a line of its own | owner, 2026-10-27 (C1) |
 | `ras_in` … `ras_fin` | `⟦` … `⟧`; with nothing shown between, `(Rasur)`; one left open or closed alone, its bracket | owner, 2026-10-27 (C4) |
-| `ras_X` | `(Rasur)` | C4, read for a mark with nothing inside |
+| `ras_X`, `ras_x` | `(Rasur)` | C4. KUB 16.78 uses the lowercase spelling in the cuneiform line, rev. III 17′. |
 | `add_in` / `add_fin` | `〈` / `〉` | owner, 2026-10-27 (C5) |
 | `QUOT_HurInHit_in` / `_fin` | nothing; the words between as always | owner, 2026-10-27 (C6) |
 | `wsep`, its `c` | the sign | owner, 2026-10-27 (C7) |
