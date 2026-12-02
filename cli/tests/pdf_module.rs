@@ -446,6 +446,28 @@ fn the_markup_of_body_notes_and_cu_is_set_and_never_printed() {
     }
 }
 
+/// Read the published glyphs independently of the layout model. These compact
+/// fragments reproduce the readings in KUB 16.78, KUB 16.55 and KUB 22.65.
+#[test]
+fn beta04_erasure_and_note_boundaries_reach_the_pdf() {
+    let xml = doc(concat!(
+        "<lb cu=\"!!3&lt;ras_x/&gt; 𒄰\"/>",
+        "<note c=\"pí-e&lt;/del_in&gt;n?-ki-t&lt;/del_fin&gt;a-pát\"/>",
+        "<note c=\"ar-š&lt;/del_in&gt;a-t&lt;/del_fin&gt;i\"/>",
+        "<note c=\"pí-an-&lt;/laes_in&gt;ta&lt;SP_f_AO_3a_CORR&gt;?&lt;/SP_f_AO_3a_CORR&gt;&lt;/laes_fin&gt;-&lt;/del_in&gt;.\"/>",
+    ));
+    let (page, rendered) = build(&xml, "KBo 0.1");
+    let text: String = assert_whole(&page, &rendered).stream.iter().collect();
+    for reading in [
+        "!!3(Rasur)𒄰",
+        "pí-e[n?-ki-t]a-pát",
+        "ar-š[a-t]i",
+        "pí-an-⸢ta?⸣-[.",
+    ] {
+        assert!(text.contains(reading), "{reading} missing from {text}");
+    }
+}
+
 /// A note in a PDF built the way 3.0.1 built it – its `c` set as a string –
 /// fails the new criterion: the criterion has teeth.
 #[test]

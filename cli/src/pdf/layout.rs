@@ -460,7 +460,7 @@ impl<'d> Builder<'d> {
                 }
                 _ => self.text("\u{27E7}"),
             },
-            "ras_X" => self.text("(Rasur)"),
+            "ras_X" | "ras_x" => self.text("(Rasur)"),
             // Every other tag – QUOT_HurInHit (C6), the wrappers of a note,
             // a name no rule knows – is not set; what it holds is. Outside
             // the body a name the vocabulary does not name is counted.

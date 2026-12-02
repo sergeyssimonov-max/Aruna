@@ -10,15 +10,17 @@
 //! both readers skip complete comments and processing instructions and keep the surrounding text.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use crate::document::{Document, Element, Kind};
 
 /// The names of the markup the corpus writes in its notes and `cu`, which it
 /// also writes between `〈` and `〉` (U+2329, U+232A): 84 in the notes and 4
-/// in `cu` as measured on TLHdig Beta 0.3, and 4 more the owner added on
-/// 2026-10-27 (`XML-CONTRACT.md` §4, "What a page shows"). A name between those brackets that is
-/// not here is text: an emendation, `ku-〈e〉-da`.
-pub const VOCABULARY: [&str; 90] = [
+/// in `cu` as measured on TLHdig Beta 0.3, 4 more the owner added on
+/// 2026-10-27, and `ras_x` and `SP_f_AO_3a_CORR` from Beta 0.4.
+/// Other names between those brackets remain text, as in the emendation
+/// `ku-〈e〉-da`.
+pub const VOCABULARY: [&str; 92] = [
     "AO-LIT",
     "AO:LIT",
     "AO:Lit",
@@ -53,6 +55,7 @@ pub const VOCABULARY: [&str; 90] = [
     "SP_f_AO_3a_AkkGRAM",
     "SP_f_AO_3a_Akkadian",
     "SP_f_AO_3a_Akkgram",
+    "SP_f_AO_3a_CORR",
     "SP_f_AO_3a_Det",
     "SP_f_AO_3a_Determ",
     "SP_f_AO_3a_DocSigl",
@@ -99,6 +102,7 @@ pub const VOCABULARY: [&str; 90] = [
     "ras_X",
     "ras_fin",
     "ras_in",
+    "ras_x",
     "sG",
     "sGr",
     "space",
@@ -354,11 +358,12 @@ fn is_vocabulary_tag(inner: &str) -> bool {
 pub fn lenient(s: &str) -> Vec<Event<'static>> {
     let mut out = Vec::new();
     let mut text = String::new();
+    let mut open_boundaries = BTreeMap::new();
     let mut rest = s;
     while let Some(at) = rest.find('<') {
         text.push_str(&rest[..at]);
         let after = &rest[at + 1..];
-        let tag = lenient_tag(after);
+        let tag = lenient_tag(after, &mut open_boundaries);
         rest = if let Some((len, _, _)) = &tag {
             &after[*len..]
         } else if let Some(tail) = after_editorial_markup(after) {
@@ -403,7 +408,10 @@ fn after_editorial_markup(after_lt: &str) -> Option<&str> {
 
 /// A tag at the head of `s` (after its `<`): its length up to and with the
 /// `>`, its event, and whether it closes itself.
-fn lenient_tag(s: &str) -> Option<(usize, Event<'static>, bool)> {
+fn lenient_tag<'a>(
+    s: &'a str,
+    open_boundaries: &mut BTreeMap<&'a str, usize>,
+) -> Option<(usize, Event<'static>, bool)> {
     let close = s.starts_with('/');
     let body = if close { &s[1..] } else { s };
     if !body.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
@@ -417,13 +425,19 @@ fn lenient_tag(s: &str) -> Option<(usize, Event<'static>, bool)> {
         .find(|c: char| c.is_whitespace() || c == '/')
         .unwrap_or(inner.len());
     let qualified = &inner[..name_end];
-    let (prefix, local) = match qualified.split_once(':') {
-        Some((p, l)) => (Some(Cow::Owned(p.to_string())), l),
-        None => (None, qualified),
-    };
     let closed = inner.ends_with('/');
+    let boundary = if !closed && (!close || inner[name_end..].trim().is_empty()) {
+        unmatched_boundary(qualified, close, open_boundaries)
+    } else {
+        None
+    };
+    let event_name = boundary.unwrap_or(qualified);
+    let (prefix, local) = match event_name.split_once(':') {
+        Some((p, l)) => (Some(Cow::Owned(p.to_string())), l),
+        None => (None, event_name),
+    };
     let len = usize::from(close) + end + 1;
-    let event = if close {
+    let event = if close && boundary.is_none() {
         Event::End(Cow::Owned(local.to_string()))
     } else {
         Event::Start(Tag {
@@ -433,7 +447,31 @@ fn lenient_tag(s: &str) -> Option<(usize, Event<'static>, bool)> {
             sole_text: None,
         })
     };
-    Some((len, event, closed && !close))
+    Some((len, event, (closed && !close) || boundary.is_some()))
+}
+
+/// Some Beta 0.4 notes use a bare end tag in place of an empty damage mark.
+/// Match starts by their exact name first, even when enclosing wrappers cross.
+fn unmatched_boundary<'a>(
+    name: &'a str,
+    closing: bool,
+    open: &mut BTreeMap<&'a str, usize>,
+) -> Option<&'a str> {
+    let mark = match name {
+        "del_in" | "del_fin" | "laes_in" | "laes_fin" => name,
+        // KUB 16.55 gives the same boundary as del_fin in its parallel reading.
+        "de_fin" => "del_fin",
+        _ => return None,
+    };
+    let depth = open.entry(name).or_default();
+    if !closing {
+        *depth += 1;
+    } else if *depth > 0 {
+        *depth -= 1;
+    } else {
+        return Some(mark);
+    }
+    None
 }
 
 /// Offset of the closing `>`. A raw `<` starts a new candidate even if the

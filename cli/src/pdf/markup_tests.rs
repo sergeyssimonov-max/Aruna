@@ -83,7 +83,7 @@ fn a_note_with_every_tag_of_the_corpus_shows_its_text_and_no_markup() {
         .copied()
         .filter(|n| !n.contains('"'))
         .collect();
-    assert_eq!(names.len(), 89, "the vocabulary less its one broken name");
+    assert_eq!(names.len(), VOCABULARY.len() - 1, "one broken name");
     let mut c = String::new();
     for (i, n) in names.iter().enumerate() {
         // Content, then the empty form; every other one inside its successor.
@@ -116,10 +116,17 @@ fn a_note_with_every_tag_of_the_corpus_shows_its_text_and_no_markup() {
 fn the_vocabulary_is_the_corpus_s_and_the_owner_s() {
     assert_eq!(
         VOCABULARY.len(),
-        84 + 4 + 4 - 2,
-        "two names are in both notes and cu"
+        84 + 4 + 4 - 2 + 2,
+        "two original names overlap and two new spellings come from Beta 0.4"
     );
-    for added in ["Akk", "AO:SIGN", "Numeral", "AkkGRAM"] {
+    for added in [
+        "Akk",
+        "AO:SIGN",
+        "Numeral",
+        "AkkGRAM",
+        "SP_f_AO_3a_CORR",
+        "ras_x",
+    ] {
         assert!(VOCABULARY.contains(&added), "{added}");
     }
 }
@@ -182,6 +189,46 @@ fn beta04_kub_26_29_retains_the_complete_citation_in_the_note() {
 fn beta04_kbo_70_109_retains_the_boundaries_of_the_damaged_sign() {
     let cu = attr("𒀭𒌋 !!&lt;del_in/&gt;m&lt;del_fin/&gt; 𒄿𒅀");
     assert_eq!(shown(&format!("<lb cu=\"{cu}\"/>")), "KBo 0.1\n𒀭𒌋 !![m] 𒄿𒅀");
+}
+
+#[test]
+fn beta04_kub_16_78_shows_the_erasure_in_the_cuneiform_line() {
+    let cu = attr("𒉡𒃷𒀭𒈨𒌍𒀸𒀸𒌓 !!3<ras_x/> 𒄰𒀭𒈝𒍝𒂕𒀭 !!arḫa");
+    assert_eq!(
+        shown(&format!("<lb cu=\"{cu}\"/>")),
+        "KBo 0.1\n𒉡𒃷𒀭𒈨𒌍𒀸𒀸𒌓 !!3(Rasur) 𒄰𒀭𒈝𒍝𒂕𒀭 !!arḫa"
+    );
+}
+
+#[test]
+fn beta04_kub_16_55_preserves_the_bounds_of_the_cited_readings() {
+    assert_eq!(
+        in_note("Contra <SP_f_AO_3a_LIT>Ünal A. 1978a</SP_f_AO_3a_LIT>, 46 (<SP_f_AO_3a_Hittite>pí-e</del_in>n</SP_f_AO_3a_Hittite><SP_f_AO_3a_CORR>?</SP_f_AO_3a_CORR><SP_f_AO_3a_Hittite>-ki-t</del_fin>a-pát</SP_f_AO_3a_Hittite>, which omits the <SP_f_AO_3a_SIGN>A</SP_f_AO_3a_SIGN>)."),
+        "KBo 0.1\n{note: Contra Ünal A. 1978a, 46 (pí-e[n?-ki-t]a-pát, which omits the A).}"
+    );
+    assert_eq!(
+        in_note("Likely either <SP_f_AO_3a_Hittite>a-al-li-i</de_fin>a-an-ma</SP_f_AO_3a_Hittite> or <SP_f_AO_3a_Hittite>šal-wa-i</del_fin>a-an-ma</SP_f_AO_3a_Hittite>."),
+        "KBo 0.1\n{note: Likely either a-al-li-i]a-an-ma or šal-wa-i]a-an-ma.}"
+    );
+}
+
+#[test]
+fn beta04_kub_22_65_keeps_both_kinds_of_damage_and_the_final_open_bracket() {
+    assert_eq!(
+        in_note("ar-š</del_in>a-t</del_fin>i"),
+        "KBo 0.1\n{note: ar-š[a-t]i}"
+    );
+    assert_eq!(
+        in_note("<SP_f_AO_3a_Hittite>pí-an-</laes_in>ta</SP_f_AO_3a_Hittite><SP_f_AO_3a_CORR>?</SP_f_AO_3a_CORR><SP_f_AO_3a_Hittite></laes_fin>-</del_in></SP_f_AO_3a_Hittite>."),
+        "KBo 0.1\n{note: pí-an-⸢ta?⸣-[.}"
+    );
+}
+
+#[test]
+fn only_unpaired_damage_tags_supply_an_extra_mark_in_a_broken_fragment() {
+    let markup = "<del_in><del_in/>a</del_in></Akk></del_in>b<del_fin></del_fin>c\
+                  </AO:del_fin><![CDATA[</laes_in>]]>&#60;/laes_fin&#62;";
+    assert_eq!(in_note(markup), "KBo 0.1\n{note: [[a[b]c</laes_in>⸣}");
 }
 
 #[test]
