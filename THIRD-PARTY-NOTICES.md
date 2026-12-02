@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires review: 142.
+Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires review: 142.
 
 ## Packages
 
@@ -894,7 +894,7 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | @sindresorhus/merge-streams | 4.0.0 | npm | MIT | T4 |
 | @sveltejs/acorn-typescript | 1.0.13 | npm | MIT | T363 |
 | @sveltejs/load-config | 0.2.3 | npm | MIT | T164 |
-| @sveltejs/vite-plugin-svelte | 7.3.1 | npm | MIT | T272 |
+| @sveltejs/vite-plugin-svelte | 7.3.2 | npm | MIT | T272 |
 | @tauri-apps/api | 2.12.1 | npm | Apache-2.0 OR MIT | T10, T26, T135 |
 | @tauri-apps/api | 2.12.4 | npm | Apache-2.0 OR MIT | T10, T26, T135 |
 | @tauri-apps/cli-darwin-arm64 | 2.12.4 | npm | Apache-2.0 OR MIT | requires review |
@@ -1269,7 +1269,6 @@ Packages: 1435 – crates 753, npm 682. Distinct licence texts: 691. Requires re
 | npm-run-path | 6.0.0 | npm | MIT | T4 |
 | nth-check | 2.1.1 | npm | BSD-2-Clause | T28 |
 | object-inspect | 1.13.4 | npm | MIT | T562 |
-| obug | 2.1.4 | npm | MIT | T192 |
 | obug | 3.0.0 | npm | MIT | T192 |
 | once | 1.4.0 | npm | ISC | T34 |
 | optionator | 0.9.4 | npm | MIT | T69 |
@@ -12401,7 +12400,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### T192
 
-SHA-256 `ee48679d379ca6b4493d5e231094d85f818dd9be40b1a4f234fb7ff657ee35d9`. Used by: obug 2.1.4 (LICENSE), obug 3.0.0 (LICENSE).
+SHA-256 `ee48679d379ca6b4493d5e231094d85f818dd9be40b1a4f234fb7ff657ee35d9`. Used by: obug 3.0.0 (LICENSE).
 
 ```text
 The MIT License (MIT)
@@ -16252,7 +16251,7 @@ SOFTWARE.
 
 ### T272
 
-SHA-256 `26d4779495753b2fb772445ca50f83f03b431522bcd410a1643cf1097fbcefc0`. Used by: @sveltejs/vite-plugin-svelte 7.3.1 (LICENSE).
+SHA-256 `26d4779495753b2fb772445ca50f83f03b431522bcd410a1643cf1097fbcefc0`. Used by: @sveltejs/vite-plugin-svelte 7.3.2 (LICENSE).
 
 ```text
 MIT License
