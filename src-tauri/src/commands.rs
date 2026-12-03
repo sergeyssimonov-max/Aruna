@@ -3,6 +3,7 @@
 mod build;
 pub(super) mod inventory;
 mod read;
+mod reader;
 mod startup;
 
 use crate::dto::BuildProgress;
@@ -30,6 +31,9 @@ pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             startup::startup_font_check_failed,
             inventory::corpus_location,
+            reader::corpus_tree,
+            reader::corpus_fragment,
+            reader::save_pdf,
             read::corpus_stats,
             read::corpus_overview,
             read::corpus_edition,

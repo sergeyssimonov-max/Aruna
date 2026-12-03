@@ -101,7 +101,7 @@ pub(crate) const EDITOR_ALIASES: [&[&str]; 3] = [
 /// Matching ignores case and surrounding space, because the archive's spelling
 /// is what a document happened to type. The spelling given is never returned:
 /// the row already carries it.
-pub(crate) fn other_spellings(editor: &str) -> Vec<&'static str> {
+pub fn other_spellings(editor: &str) -> Vec<&'static str> {
     let editor = editor.trim();
     if editor.is_empty() {
         return Vec::new();

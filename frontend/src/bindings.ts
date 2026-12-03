@@ -7,6 +7,9 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	startupFontCheckFailed: () => __TAURI_INVOKE<boolean>("startup_font_check_failed"),
 	corpusLocation: () => typedError<CorpusLocation, string>(__TAURI_INVOKE("corpus_location")),
+	corpusTree: (pkg: string) => typedError<CthNode[], string>(__TAURI_INVOKE("corpus_tree", { pkg })),
+	corpusFragment: (pkg: string, cth: number, id: string) => typedError<FragmentDoc, string>(__TAURI_INVOKE("corpus_fragment", { pkg, cth, id })),
+	savePdf: (pkg: string, cth: number, id: string) => typedError<null, string>(__TAURI_INVOKE("save_pdf", { pkg, cth, id })),
 	/**
 	 *  Числа о пакете, который лежит по этому пути.
 	 * 
@@ -231,6 +234,12 @@ export type CorpusStats = {
 	fonts: Fonts | null,
 };
 
+export type CthNode = {
+	cth: number,
+	name: string,
+	fragments: FragmentRef[],
+};
+
 /**  Что манифест насчитал о письме корпуса при разборе. */
 export type Fonts = {
 	/**  Документы, чей текст пришел не в нормальной форме C. */
@@ -246,13 +255,63 @@ export type Fonts = {
 	anomalies: number,
 };
 
+export type FragmentDoc = {
+	key: FragmentKey,
+	label: string,
+	cth: number,
+	cthName: string,
+	pages: Page[],
+	meta: FragmentMeta,
+	pdf: boolean,
+};
+
+export type FragmentKey = {
+	cth: number,
+	id: string,
+};
+
+export type FragmentMeta = {
+	lang: string | null,
+	corpus: string | null,
+	editor: string | null,
+	year: string | null,
+};
+
+export type FragmentRef = {
+	id: string,
+	label: string,
+	lang: string | null,
+	corpus: string | null,
+	editor: string | null,
+	year: string | null,
+	editorAliases: string[],
+};
+
 /**  Группа и ее размер. */
 export type GroupSize = {
 	label: string,
 	fragments: number,
 };
 
+export type Line = {
+	n: number | null,
+	cuneiform: string | null,
+	words: Part[][],
+};
+
 export type OverviewStats = { status: "ok"; data: CorpusStats } | { status: "error"; data: string };
+
+export type Page = {
+	side: string | null,
+	lines: Line[],
+};
+
+export type Part = {
+	t: string,
+	k: PartKind,
+};
+
+export type PartKind = "syl" | "sum" | "det" | "lac";
 
 /**
  *  Сколько PDF построено и сколько отказано: `export::PdfCount` ядра.

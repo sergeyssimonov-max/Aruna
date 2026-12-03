@@ -1,0 +1,154 @@
+use super::*;
+use serde_json::{json, to_value};
+use std::fs;
+
+const FIXTURE: &[u8] = include_bytes!("../../../../cli/fixtures/xml/valid/typical.xml");
+const PDF: &[u8] = b"%PDF-1.7\nfixture\n%%EOF\n";
+
+fn fixture(xml: &[u8]) -> (tempfile::TempDir, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("TLHdig_Beta_0.4");
+    fs::create_dir_all(root.join("CTH 1")).unwrap();
+    fs::write(root.join("CTH 1/test.xml"), xml).unwrap();
+    fs::write(root.join("CTH 1/test.pdf"), PDF).unwrap();
+    let entry = json!({"file":"CTH 1/test.xml","sha256":sha256_hex(xml),"pdf":"CTH 1/test.pdf",
+        "siglum":"test","lang":"Hit","corpus":"HAnn","editor":"DS","year":"—"});
+    let mut other = entry.clone();
+    other["file"] = json!("CTH 1/second.xml");
+    other["pdf"] = json!({"refused":"model"});
+    fs::write(root.join("CTH 1/second.xml"), xml).unwrap();
+    let m = json!({"package":"TLHdig_Beta_0.4","run":{"id":"run"},"groups":[{"label":"CTH 1","documents":[entry,other]}]});
+    fs::write(root.join("manifest.json"), m.to_string()).unwrap();
+    (dir, root.to_str().unwrap().into())
+}
+
+#[test]
+fn tree_keeps_homonyms_separate_and_shares_inventory_aliases() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let row = json!({"id":"run:1:0","label":"test","lang":"Hit","corpus":"HAnn","editor":"DS","year":null,"editorAliases":["Daniel Schwemer"]});
+    let mut second = row.clone();
+    second["id"] = json!("run:1:1");
+    assert_eq!(
+        to_value(tree).unwrap(),
+        json!([{"cth":1,"name":"Proclamation of Anitta","fragments":[row,second]}])
+    );
+    assert!(
+        !corpus_fragment(pkg.clone(), 1, "run:1:1".into())
+            .unwrap()
+            .pdf
+    );
+    assert!(corpus_fragment(pkg, 1, "old:1:0".into()).is_err());
+}
+
+#[test]
+fn fragment_dto_preserves_markup_and_missing_values() {
+    let xml = r#"<AOxml><body><text><lb lnr="obv. 1" cu="𒀀▒"/><w><d>M</d>ḫa-a+na</w> <w><del_in/><sGr>DUMU</sGr><del_fin/></w><lb lnr="rev. 2"/>nu</text></body></AOxml>"#;
+    let (_dir, pkg) = fixture(xml.as_bytes());
+    let doc = corpus_fragment(pkg, 1, "run:1:0".into()).unwrap();
+    assert_eq!(
+        to_value(doc).unwrap(),
+        json!({
+            "key":{"cth":1,"id":"run:1:0"},"cth":1,"cthName":"Proclamation of Anitta","label":"test","pdf":true,
+            "meta":{"lang":"Hit","corpus":"HAnn","editor":"DS","year":null},
+            "pages":[{"side":"obv.","lines":[{"n":1,"cuneiform":"𒀀▒","words":[
+                [{"t":"M","k":"det"},{"t":"ḫa-a+na","k":"syl"}],
+                [{"t":"[","k":"lac"},{"t":"DUMU","k":"sum"},{"t":"]","k":"lac"}]]}]},
+            {"side":"rev.","lines":[{"n":2,"cuneiform":null,"words":[[{"t":"nu","k":"syl"}]]}]}]
+        })
+    );
+}
+
+#[test]
+fn save_pdf_copies_only_a_ready_pdf_and_respects_cancel() {
+    let (dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    let target = dir.path().join("saved.pdf");
+    save_with(root, 1, "run:1:0", |_| Ok(None)).unwrap();
+    assert!(!target.exists());
+    save_with(root, 1, "run:1:0", |name| {
+        assert_eq!(name, "test.pdf");
+        Ok(Some(target.clone()))
+    })
+    .unwrap();
+    assert_eq!(fs::read(target).unwrap(), PDF);
+    assert_eq!(
+        save_with(root, 1, "run:1:1", |_| panic!()).unwrap_err(),
+        NO_PDF
+    );
+    fs::remove_file(root.join("CTH 1/test.pdf")).unwrap();
+    assert!(
+        !corpus_fragment(pkg.clone(), 1, "run:1:0".into())
+            .unwrap()
+            .pdf
+    );
+    assert_eq!(
+        save_with(root, 1, "run:1:0", |_| panic!()).unwrap_err(),
+        NO_PDF
+    );
+}
+
+#[test]
+fn damaged_xml_does_not_leak_the_path() {
+    let (_dir, pkg) = fixture(b"<broken>");
+    assert_eq!(
+        corpus_fragment(pkg, 1, "run:1:0".into()).err().unwrap(),
+        XML_ERROR
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn linked_group_is_not_read_or_copied() {
+    let (dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    let outside = dir.path().join("other");
+    fs::rename(root.join("CTH 1"), &outside).unwrap();
+    std::os::unix::fs::symlink(outside, root.join("CTH 1")).unwrap();
+    assert!(corpus_fragment(pkg.clone(), 1, "run:1:0".into()).is_err());
+    assert_eq!(
+        save_with(root, 1, "run:1:0", |_| panic!()).unwrap_err(),
+        NO_PDF
+    );
+}
+
+#[test]
+#[ignore = "requires an exported TLHdig package in ARUNA_READER_PACKAGE"]
+fn installed_reader() {
+    let pkg = std::env::var("ARUNA_READER_PACKAGE").unwrap();
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let count: usize = tree.iter().map(|g| g.fragments.len()).sum();
+    let first = tree
+        .iter()
+        .find(|g| g.cth == 1)
+        .unwrap()
+        .fragments
+        .iter()
+        .find(|f| f.label == "KBo 3.22")
+        .unwrap();
+    assert_eq!(first.corpus.as_deref(), Some("HAnn"));
+    let doc = corpus_fragment(pkg.clone(), 1, first.id.clone()).unwrap();
+    let page = doc
+        .pages
+        .iter()
+        .find(|p| p.side.as_deref() == Some("obv."))
+        .unwrap();
+    for n in [1, 10] {
+        let line = page.lines.iter().find(|l| l.n == Some(n)).unwrap();
+        assert!(line.cuneiform.as_ref().unwrap().contains('▒'));
+        let text: String = line.words.iter().flatten().map(|p| p.t.as_str()).collect();
+        assert!(text.contains("ḫa-a+na"));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("copy.pdf");
+    save_with(Path::new(&pkg), 1, &first.id, |_| Ok(Some(target.clone()))).unwrap();
+    assert_eq!(
+        fs::read(target).unwrap(),
+        fs::read(Path::new(&pkg).join("CTH 1/KBo 3.22.pdf")).unwrap()
+    );
+    println!(
+        "{} groups, {count} documents, {} pages, KBo 3.22 obv. 1/10, PDF identical",
+        tree.len(),
+        doc.pages.len()
+    );
+}

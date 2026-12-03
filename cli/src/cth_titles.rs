@@ -313,7 +313,7 @@ pub(crate) fn title_html(title: &str) -> String {
 }
 
 /// A title as plain text: the superscript kept as its letters.
-pub(crate) fn title_text(title: &str) -> String {
+pub fn title_text(title: &str) -> String {
     title.replace("<sup>", "").replace("</sup>", "")
 }
 

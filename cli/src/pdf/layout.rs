@@ -11,6 +11,8 @@
 //! 2026-09-30, §5 question 3). Whitespace inside a line is layout, not text:
 //! runs of it become one space, trimmed at the line's ends.
 
+pub mod reading;
+
 use std::collections::BTreeMap;
 
 use crate::cth_titles::{title_text, Catalog, Match};
