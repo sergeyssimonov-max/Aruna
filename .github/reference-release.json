@@ -11,7 +11,7 @@
     "digest of the artifact that was published from it. Those are the facts a fallback point",
     "is actually made of, and they live here.",
     "",
-    "Six references. v3.1.2 replaces v3.1.1. The previous tag and published assets remain available.",
+    "Six references. v3.1.3 is the current reference. The historical v3.1.2 tag is retained.",
     "The descriptions below record why each release was selected at the time.",
     "v3.1.0 was never a reference; its historical tag is retained.",
     "",
@@ -87,11 +87,11 @@
       "why": "The current release, the first whose PDFs show a document by the rules of the portal rather than its markup: editorial notes in full, the line of cuneiform read by the same parser as the text, the line number at the head of each line, the signs of the edition by HPMxml.css and, where it is silent, by the owner's decisions, the join signs in the header. The package it builds hashes to 37193d2a…acea over 47 654 files; against the package of v3.0.1, f5cf1c24…c109, its XML, inventory and other files are equal and it differs in manifest.json (run and pdfs.template) and the 23 713 PDFs, now 36 500 pages against 35 534. No PDF shows markup or an entity in its text or its document information; the text of 23 695 is equal to an expectation built from the source XML apart from the code, and the other 18 are read by the gate's own reader. The median PDF phase is 126.4 s against a limit of 145 s. The application the runner built, 0867ecde…c45b, is byte-for-byte the one the owner's machine built twice from the same commit, and diff -rq of the whole Aruna.app is empty. Revisions 174–177."
     },
     {
-      "tag": "v3.1.2",
-      "commit": "01a38c359a04491271f72a4e9bea2268d2f1f6cf",
-      "published": "2026-12-03T02:41:41Z",
-      "dmg_sha256": "bfafff8709933b33cfdaa5510b5209e915a80c4e68bbd310debfd63f89d2dcc8",
-      "why": "Builds each corpus edition with its own inventory, preserves earlier editions and restores interrupted publications."
+      "tag": "v3.1.3",
+      "commit": "1bb22a4541bccaf2cf750813fc60032ab40eb83f",
+      "published": "2026-12-03T06:48:15Z",
+      "dmg_sha256": "d08d89c31001f2fa7426aea2055cb653fd77e6655bb05a1f08930e94c59f25a6",
+      "why": "Downloads the latest TLHdig archive on first launch with an empty cache and retries metadata lookup through a second Zenodo endpoint."
     }
   ]
 }

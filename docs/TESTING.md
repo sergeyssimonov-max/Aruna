@@ -7,7 +7,7 @@ For direct changes to `main`, run the pre-commit checks there and wait for the
 GitHub Actions `push` run for the exact commit sent to `origin/main`.
 The dated counts and timings below describe earlier measurements; the
 [3.1.0 acceptance report](CODEX-TRANSITION-3.1.0.md) records the coverage, corpus, native E2E and artifacts for that version.
-The [3.1.2 release](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.2) includes the published DMG and its checksum. Run snapshot checks with
+The [3.1.3 release](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.3) includes the published DMG and its checksum. Run snapshot checks with
 `INSTA_UPDATE=no`; dependency-resolving Cargo commands use `--locked`.
 From the repository root, native E2E is `pnpm --dir frontend test:e2e` and the
 universal release is `pnpm build --locked`. Both use the pinned local Tauri CLI.
