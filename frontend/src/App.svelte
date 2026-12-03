@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
+  import { initTheme } from './theme.svelte'
   import type { Stage } from './bindings'
   import { detailed, explain } from './failure-text'
   import { windowActions } from './window-ipc'
@@ -7,6 +9,7 @@
 
   const state = new WindowState()
   const { subscribe, load, build, pickFolder, stop, reveal } = windowActions(state)
+  onDestroy(initTheme())
   onDestroy(subscribe())
   void load()
   const screen = $derived(state.screen)
@@ -529,7 +532,15 @@
   </div>
 </main>
 
+<div class="window-theme"><ThemeToggle /></div>
+
 <style>
+  .window-theme {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+  }
+
   .markup {
     display: flex;
     flex-direction: column;

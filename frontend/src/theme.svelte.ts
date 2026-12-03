@@ -1,12 +1,12 @@
-// Тема окна: по умолчанию ее выбирает система, явный выбор из переключателя читалки
+// Тема окна: по умолчанию ее выбирает система, явный выбор из переключателя
 // перекрывает систему и переживает перезапуск. Палитры лежат в `app.css`, этот модуль
 // только ставит `data-theme` на корень и помнит выбор.
 export type Theme = 'light' | 'dark'
 
 const KEY = 'aruna.theme'
 
-const prefersDark = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
+const systemTheme = () =>
+  typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
 
 function read(): Theme | null {
   try {
@@ -18,7 +18,7 @@ function read(): Theme | null {
 }
 
 let choice = $state<Theme | null>(read())
-let system = $state(prefersDark())
+let system = $state(systemTheme()?.matches ?? false)
 
 function apply() {
   if (choice) document.documentElement.dataset.theme = choice
@@ -41,12 +41,14 @@ export const theme = {
   },
 }
 
-/** Вызывается один раз до монтирования: применяет сохраненный выбор и следит за системой. */
+/** Применяет выбор до первого показа окна. При размонтировании App снимает подписку. */
 export function initTheme() {
   apply()
-  if (typeof matchMedia === 'function') {
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
-      system = event.matches
-    })
+  const query = systemTheme()
+  system = query?.matches ?? false
+  const changed = (event: MediaQueryListEvent) => {
+    system = event.matches
   }
+  query?.addEventListener('change', changed)
+  return () => query?.removeEventListener('change', changed)
 }

@@ -321,6 +321,45 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+describe('тема основного окна', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('снимает именно свой слушатель системной темы при каждом закрытии', async () => {
+    corpusLocation.mockResolvedValue(location(false))
+    const addEventListener = vi.fn()
+    const removeEventListener = vi.fn()
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener, removeEventListener }))
+
+    for (const n of [1, 2]) {
+      const { unmount } = render(App)
+      await primary()
+      expect(addEventListener).toHaveBeenCalledTimes(n)
+      expect(addEventListener).toHaveBeenNthCalledWith(n, 'change', expect.any(Function))
+      expect(removeEventListener).toHaveBeenCalledTimes(n - 1)
+      unmount()
+      expect(removeEventListener).toHaveBeenCalledTimes(n)
+      expect(removeEventListener.mock.calls[n - 1]).toEqual(addEventListener.mock.calls[n - 1])
+    }
+  })
+
+  it('сохраняет один переключатель при переходе от запуска к сборке и отчету', async () => {
+    corpusLocation.mockResolvedValue(location(false))
+    const run = deferred<unknown>()
+    buildCorpus.mockReturnValue(run.promise)
+    render(App)
+    const toggle = () => screen.getByRole('radiogroup', { name: 'Тема оформления' })
+    const initial = toggle()
+    const start = await primary()
+    expect(toggle()).toBe(initial)
+    await fireEvent.click(start)
+    await screen.findByRole('button', { name: 'Отменить' })
+    expect(toggle()).toBe(initial)
+    run.settle(ok(report({ documents: 24001, groups: 664 })))
+    await screen.findByText(/Документов/)
+    expect(toggle()).toBe(initial)
+  })
+})
+
 describe('проверка шрифтов при запуске', () => {
   it('показывает предупреждение до начала сборки', async () => {
     startupFontCheckFailed.mockResolvedValue(true)

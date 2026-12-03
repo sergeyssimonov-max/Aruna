@@ -12,7 +12,7 @@ vi.hoisted(() => {
   })) as unknown as typeof matchMedia
 })
 
-import ThemeToggle from './reader/ThemeToggle.svelte'
+import ThemeToggle from './ThemeToggle.svelte'
 
 afterEach(cleanup)
 

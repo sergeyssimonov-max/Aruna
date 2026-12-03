@@ -14,9 +14,6 @@ if (import.meta.env.VITE_E2E) {
 import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
-import { initTheme } from './theme.svelte'
-
-initTheme()
 
 mount(App, {
   target: document.getElementById('app')!,
