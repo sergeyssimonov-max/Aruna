@@ -7,10 +7,21 @@ import type {
   XmlSummary,
 } from './bindings'
 
+type Library =
+  | {
+      kind: 'present'
+      package: string
+      stats: CorpusStats
+      inventory: string | null
+      markup: XmlSummary | null
+    }
+  | { kind: 'built'; report: BuildReport; spread: Spread | null; markup: XmlSummary | null }
+
 type Screen =
+  | Library
+  | { kind: 'reader'; previous: Library }
   | { kind: 'reading' }
   | { kind: 'absent' }
-  | { kind: 'present'; stats: CorpusStats; inventory: string | null; markup: XmlSummary | null }
   | { kind: 'unreadable'; inventory: string | null }
   | {
       kind: 'building'
@@ -20,7 +31,6 @@ type Screen =
       groups: number | null
       note: string | null
     }
-  | { kind: 'built'; report: BuildReport; spread: Spread | null; markup: XmlSummary | null }
   | { kind: 'failed'; failure: BuildFailure }
 
 export class WindowState {

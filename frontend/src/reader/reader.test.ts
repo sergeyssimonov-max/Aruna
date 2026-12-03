@@ -158,6 +158,15 @@ describe('Reader', () => {
     )
   })
 
+  it('показывает строки с повторными номерами и без номера или названия стороны', () => {
+    const fragment = doc()
+    const line = fragment.pages[0].lines[0]
+    fragment.pages = [{ side: null, lines: [line, line, { ...line, n: null }] }]
+    const { container } = render(Reader, { ...props, doc: fragment })
+    expect(container.querySelectorAll('.t')).toHaveLength(3)
+    expect(container.querySelector('.pg')?.textContent).toBe('1 / 1')
+  })
+
   it('разделяет слова настоящим пробелом, чтобы текст копировался целиком', () => {
     render(Reader, { ...props, doc: doc() })
     expect(screen.getByText('a-ni-it-ta-aš').closest('.t')).toHaveTextContent('a-ni-it-ta-aš LUGAL')

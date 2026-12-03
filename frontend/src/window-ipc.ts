@@ -73,6 +73,7 @@ export function windowActions(state: WindowState) {
       state.edition = data.edition
       state.screen = {
         kind: 'present',
+        package: located.data.package,
         stats: data.stats.data,
         inventory: located.data.inventory_exists ? located.data.inventory : null,
         markup: data.xml,
@@ -209,5 +210,13 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  return { subscribe, load, build, pickFolder, stop, reveal }
+  function read() {
+    const previous = state.screen
+    if (previous.kind !== 'present' && previous.kind !== 'built') return
+    // Поздний ответ Zenodo не должен запустить сборку посреди чтения или после возврата.
+    revision++
+    state.screen = { kind: 'reader', previous }
+  }
+
+  return { read, subscribe, load, build, pickFolder, stop, reveal }
 }

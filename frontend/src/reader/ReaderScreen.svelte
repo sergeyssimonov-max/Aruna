@@ -9,11 +9,12 @@
     /** Путь к собранному пакету: тот же, что отдает `corpus_location`. */
     pkg: string
     api: ReaderApi
+    onback?: () => void
     /** Управление окном. Без него кнопки окна не рисуются. */
     windowApi?: WindowApi
   }
 
-  const { pkg, api, windowApi }: Props = $props()
+  const { pkg, api, onback, windowApi }: Props = $props()
 
   onMount(watchSystemTheme)
 
@@ -50,12 +51,16 @@
     api
       .tree(pkg)
       .then((t) => {
+        if (disposed) return
         tree = t
         message = 'Выберите фрагмент слева.'
       })
-      .catch((e: unknown) => (message = describe(e)))
+      .catch((e: unknown) => {
+        if (!disposed) message = describe(e)
+      })
     return () => {
       disposed = true
+      ticket++
       clearTimeout(noticeTimer)
     }
   })
@@ -90,8 +95,11 @@
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'b') {
       e.preventDefault()
       toggleTree()
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && drawer) {
       drawer = false
+    } else if (onback && (e.key === 'Escape' || (e.metaKey && e.key === 'ArrowLeft'))) {
+      e.preventDefault()
+      onback()
     }
   }
 </script>
@@ -105,7 +113,16 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="scrim" onclick={() => (drawer = false)}></div>
   <main>
-    <Reader {doc} {message} {treeShown} ontree={toggleTree} onpdf={pdf} {windowApi} onfail={say} />
+    <Reader
+      {onback}
+      {doc}
+      {message}
+      {treeShown}
+      ontree={toggleTree}
+      onpdf={pdf}
+      {windowApi}
+      onfail={say}
+    />
   </main>
   {#if notice}
     <div class="toast" role="status">{notice}</div>

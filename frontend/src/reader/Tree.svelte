@@ -276,7 +276,7 @@
   }
   .cth small {
     color: var(--r-mute);
-    font-size: 0.8667em;
+    font-size: 1em;
     font-variant-numeric: tabular-nums;
   }
   .frag {

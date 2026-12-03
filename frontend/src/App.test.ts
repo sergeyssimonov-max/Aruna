@@ -35,6 +35,7 @@ type ReaderResult<T> = { status: 'ok'; data: T } | { status: 'error'; error: str
  * обычная переменная в этот момент еще не создана.
  */
 const {
+  corpusTree,
   corpusLocation,
   corpusOverview,
   overviewEdition,
@@ -51,6 +52,7 @@ const {
   startupFontCheckFailed,
 } = vi.hoisted(() => ({
   corpusLocation: vi.fn(),
+  corpusTree: vi.fn(),
   corpusOverview: vi.fn<(path: string) => Promise<ReaderResult<CorpusOverview>>>(),
   startupFontCheckFailed: vi.fn(),
   overviewEdition: vi.fn<(path: string) => Promise<ReaderResult<string | null>>>(),
@@ -68,6 +70,7 @@ const {
 
 vi.mock('./bindings', () => ({
   commands: {
+    corpusTree,
     startupFontCheckFailed,
     corpusOverview,
     corpusUpdate,
@@ -1017,6 +1020,19 @@ describe('идет сборка', () => {
 })
 
 describe('кончилось', () => {
+  it('открывает пакет из отчета и возвращается к тому же отчету', async () => {
+    const pkg = FOLDER + '/TLHdig_Beta_0.4'
+    corpusTree.mockResolvedValueOnce(ok([]))
+    await ran(ok(report({ package: pkg })))
+    await screen.findByText(/^Документов –/)
+    await fireEvent.click(screen.getByRole('button', { name: 'Читать' }))
+    expect(corpusTree).toHaveBeenCalledWith(pkg)
+    expect(screen.getByRole('radiogroup')).toBeInTheDocument()
+    await fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+    expect(screen.getByText(/^Документов –/)).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+  })
+
   /** Довести сборку до названного исхода, начиная от собранного пакета. */
   async function ran(outcome: unknown, stats: CorpusStats = bare): Promise<HTMLElement> {
     buildCorpus.mockResolvedValue(outcome)
@@ -1495,7 +1511,7 @@ it('ни в одном состоянии не дает выбора сверх 
 
   await overPackage()
   noInput()
-  expect(buttons()).toEqual(['Открыть опись', 'Пересобрать', 'Собрать в папку…'])
+  expect(buttons()).toEqual(['Читать', 'Открыть опись', 'Пересобрать', 'Собрать в папку…'])
 
   await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
   await screen.findByRole('button', { name: 'Отменить' })
@@ -1505,7 +1521,7 @@ it('ни в одном состоянии не дает выбора сверх 
   run.settle(ok(report()))
   await screen.findByText(/Документов/)
   noInput()
-  expect(buttons()).toEqual(['Открыть опись', 'Пересобрать', 'Собрать в папку…'])
+  expect(buttons()).toEqual(['Читать', 'Открыть опись', 'Пересобрать', 'Собрать в папку…'])
 
   buildCorpus.mockResolvedValueOnce(
     bad(failure({ code: 'font_missing', phase: null, retryable: false })),
@@ -1554,6 +1570,22 @@ it('снимает подписку даже при регистрации по�
 describe('проверка издания при открытии библиотеки', () => {
   const previous = 'Издание корпуса – Beta 0.3 (2026-05-21).'
   const current = 'Издание корпуса – Beta 0.4 (2026-11-19).'
+
+  it('читает найденный пакет и игнорирует запоздалое обновление', async () => {
+    const answer = deferred<ReturnType<typeof ok<boolean>>>()
+    overviewEdition.mockResolvedValue(ok(previous))
+    corpusUpdate.mockReturnValueOnce(answer.promise)
+    corpusTree.mockResolvedValueOnce(ok([]))
+    await overPackage()
+    expect(corpusUpdate).toHaveBeenCalledWith(PACKAGE)
+    await fireEvent.click(screen.getByRole('button', { name: 'Читать' }))
+    expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    answer.settle(ok(true))
+    await tick()
+    expect(buildUpdate).not.toHaveBeenCalled()
+    expect(screen.getByText(previous)).toBeInTheDocument()
+  })
 
   it('дает открыть прежнюю опись во время проверки и собирает только подтвержденное новое издание', async () => {
     const answer = deferred<ReturnType<typeof ok<boolean>>>()
