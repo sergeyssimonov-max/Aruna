@@ -56,8 +56,8 @@ For the native window, set `ARUNA_E2E_CRASH_STATE` to a directory containing
 the state left by an interrupted publication and `ARUNA_E2E_EXPECTED_LIBRARY`
 to the independently saved working package. Run `pnpm --dir frontend test:e2e`.
 The runner copies the state into an isolated home, preserving hard links within
-the copy, and records a destination outside Downloads. The scenario opens the
-restored inventory from the window, compares every file with the reference and
+the copy, and records a destination outside Downloads. The scenario checks that the restored library opens directly in the reader,
+invokes `open_inventory`, compares every file with the reference and
 opens a linked PDF with Apple's PDFKit. The fixture must contain at least one PDF.
 
 The Rust `window_seams` suite exercises actual failure
@@ -75,7 +75,8 @@ can inspect the private mutex without exposing it to other modules.
 
 The seven native WebdriverIO smoke scenarios include event subscription and
 a check that the window cannot emit events. To also run a real build, a
-concurrent-build refusal and cancellation of a rebuild during PDF conversion,
+concurrent-build refusal, cancellation during PDF conversion and a fresh
+load of the reader over the preserved library,
 supply a prepared cache containing the pinned corpus archive:
 
 ```sh

@@ -598,12 +598,35 @@ unchanged. The dated contract below continues to apply.
 
 Written on 2026-09-02, when the window stopped being a viewer over
 `~/Downloads` and became the program's front door. Six commands and one event,
-and the names are part of the contract:
+and the names are part of the contract.
+
+**Current launch and command surface.** Commands live in the modules under `src-tauri/src/commands/`.
+`commands::contract()` registers them and supplies the generated bindings.
+
+On launch, `corpus_location` and `corpus_overview` determine the initial view.
+An installed package with an inventory and readable statistics opens directly
+in `ReaderScreen`. Reading uses local files and starts no update. Without a
+package the window offers to build one. A successful build leaves the report
+on screen until the user closes the window or chooses another action.
+
+The builder keeps the fixed 800 × 600 configuration. `reader_window` makes
+the native window resizable and maximizable and centers a 1280 × 1024 point
+frame, including the title bar, limited to the available work area. Both
+modes exclude `main` from window-state restoration. The webview needs no
+additional window permissions.
 
 | command | in | out |
 |---|---|---|
+| `startup_font_check_failed` | — | whether the startup font check failed |
+| `reader_window` | — | switch to the reader geometry, or return a Russian error sentence |
+| `corpus_tree` | package path | CTH groups with searchable fragment references |
+| `corpus_fragment` | package path, CTH number, fragment ID | pages, metadata and PDF availability |
+| `save_pdf` | package path, CTH number, fragment ID | copy the existing PDF to a destination chosen in the native dialog |
 | `corpus_location` | — | where the package and the inventory go, and whether they are there |
 | `corpus_overview` | package path | counts or their read error, optional XML summary and edition caption from the same manifest read |
+| `corpus_edition` | package path | optional caption for the installed edition |
+| `corpus_update` | package path | whether a newer compatible edition is available |
+| `build_update` | verified package path | `BuildReport`, or `BuildFailure` |
 | `corpus_stats` | package path | counts, the CTH spread, the writing counters, and which of the two answered |
 | `corpus_xml` | package path | how many documents the document model refuses (`objected_to`, the one number with a consequence: not converted), its parts — refused by the parser (`unread`), accepted by the parser but not well-formed XML, well-formed XML but not namespace-well-formed — and the name, reason and position of each |
 | `open_inventory` | inventory path | nothing, or one sentence saying why it did not open |
@@ -670,7 +693,7 @@ choice: the fonts are `resource_dir/fonts`. With no resource directory the
 fonts are `None` and the core refuses `font_missing` before any work, so the
 window never looks for fonts anywhere else. The fonts are checked once, by the
 core, in `app::load_fonts`. The shell checks the installed resources at
-startup and logs the exact cause. The first screen shows a reinstall notice
+startup and logs the exact cause. The build screen shows a reinstall notice
 if that check failed, while the existing inventory remains available.
 The build checks the current files and returns its own error. `font_missing`
 and `font_altered` get
@@ -688,7 +711,7 @@ three headline totals come from the build report. If either read fails, the
 other details and the inventory action remain available. The separate «Без PDF»
 line appears only when refusals exceed the known XML objections.
 
-The window gets the installed edition caption from `corpus_overview` and queries the permanent TLHdig collection with `corpus_update`. It passes the same installed package path to `build_update`. Rust keeps a separate verification result for each path and consumes it only when that build acquires the build slot. A busy refusal leaves the result available. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
+In rebuild mode the window gets the installed edition caption from `corpus_overview` and queries the permanent TLHdig collection with `corpus_update`. It passes the same installed package path to `build_update`. Rust keeps a separate verification result for each path and consumes it only when that build acquires the build slot. A busy refusal leaves the result available. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
 
 **The types are generated, not written twice.** `frontend/src/bindings.ts` comes
 out of the same declarations that register the commands — specta 2.0.0-rc.25,
