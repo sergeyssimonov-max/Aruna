@@ -7,8 +7,10 @@ use serde_json::Value;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 pub(crate) const COLLECTION: &str = "15459133";
+const COLLECTION_URL: &str = "https://zenodo.org/api/records/15459133";
 const LATEST: &str = "https://zenodo.org/api/records/15459133/versions/latest";
 const BETA03: &str = include_str!("../resources/editions/20328284.json");
 const BETA04: &str = include_str!("../resources/editions/24373727.json");
@@ -37,7 +39,7 @@ impl EditionIssue {
             Self::Conflict => "Сведения об одном и том же издании TLHdig расходятся.",
             Self::Older => "Запись на Zenodo относится к более раннему изданию корпуса.",
             Self::Installed => "По описи и сопроводительным сведениям не удалось установить издание библиотеки.",
-            Self::Offline => "Без связи с Zenodo для сборки нужна сохраненная копия архива этого издания.",
+            Self::Offline => "Не удалось уточнить последнее издание на Zenodo. Проверенного архива для сборки нет. Повторите попытку позже.",
         }
     }
 }
@@ -321,9 +323,41 @@ pub(crate) fn known_digest(hash: &str) -> Option<Edition> {
 }
 
 fn latest(job: &Job<'_>) -> Result<Edition> {
-    latest_with(job, || {
-        crate::download::fetch_text(LATEST, std::time::Duration::from_secs(10))
+    latest_with(job, |url, timeout| {
+        // Only the read-only HTTP request can outlive cancellation. The worker
+        // has no job, cache or destination and cannot start the ZIP transfer.
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::Builder::new()
+            .spawn(move || {
+                let _ = send.send(crate::download::fetch_text(url, timeout));
+            })
+            .map_err(|source| ArunaError::Network {
+                url: url.into(),
+                source: source.into(),
+            })?;
+        wait_for_record(job, url, receive)
     })
+}
+
+fn wait_for_record(
+    job: &Job<'_>,
+    url: &str,
+    receive: std::sync::mpsc::Receiver<Result<String>>,
+) -> Result<String> {
+    use std::sync::mpsc::RecvTimeoutError;
+    loop {
+        job.check(Phase::Obtaining)?;
+        match receive.recv_timeout(Duration::from_millis(100)) {
+            Ok(result) => return result,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(ArunaError::Network {
+                    url: url.into(),
+                    source: "metadata request interrupted".into(),
+                })
+            }
+        }
+    }
 }
 
 // Only failures of the metadata question permit retry/offline selection.
@@ -338,16 +372,23 @@ fn metadata_unavailable(error: &ArunaError) -> bool {
     )
 }
 
-fn latest_with(job: &Job<'_>, mut fetch: impl FnMut() -> Result<String>) -> Result<Edition> {
-    job.check(Phase::Obtaining)?;
-    let first = fetch().and_then(|body| current_record(&body));
-    job.check(Phase::Obtaining)?;
-    match first {
-        Err(ref error) if metadata_unavailable(error) => {
-            let second = fetch().and_then(|body| current_record(&body));
-            job.check(Phase::Obtaining)?;
-            second
-        }
+// The collection redirects to the current deposit. Use a different route on
+// retry: the versions endpoint can stall even when the collection responds.
+// Each deadline includes the redirect and the record itself.
+fn latest_with(
+    job: &Job<'_>,
+    mut fetch: impl FnMut(&'static str, Duration) -> Result<String>,
+) -> Result<Edition> {
+    use crate::zenodo::Notice;
+    let mut request = |url: &'static str, notice| {
+        job.check(Phase::Obtaining)?;
+        job.progress().report_zenodo_notice(&notice);
+        let result = fetch(url, Duration::from_secs(60)).and_then(|body| current_record(&body));
+        job.check(Phase::Obtaining)?;
+        result
+    };
+    match request(COLLECTION_URL, Notice::Checking) {
+        Err(error) if metadata_unavailable(&error) => request(LATEST, Notice::Retrying),
         other => other,
     }
 }
@@ -462,11 +503,9 @@ pub(crate) fn remember(dir: &Path, edition: &Edition) -> Result<()> {
     crate::paths::write_atomic(&path, &bytes)
 }
 
-fn offline_editions(cache: Option<&Path>) -> Vec<Edition> {
-    let mut editions: Vec<_> = [BETA04, BETA03]
-        .into_iter()
-        .filter_map(Edition::parse)
-        .collect();
+fn newest_known(cache: Option<&Path>, installed: Option<&Edition>) -> Result<Edition> {
+    let mut editions = vec![reference()?];
+    editions.extend(installed.cloned());
     if let Some(dir) = cache {
         let folder = dir.join(RECEIPTS);
         if fs::symlink_metadata(&folder).is_ok_and(|m| m.is_dir()) {
@@ -486,9 +525,15 @@ fn offline_editions(cache: Option<&Path>) -> Vec<Edition> {
             }
         }
     }
-    editions.sort_by_key(|e| std::cmp::Reverse(e.index));
-    editions.dedup_by_key(|e| e.record);
-    editions
+    // Never walk back to an older ZIP when the newest known one is missing.
+    let newest = editions
+        .iter()
+        .max_by_key(|e| e.index)
+        .ok_or(EditionIssue::Record)?;
+    for other in &editions {
+        newest.follows(other)?;
+    }
+    Ok(newest.clone())
 }
 
 fn cached(dir: Option<&Path>, e: &Edition) -> Option<crate::cache::Archive> {
@@ -536,20 +581,15 @@ fn select(
             Ok((a, e))
         }
         Err(e) if metadata_unavailable(&e) => {
-            let editions = match old {
-                Some(e) => vec![e.clone()],
-                None => offline_editions(cache),
-            };
-            for e in editions {
-                if let Some(a) = cached(cache, &e) {
-                    job.progress()
-                        .report_zenodo_notice(&crate::zenodo::Notice::Offline {
-                            title: e.short_title(),
-                            published: &e.date,
-                        });
-                    job.report(crate::progress::Event::ArchiveFromCache { path: a.path() });
-                    return Ok((a, e));
-                }
+            let e = newest_known(cache, old)?;
+            if let Some(a) = cached(cache, &e) {
+                job.progress()
+                    .report_zenodo_notice(&crate::zenodo::Notice::Offline {
+                        title: e.short_title(),
+                        published: &e.date,
+                    });
+                job.report(crate::progress::Event::ArchiveFromCache { path: a.path() });
+                return Ok((a, e));
             }
             Err(EditionIssue::Offline.into())
         }

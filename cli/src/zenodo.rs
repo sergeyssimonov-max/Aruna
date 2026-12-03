@@ -66,6 +66,8 @@ fn parse_release(body: &str) -> Option<Release> {
 /// Differences between the published record and the archive used by this build.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Notice<'a> {
+    Checking,
+    Retrying,
     Selected {
         title: &'a str,
         published: &'a str,
@@ -90,6 +92,8 @@ pub enum Notice<'a> {
 impl std::fmt::Display for Notice<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Checking => f.write_str("Checking the latest TLHdig edition on Zenodo."),
+            Self::Retrying => f.write_str("Retrying the latest edition lookup on Zenodo."),
             Self::Selected { title, published } => write!(f, "Corpus edition: {title} ({published})."),
             Self::Offline { title, published } => write!(f, "Zenodo is unavailable. Using the verified archive of {title} ({published})."),
             Self::NewEdition { record, published, file, pinned } => write!(

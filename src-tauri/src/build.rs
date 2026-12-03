@@ -462,7 +462,14 @@ mod notice_tests {
             published: "abc",
             expected: "def",
         });
+        sink.report_zenodo_notice(&Notice::Checking);
+        sink.report_zenodo_notice(&Notice::Retrying);
         let notes = notes.into_inner().unwrap();
+        assert_eq!(notes[3], "Проверяю последнее издание на Zenodo.");
+        assert_eq!(
+            notes[4],
+            "Повторно запрашиваю сведения об издании на Zenodo."
+        );
         for (text, date) in notes[..2].iter().zip(["2026-11-19", "дата не указана"]) {
             assert_eq!(text, &format!("Вышло новое издание корпуса: запись 24373727 на Zenodo ({date}), файл TLHbasisONLINE25_1_ZENODO_Beta_04.zip. Aruna продолжит сборку по записи 20328284: чтение документов проверено на этом издании."));
         }

@@ -646,17 +646,19 @@ fn latest_retries_metadata_failures_once_and_accepts_a_valid_second_answer() {
         }),
     ] {
         let mut answers = [first, Ok(BETA04.to_string())].into_iter();
-        let mut calls = 0;
-        let chosen = latest_with(&Job::unattended(), || {
-            calls += 1;
+        let mut routes = Vec::new();
+        let chosen = latest_with(&Job::unattended(), |url, timeout| {
+            assert_eq!(timeout, Duration::from_secs(60));
+            routes.push(url.to_owned());
             answers.next().expect("at most one retry")
         })
         .unwrap();
-        assert_eq!(calls, 2);
+        assert_eq!(routes, [COLLECTION_URL, LATEST]);
+        assert_ne!(COLLECTION_URL, LATEST);
         assert_eq!(chosen, reference().unwrap());
     }
     let mut calls = 0;
-    let err = latest_with(&Job::unattended(), || {
+    let err = latest_with(&Job::unattended(), |_, _| {
         calls += 1;
         Ok("<html>still unavailable</html>".into())
     });
@@ -678,7 +680,7 @@ fn latest_does_not_retry_valid_conflicts_or_a_cancelled_request() {
         (older.to_string(), EditionIssue::Older),
     ] {
         let mut calls = 0;
-        let err = latest_with(&Job::unattended(), || {
+        let err = latest_with(&Job::unattended(), |_, _| {
             calls += 1;
             Ok(body.clone())
         });
@@ -688,7 +690,7 @@ fn latest_does_not_retry_valid_conflicts_or_a_cancelled_request() {
     let cancel = crate::job::Cancel::new();
     let job = Job::new(&crate::progress::Silent, &cancel);
     let mut calls = 0;
-    let err = latest_with(&job, || {
+    let err = latest_with(&job, |_, _| {
         calls += 1;
         cancel.cancel();
         Ok("<html>portal</html>".into())
@@ -721,4 +723,72 @@ fn archive_download_failures_do_not_fall_back_to_an_older_cache() {
         },
     );
     assert!(matches!(result, Err(ArunaError::Oversized { .. })));
+}
+
+#[test]
+fn collection_redirect_selects_a_future_edition_without_a_second_request() {
+    let mut record: Value = serde_json::from_str(BETA04).unwrap();
+    record["id"] = json!(29000001);
+    record["doi"] = json!("10.5281/zenodo.29000001");
+    record["metadata"]["relations"]["version"][0]["index"] = json!(3);
+    record["files"][0]["key"] = json!("latest-corpus.zip");
+    let selected = latest_with(&Job::unattended(), |url, _| {
+        assert_eq!(url, "https://zenodo.org/api/records/15459133");
+        Ok(record.to_string())
+    })
+    .unwrap();
+    assert_eq!(
+        selected.url(),
+        "https://zenodo.org/records/29000001/files/latest-corpus.zip?download=1"
+    );
+}
+
+#[test]
+fn offline_never_reverts_to_an_older_verified_archive() {
+    let dir = tempfile::tempdir().unwrap();
+    let legacy = Edition::parse(BETA03).unwrap();
+    assert_eq!(
+        newest_known(None, Some(&legacy)).unwrap(),
+        reference().unwrap()
+    );
+    let bytes = b"previous archive";
+    let previous = future(bytes);
+    let mut newer = future(b"newer archive");
+    newer.index += 1;
+    newer.record += 1;
+    remember(dir.path(), &previous).unwrap();
+    remember(dir.path(), &newer).unwrap();
+    fs::write(
+        dir.path()
+            .join(crate::cache::archive_name(&previous.url(), &previous.md5)),
+        bytes,
+    )
+    .unwrap();
+    for old in [None, Some(&previous)] {
+        assert!(matches!(
+            select(
+                old,
+                &Job::unattended(),
+                unavailable,
+                Some(dir.path()),
+                |_, _| panic!("unexpected download")
+            ),
+            Err(ArunaError::Edition(EditionIssue::Offline))
+        ));
+    }
+}
+
+#[test]
+fn cancelled_lookup_does_not_wait_for_or_consume_a_late_record() {
+    let cancel = crate::job::Cancel::new();
+    let job = Job::new(&crate::progress::Silent, &cancel);
+    let (send, receive) = std::sync::mpsc::channel();
+    cancel.cancel();
+    assert!(matches!(
+        wait_for_record(&job, COLLECTION_URL, receive),
+        Err(ArunaError::Cancelled {
+            phase: Phase::Obtaining
+        })
+    ));
+    assert!(send.send(Ok(BETA04.to_owned())).is_err());
 }
