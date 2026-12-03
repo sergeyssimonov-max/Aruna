@@ -10,13 +10,12 @@
     treeShown: boolean
     ontree: () => void
     onpdf: () => void
-    onback?: () => void
     /** Если передано, справа рисуются кнопки окна: свернуть, развернуть, во весь экран. */
     windowApi?: WindowApi
     onfail?: (message: string) => void
   }
 
-  const { doc, message = '', treeShown, ontree, onpdf, onback, windowApi, onfail }: Props = $props()
+  const { doc, message = '', treeShown, ontree, onpdf, windowApi, onfail }: Props = $props()
 
   const Z_MIN = 0.7
   const Z_MAX = 2
@@ -90,9 +89,6 @@
 
 <section class="reader">
   <header>
-    {#if onback}
-      <button type="button" class="back" onclick={onback}>Назад</button>
-    {/if}
     <button
       type="button"
       class="tree-toggle"
@@ -258,9 +254,6 @@
   header button:focus-visible {
     outline: 1.5px solid var(--r-ink);
     outline-offset: 2px;
-  }
-  .back {
-    width: auto;
   }
   .tree-toggle {
     margin-left: -0.4rem;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte'
+  import { onMount } from 'svelte'
   import ReaderScreen from './reader/ReaderScreen.svelte'
   import { readerApi } from './reader/api'
   import type { Stage } from './bindings'
@@ -7,10 +7,15 @@
   import { windowActions } from './window-ipc'
   import { WindowState } from './window-state.svelte'
 
+  // Повторную сборку можно открыть отдельно от обычного запуска.
+  const { mode = 'startup' }: { mode?: 'startup' | 'rebuild' } = $props()
   const state = new WindowState()
-  const { read, subscribe, load, build, pickFolder, stop, reveal } = windowActions(state)
-  onDestroy(subscribe())
-  void load()
+  const { subscribe, load, build, pickFolder, stop, reveal } = windowActions(state)
+  onMount(() => {
+    const unsubscribe = subscribe()
+    void load(mode)
+    return unsubscribe
+  })
   const screen = $derived(state.screen)
   const showFontWarning = $derived(
     state.startupFontCheckFailed &&
@@ -145,12 +150,7 @@
 </script>
 
 {#if screen.kind === 'reader'}
-  {@const previous = screen.previous}
-  <ReaderScreen
-    pkg={previous.kind === 'present' ? previous.package : previous.report.package}
-    api={readerApi}
-    onback={() => (state.screen = previous)}
-  />
+  <ReaderScreen pkg={screen.package} api={readerApi} />
 {:else}
   <main class="builder">
     <div
@@ -353,9 +353,6 @@
 
     <div class="foot">
       <div class="controls">
-        {#if screen.kind === 'present' || screen.kind === 'built'}
-          <button type="button" class="control" data-testid="read" onclick={read}>Читать</button>
-        {/if}
         {#if screen.kind === 'building'}
           {@const inventory = screen.previousInventory}
           {#if inventory !== null}

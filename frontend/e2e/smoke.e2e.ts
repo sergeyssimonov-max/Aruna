@@ -4,7 +4,7 @@ import type { CorpusLocation } from '../src/bindings'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { editionUpgrade } from './edition-upgrade'
-import { corpusLifecycle, filesBelow } from './corpus.lifecycle'
+import { corpusLifecycle, expectReader, filesBelow } from './corpus.lifecycle'
 
 /**
  * Версия, которую приложение обязано о себе сообщать.
@@ -31,8 +31,14 @@ const upgrading = Boolean(process.env.ARUNA_E2E_PREVIOUS_LIBRARY)
 describe('Aruna window', () => {
   if (upgrading) return
   it('opens and shows the interface', async () => {
-    const primary = await $('[data-testid="primary"]')
-    await expect(primary).toExist()
+    if (process.env.ARUNA_E2E_CRASH_STATE) {
+      // The dedicated recovery test below waits for the package verification.
+      await expect($('main')).toExist()
+      return
+    }
+    await expect($('[data-testid="primary"]')).toExist()
+    await expect($('button=Читать')).not.toExist()
+    await expect($('[role="tree"]')).not.toExist()
   })
 
   it('reaches the Tauri backend', async () => {
@@ -155,15 +161,17 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     const reference = process.env.ARUNA_E2E_EXPECTED_LIBRARY
     const isolated = process.env.ARUNA_E2E_ROOT
     if (!reference || !isolated) throw new Error('Missing reader recovery fixture')
-    const open = await $('button=Открыть опись')
-    await open.waitForDisplayed({ timeout: 300_000 })
+    await expectReader()
     const location = (await browser.tauri.execute(({ core }) =>
       core.invoke('corpus_location'),
     )) as CorpusLocation
     expect(location.package).toBe(join(isolated, 'reader-library', basename(reference)))
     expect(location.inventory_exists).toBe(true)
     expect(filesBelow(location.package)).toEqual(filesBelow(reference))
-    await open.click()
+    await browser.tauri.execute(
+      ({ core }, path) => core.invoke('open_inventory', { path }),
+      location.inventory,
+    )
     const html = readFileSync(location.inventory, 'utf8')
     const link = html.match(/href="(\.\/[^"]+\.pdf)"/)?.[1]
     if (!link) throw new Error('Missing PDF link in restored inventory')
@@ -177,12 +185,6 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     const opened = execFileSync(reader, [pdf], { encoding: 'utf8' }).trim().split('\t')
     expect(opened[0]).toBe('OPENED')
     expect(Number(opened[2])).toBeGreaterThan(0)
-    // A versioned offline library can open while Zenodo's update check reports its absence.
-    const notice = await $('p.failure')
-    if (await notice.isExisting()) {
-      await expect(notice).toHaveText(
-        'Не удалось проверить новые издания на Zenodo. Сохраненная опись доступна.',
-      )
-    }
+    await expect($('p.failure')).not.toExist()
   }).timeout(600_000)
 }

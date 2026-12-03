@@ -10,7 +10,6 @@ import type {
 type Library =
   | {
       kind: 'present'
-      package: string
       stats: CorpusStats
       inventory: string | null
       markup: XmlSummary | null
@@ -19,7 +18,7 @@ type Library =
 
 type Screen =
   | Library
-  | { kind: 'reader'; previous: Library }
+  | { kind: 'reader'; package: string }
   | { kind: 'reading' }
   | { kind: 'absent' }
   | { kind: 'unreadable'; inventory: string | null }

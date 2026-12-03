@@ -35,6 +35,15 @@ async function heard(): Promise<BuildProgress[]> {
   return await browser.tauri.execute(() => window.arunaBuildProbe?.events ?? [])
 }
 
+/** A saved library goes directly to the reader, without the build report or a back button. */
+export async function expectReader(): Promise<void> {
+  await $('[role="treeitem"]').waitForDisplayed({ timeout: 300_000 })
+  await expect($('[data-testid="primary"]')).not.toExist()
+  await expect($('button=Читать')).not.toExist()
+  await expect($('button=Назад')).not.toExist()
+  await expect($('[role="radiogroup"]')).toBeDisplayed()
+}
+
 export function corpusLifecycle(): void {
   describe('Aruna native build lifecycle with an isolated corpus cache', () => {
     after(async () => {
@@ -119,6 +128,8 @@ export function corpusLifecycle(): void {
       ])
         expect(summary).toContain(text)
       expect(summary).not.toContain('Без PDF')
+      await expect($('button=Читать')).not.toExist()
+      await expect($('[role="tree"]')).not.toExist()
       const fits = await browser.execute(() => {
         const buttons = Array.from(document.querySelectorAll('button'))
         const content = document.querySelector('.ready')?.getBoundingClientRect()
@@ -196,6 +207,16 @@ export function corpusLifecycle(): void {
       expect(filesBelow(location.downloads)).toEqual(beforeCancel)
       await expect($('[data-testid="primary"]')).toBeEnabled()
       console.info('Corpus lifecycle: cancellation preserved every output path and SHA-256')
+      await browser.tauri.execute(() => {
+        window.arunaBuildProbe?.unlisten()
+        delete window.arunaBuildProbe
+      })
+      await browser.refresh()
+      await expectReader()
+      await $('.cth').click()
+      await $('.frag').click()
+      await $('.sheet').waitForDisplayed()
+      console.info('Corpus lifecycle: a fresh load opened the published manuscript in the reader')
     }).timeout(600_000)
   })
 }

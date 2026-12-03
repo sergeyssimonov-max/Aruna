@@ -33,7 +33,7 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  async function load(): Promise<void> {
+  async function load(mode: 'startup' | 'rebuild'): Promise<void> {
     const reading = ++revision
     void commands
       .startupFontCheckFailed()
@@ -45,6 +45,7 @@ export function windowActions(state: WindowState) {
       })
     try {
       const located = await commands.corpusLocation()
+      if (reading !== revision) return
       if (located.status === 'error') {
         state.trouble = located.error
         state.screen = { kind: 'unreadable', inventory: null }
@@ -70,15 +71,24 @@ export function windowActions(state: WindowState) {
         }
         return
       }
+      if (mode === 'startup' && located.data.inventory_exists) {
+        // Чтение локального корпуса не ждет Zenodo и не запускает пересборку.
+        const result = await commands.readerWindow()
+        if (reading !== revision) return
+        if (result.status === 'ok') {
+          state.screen = { kind: 'reader', package: located.data.package }
+          return
+        }
+        state.trouble = result.error
+      }
       state.edition = data.edition
       state.screen = {
         kind: 'present',
-        package: located.data.package,
         stats: data.stats.data,
         inventory: located.data.inventory_exists ? located.data.inventory : null,
         markup: data.xml,
       }
-      if (state.edition !== null && located.data.inventory_exists) {
+      if (mode === 'rebuild' && state.edition !== null && located.data.inventory_exists) {
         // The saved inventory is already openable while Zenodo answers.
         void refresh(located.data.package, reading)
       }
@@ -210,13 +220,5 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  function read() {
-    const previous = state.screen
-    if (previous.kind !== 'present' && previous.kind !== 'built') return
-    // Поздний ответ Zenodo не должен запустить сборку посреди чтения или после возврата.
-    revision++
-    state.screen = { kind: 'reader', previous }
-  }
-
-  return { read, subscribe, load, build, pickFolder, stop, reveal }
+  return { subscribe, load, build, pickFolder, stop, reveal }
 }

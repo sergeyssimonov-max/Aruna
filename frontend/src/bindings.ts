@@ -6,6 +6,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	startupFontCheckFailed: () => __TAURI_INVOKE<boolean>("startup_font_check_failed"),
+	readerWindow: () => typedError<null, string>(__TAURI_INVOKE("reader_window")),
 	corpusLocation: () => typedError<CorpusLocation, string>(__TAURI_INVOKE("corpus_location")),
 	corpusTree: (pkg: string) => typedError<CthNode[], string>(__TAURI_INVOKE("corpus_tree", { pkg })),
 	corpusFragment: (pkg: string, cth: number, id: string) => typedError<FragmentDoc, string>(__TAURI_INVOKE("corpus_fragment", { pkg, cth, id })),

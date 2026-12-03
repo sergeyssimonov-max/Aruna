@@ -9,12 +9,11 @@
     /** Путь к собранному пакету: тот же, что отдает `corpus_location`. */
     pkg: string
     api: ReaderApi
-    onback?: () => void
     /** Управление окном. Без него кнопки окна не рисуются. */
     windowApi?: WindowApi
   }
 
-  const { pkg, api, onback, windowApi }: Props = $props()
+  const { pkg, api, windowApi }: Props = $props()
 
   onMount(watchSystemTheme)
 
@@ -31,9 +30,10 @@
   let disposed = false
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
-  const treeShown = $derived(!collapsed || drawer)
+  let width = $state(window.innerWidth)
+  const narrow = $derived(width <= 760)
+  const treeShown = $derived(narrow ? drawer : !collapsed)
   const describe = (e: unknown) => (e instanceof Error ? e.message : String(e))
-  const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches
 
   function say(text: string) {
     if (disposed) return
@@ -43,7 +43,7 @@
   }
 
   function toggleTree() {
-    if (narrow()) drawer = !drawer
+    if (narrow) drawer = !drawer
     else collapsed = !collapsed
   }
 
@@ -97,32 +97,20 @@
       toggleTree()
     } else if (e.key === 'Escape' && drawer) {
       drawer = false
-    } else if (onback && (e.key === 'Escape' || (e.metaKey && e.key === 'ArrowLeft'))) {
-      e.preventDefault()
-      onback()
     }
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} bind:innerWidth={width} />
 
 <div class="screen" data-theme={theme.override} class:collapsed class:open={drawer}>
-  <aside>
+  <aside inert={!treeShown}>
     <Tree {tree} {selected} onselect={select} />
   </aside>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="scrim" onclick={() => (drawer = false)}></div>
   <main>
-    <Reader
-      {onback}
-      {doc}
-      {message}
-      {treeShown}
-      ontree={toggleTree}
-      onpdf={pdf}
-      {windowApi}
-      onfail={say}
-    />
+    <Reader {doc} {message} {treeShown} ontree={toggleTree} onpdf={pdf} {windowApi} onfail={say} />
   </main>
   {#if notice}
     <div class="toast" role="status">{notice}</div>
@@ -168,6 +156,7 @@
     position: relative;
     display: grid;
     flex: 1;
+    min-width: 0;
     grid-template-columns: 15rem 1fr;
     height: 100svh;
     min-height: 0;
