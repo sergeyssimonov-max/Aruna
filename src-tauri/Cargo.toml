@@ -14,7 +14,7 @@ name = "aruna_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "=2.7.4", features = [] }
+tauri-build = { version = "=2.7.6", features = [] }
 
 [dependencies]
 aruna = { path = "../cli" }
@@ -34,7 +34,7 @@ thiserror = "=2.0.21"
 # повторяет строку ядра.
 # 16.11.2026: точечный подъем до 0.4.35; фасад остается единым для плагина и окна.
 log = "=0.4.35"
-tauri = { version = "=2.12.5", features = [] }
+tauri = { version = "=2.12.7", features = [] }
 tauri-plugin-log = "=2.10.1"
 tauri-plugin-dialog = "=2.8.4"
 tauri-plugin-opener = "=2.7.2"

@@ -561,10 +561,10 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | tao-macros | 0.1.4 | crate | MIT OR Apache-2.0 | T1, T582, T474 |
 | target-lexicon | 0.12.16 | crate | Apache-2.0 WITH LLVM-exception | T37 |
 | target-lexicon | 0.13.5 | crate | Apache-2.0 WITH LLVM-exception | T37 |
-| tauri | 2.12.5 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-build | 2.7.4 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-codegen | 2.7.4 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-macros | 2.7.4 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri | 2.12.7 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri-build | 2.7.6 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri-codegen | 2.7.6 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri-macros | 2.7.6 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-plugin | 2.7.2 | crate | Apache-2.0 OR MIT | requires review |
 | tauri-plugin-dialog | 2.8.4 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
 | tauri-plugin-fs | 2.7.1 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
@@ -573,11 +573,11 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | tauri-plugin-wdio | 1.5.0 | crate | MIT OR Apache-2.0 | requires review |
 | tauri-plugin-wdio-webdriver | 1.5.0 | crate | MIT | T36 |
 | tauri-plugin-window-state | 2.5.0 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
-| tauri-runtime | 2.12.2 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-runtime-wry | 2.12.3 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri-runtime | 2.12.4 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri-runtime-wry | 2.12.5 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-specta | 2.0.0-rc.25 | crate | MIT | T681 |
 | tauri-specta-macros | 2.0.0-rc.25 | crate | MIT | T681 |
-| tauri-utils | 2.10.2 | crate | Apache-2.0 OR MIT | T10, T26 |
+| tauri-utils | 2.10.4 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-winres | 0.3.6 | crate | MIT | T599 |
 | tempfile | 3.27.0 | crate | MIT OR Apache-2.0 | T1, T464 |
 | tendril | 0.5.1 | crate | MIT OR Apache-2.0 | T1, T382 |
@@ -2606,7 +2606,7 @@ SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`. Used
 
 ### T10
 
-SHA-256 `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594`. Used by: fdeflate 0.3.7 (LICENSE-APACHE), image 0.25.10 (LICENSE-APACHE), image-webp 0.2.4 (LICENSE-APACHE), miniz_oxide 0.8.9 (LICENSE-APACHE.md), miniz_oxide 0.9.1 (LICENSE-APACHE.md), num-conv 0.2.2 (LICENSE-Apache), pin-project-lite 0.2.17 (LICENSE-APACHE), portable-atomic 1.15.0 (LICENSE-APACHE), portable-atomic-util 0.2.7 (LICENSE-APACHE), raw-window-handle 0.6.2 (LICENSE-APACHE.md), sync_wrapper 1.0.2 (LICENSE), tauri 2.12.5 (LICENSE-APACHE-2.0), tauri-build 2.7.4 (LICENSE-APACHE-2.0), tauri-codegen 2.7.4 (LICENSE-APACHE-2.0), tauri-macros 2.7.4 (LICENSE-APACHE-2.0), tauri-runtime 2.12.2 (LICENSE-APACHE-2.0), tauri-runtime-wry 2.12.3 (LICENSE-APACHE-2.0), tauri-utils 2.10.2 (LICENSE-APACHE-2.0), time 0.3.55 (LICENSE-Apache), time-core 0.1.9 (LICENSE-Apache), time-macros 0.2.32 (LICENSE-Apache), @tauri-apps/api 2.12.1 (LICENSE-APACHE-2.0), @tauri-apps/api 2.12.4 (LICENSE-APACHE-2.0), @tauri-apps/cli 2.12.4 (LICENSE-APACHE-2.0), @tauri-apps/cli 2.12.4 (LICENSE-APACHE-2.0).
+SHA-256 `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594`. Used by: fdeflate 0.3.7 (LICENSE-APACHE), image 0.25.10 (LICENSE-APACHE), image-webp 0.2.4 (LICENSE-APACHE), miniz_oxide 0.8.9 (LICENSE-APACHE.md), miniz_oxide 0.9.1 (LICENSE-APACHE.md), num-conv 0.2.2 (LICENSE-Apache), pin-project-lite 0.2.17 (LICENSE-APACHE), portable-atomic 1.15.0 (LICENSE-APACHE), portable-atomic-util 0.2.7 (LICENSE-APACHE), raw-window-handle 0.6.2 (LICENSE-APACHE.md), sync_wrapper 1.0.2 (LICENSE), tauri 2.12.7 (LICENSE-APACHE-2.0), tauri-build 2.7.6 (LICENSE-APACHE-2.0), tauri-codegen 2.7.6 (LICENSE-APACHE-2.0), tauri-macros 2.7.6 (LICENSE-APACHE-2.0), tauri-runtime 2.12.4 (LICENSE-APACHE-2.0), tauri-runtime-wry 2.12.5 (LICENSE-APACHE-2.0), tauri-utils 2.10.4 (LICENSE-APACHE-2.0), time 0.3.55 (LICENSE-Apache), time-core 0.1.9 (LICENSE-Apache), time-macros 0.2.32 (LICENSE-Apache), @tauri-apps/api 2.12.1 (LICENSE-APACHE-2.0), @tauri-apps/api 2.12.4 (LICENSE-APACHE-2.0), @tauri-apps/cli 2.12.4 (LICENSE-APACHE-2.0), @tauri-apps/cli 2.12.4 (LICENSE-APACHE-2.0).
 
 ```text
 
@@ -3875,7 +3875,7 @@ SOFTWARE.
 
 ### T26
 
-SHA-256 `9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d`. Used by: tauri 2.12.5 (LICENSE-MIT), tauri-build 2.7.4 (LICENSE-MIT), tauri-codegen 2.7.4 (LICENSE-MIT), tauri-macros 2.7.4 (LICENSE-MIT), tauri-runtime 2.12.2 (LICENSE-MIT), tauri-runtime-wry 2.12.3 (LICENSE-MIT), tauri-utils 2.10.2 (LICENSE-MIT), @tauri-apps/api 2.12.1 (LICENSE-MIT), @tauri-apps/api 2.12.4 (LICENSE-MIT), @tauri-apps/cli 2.12.4 (LICENSE-MIT), @tauri-apps/cli 2.12.4 (LICENSE-MIT).
+SHA-256 `9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d`. Used by: tauri 2.12.7 (LICENSE-MIT), tauri-build 2.7.6 (LICENSE-MIT), tauri-codegen 2.7.6 (LICENSE-MIT), tauri-macros 2.7.6 (LICENSE-MIT), tauri-runtime 2.12.4 (LICENSE-MIT), tauri-runtime-wry 2.12.5 (LICENSE-MIT), tauri-utils 2.10.4 (LICENSE-MIT), @tauri-apps/api 2.12.1 (LICENSE-MIT), @tauri-apps/api 2.12.4 (LICENSE-MIT), @tauri-apps/cli 2.12.4 (LICENSE-MIT), @tauri-apps/cli 2.12.4 (LICENSE-MIT).
 
 ```text
 MIT License
