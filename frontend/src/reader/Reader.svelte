@@ -188,9 +188,7 @@
     {/if}
   </div>
 
-  {#if doc}
-    <StatusBar meta={doc.meta} />
-  {/if}
+  <StatusBar meta={doc?.meta ?? null} />
 </section>
 
 <style>

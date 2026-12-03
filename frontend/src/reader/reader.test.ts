@@ -181,6 +181,12 @@ describe('Reader', () => {
     expect(cu.closest('.ln')?.nextElementSibling).toHaveTextContent('a-ni-it-ta-aš LUGAL')
   })
 
+  it('держит переключатель темы в нижней строке, даже когда документ не открыт', () => {
+    render(Reader, { ...props, doc: null })
+    expect(screen.getByRole('radiogroup', { name: 'Тема оформления' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Реквизиты документа')).not.toBeInTheDocument()
+  })
+
   it('листает страницы и не выходит за края', async () => {
     render(Reader, { ...props, doc: doc() })
     expect(screen.getByText('Vs. · 1 / 2')).toBeInTheDocument()
