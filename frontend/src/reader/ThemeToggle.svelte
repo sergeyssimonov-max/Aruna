@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { theme } from './theme.svelte'
+  import { theme } from '../theme.svelte'
 
   const options = [
     { value: 'light', label: 'Дневная тема' },
@@ -41,22 +41,21 @@
     place-items: center;
     width: 1.9rem;
     height: 1.9rem;
-    padding: 0;
     border: 0;
     border-radius: 6px;
     background: none;
-    color: var(--r-mute, var(--text));
+    color: var(--r-mute);
     cursor: pointer;
   }
   button:hover {
-    background: var(--r-sel, var(--control));
+    background: var(--r-sel);
   }
   button[aria-checked='true'] {
-    background: var(--r-sel, var(--control));
-    color: var(--r-ink, var(--text-h));
+    background: var(--r-sel);
+    color: var(--r-ink);
   }
   button:focus-visible {
-    outline: 1.5px solid var(--r-ink, var(--text-h));
+    outline: 1.5px solid var(--r-ink);
     outline-offset: 2px;
   }
   svg {

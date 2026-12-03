@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { theme, watchSystemTheme } from '../theme.svelte'
   import Reader from './Reader.svelte'
   import Tree from './Tree.svelte'
   import type { CthNode, FragmentDoc, FragmentKey, ReaderApi, WindowApi } from './types'
@@ -13,6 +14,8 @@
   }
 
   const { pkg, api, windowApi }: Props = $props()
+
+  onMount(watchSystemTheme)
 
   // Дерево на 24 тысячи фрагментов и документ с сотнями строк не должны становиться глубокими прокси.
   let tree = $state.raw<CthNode[]>([])
@@ -95,7 +98,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="screen" class:collapsed class:open={drawer}>
+<div class="screen" data-theme={theme.override} class:collapsed class:open={drawer}>
   <aside>
     <Tree {tree} {selected} onselect={select} />
   </aside>
@@ -110,9 +113,28 @@
 </div>
 
 <style>
+  /* Явный выбор действует только в пределах читалки. */
+  .screen[data-theme='light'] {
+    color-scheme: light;
+    --text: #6b6375;
+    --text-h: #08060d;
+    --bg: #fff;
+    --control: #d9d8dc;
+    --control-hover: #b9b8be;
+  }
+
+  .screen[data-theme='dark'] {
+    color-scheme: dark;
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --control: #3a3c47;
+    --control-hover: #565964;
+  }
+
   /*
    * Токены экрана выведены из палитры `app.css`: текст, заголовок, фон и рамка контрола.
-   * Своих цветов нет, поэтому светлая и темная темы приходят оттуда же, куда их ставит система.
+   * Без явного выбора экран наследует системную тему.
    * Интерфейс набран `--sans`; шрифт с засечками объявлен здесь один раз и нужен только листу
    * с хеттским текстом. `--corpus` стоит перед общим serif, как в остальных стеках проекта.
    */

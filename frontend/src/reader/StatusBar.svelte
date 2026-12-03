@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ThemeToggle from '../ThemeToggle.svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
   import type { FragmentMeta } from './types'
 
   const { meta }: { meta: FragmentMeta | null } = $props()

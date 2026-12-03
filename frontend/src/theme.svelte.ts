@@ -1,6 +1,4 @@
-// Тема окна: по умолчанию ее выбирает система, явный выбор из переключателя
-// перекрывает систему и переживает перезапуск. Палитры лежат в `app.css`, этот модуль
-// только ставит `data-theme` на корень и помнит выбор.
+// Выбор читалки сохраняется между запусками и не меняет тему основного окна.
 export type Theme = 'light' | 'dark'
 
 const KEY = 'aruna.theme'
@@ -20,12 +18,10 @@ function read(): Theme | null {
 let choice = $state<Theme | null>(read())
 let system = $state(systemTheme()?.matches ?? false)
 
-function apply() {
-  if (choice) document.documentElement.dataset.theme = choice
-  else delete document.documentElement.dataset.theme
-}
-
 export const theme = {
+  get override() {
+    return choice
+  },
   /** Действующая тема: явный выбор или то, что говорит система. */
   get current(): Theme {
     return choice ?? (system ? 'dark' : 'light')
@@ -37,13 +33,11 @@ export const theme = {
     } catch {
       // Хранилище недоступно: выбор живет до закрытия окна.
     }
-    apply()
   },
 }
 
-/** Применяет выбор до первого показа окна. При размонтировании App снимает подписку. */
-export function initTheme() {
-  apply()
+/** Следим за системной темой только пока открыта читалка. */
+export function watchSystemTheme() {
   const query = systemTheme()
   system = query?.matches ?? false
   const changed = (event: MediaQueryListEvent) => {

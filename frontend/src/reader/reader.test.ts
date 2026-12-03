@@ -245,6 +245,23 @@ describe('ReaderScreen', () => {
     savePdf: vi.fn().mockResolvedValue(undefined),
   })
 
+  it('меняет тему только внутри читалки и снимает слушатель при закрытии', async () => {
+    const addEventListener = vi.fn()
+    const removeEventListener = vi.fn()
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener, removeEventListener }))
+    try {
+      const { container, unmount } = render(ReaderScreen, { pkg: '/p', api: api() })
+      expect(addEventListener).toHaveBeenCalledExactlyOnceWith('change', expect.any(Function))
+      await userEvent.click(screen.getByRole('radio', { name: 'Ночная тема' }))
+      expect(container.querySelector('.screen')).toHaveAttribute('data-theme', 'dark')
+      expect(document.documentElement).not.toHaveAttribute('data-theme')
+      unmount()
+      expect(removeEventListener.mock.calls).toEqual(addEventListener.mock.calls)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('открывает фрагмент из дерева и сворачивает дерево по ⌘B', async () => {
     const a = api()
     const { unmount } = render(ReaderScreen, { pkg: '/p', api: a })
