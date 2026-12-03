@@ -241,8 +241,8 @@ git tag v2.0.1 && git push origin v2.0.1   # → GitHub Release with DMG
 
 ## Выпуски
 
-**Опубликована Aruna v3.1.2.** Изменения перечислены в
-[заметках к версии 3.1.2](.github/release-notes/v3.1.2.md).
+**В исходном коде готовится Aruna v3.1.3.** Изменения перечислены в
+[заметках к версии 3.1.3](.github/release-notes/v3.1.3.md).
 Установщик опубликованной версии для macOS доступен на странице
 [последнего выпуска](https://github.com/sergeyssimonov-max/Aruna/releases/latest).
 

@@ -128,7 +128,7 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "aruna"
-version = "3.1.2"
+version = "3.1.3"
 dependencies = [
  "dirs 5.0.1",
  "insta",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "aruna-desktop"
-version = "3.1.2"
+version = "3.1.3"
 dependencies = [
  "aruna",
  "log",
