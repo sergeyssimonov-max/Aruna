@@ -130,7 +130,7 @@ export const config: WebdriverIO.Config = {
       appEnv.ARUNA_CACHE_DIR = join(run.root, 'cache')
       copyTree(corpusCache, appEnv.ARUNA_CACHE_DIR)
       if (!previousLibrary) {
-        // The historical Beta 0.3 regression suite must stay independent of Zenodo's latest record.
+        // Exercise offline selection of the bundled reference edition, even when Zenodo is online.
         appEnv.HTTPS_PROXY = 'http://127.0.0.1:1'
         appEnv.ALL_PROXY = appEnv.HTTPS_PROXY
         appEnv.NO_PROXY = ''

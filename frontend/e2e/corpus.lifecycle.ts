@@ -88,11 +88,18 @@ export function corpusLifecycle(): void {
         async () => (await heard()).some(({ stage }) => stage === 'archive-from-cache'),
         { timeout: 30_000 },
       )
-      const first = (await heard()).slice(0, 2)
-      expect(first.map(({ stage }) => stage)).toEqual(['zenodo-notice', 'archive-from-cache'])
-      expect(first[0]?.note).toBe(
-        'Связи с Zenodo нет. Для сборки используется сохраненное издание Beta 0.3 (2026-05-21).',
-      )
+      const first = (await heard()).slice(0, 4)
+      expect(first.map(({ stage }) => stage)).toEqual([
+        'zenodo-notice',
+        'zenodo-notice',
+        'zenodo-notice',
+        'archive-from-cache',
+      ])
+      expect(first.slice(0, 3).map(({ note }) => note)).toEqual([
+        'Проверяю последнее издание на Zenodo.',
+        'Повторно запрашиваю сведения об издании на Zenodo.',
+        'Zenodo не подтвердил последнее издание. Использую сохраненный архив Beta 0.4 (2026-11-19).',
+      ])
       console.info('Corpus lifecycle: native build is reading the isolated cache')
       const busy = await browser.tauri.execute(({ core }) =>
         core.invoke('build_corpus', { destination: null }).then(
@@ -118,12 +125,12 @@ export function corpusLifecycle(): void {
       )
       const summary = (await $('main').getText()).replace(/\s+/g, ' ')
       for (const text of [
-        'Документов – 23 936',
-        'Групп CTH – 663',
-        'PDF – 23 713',
-        'Самая большая группа – CTH 832 (4 480)',
-        'Групп из одной рукописи – 116',
-        'Не могут быть преобразованы в PDF – 223 из 23 936',
+        'Документов – 24 130',
+        'Групп CTH – 666',
+        'PDF – 24 108',
+        'Самая большая группа – CTH 832 (4 490)',
+        'Групп из одной рукописи – 115',
+        'Не могут быть преобразованы в PDF – 22 из 24 130',
         'В описи ссылка на такой документ открывает его XML.',
       ])
         expect(summary).toContain(text)
@@ -155,12 +162,12 @@ export function corpusLifecycle(): void {
       const pdf = completed.filter(({ stage }) => stage === 'writing-pdfs')
       expect(pdf[0]?.built).toBe(0)
       expect(pdf.at(-1)?.done).toBe(pdf.at(-1)?.total)
-      expect(pdf.at(-1)?.built).toBe(23713)
+      expect(pdf.at(-1)?.built).toBe(24108)
       const checked = completed.findIndex(({ stage }) => stage === 'checking-package')
       const published = completed.findIndex(({ stage }) => stage === 'checking-published')
       expect(checked).toBeGreaterThan(-1)
       expect(published).toBeGreaterThan(checked)
-      expect(completed[published]?.built).toBe(23713)
+      expect(completed[published]?.built).toBe(24108)
       // The edition selected during the build determines the published paths.
       const publishedLocation = (await browser.tauri.execute(({ core }) =>
         core.invoke('corpus_location'),
@@ -172,19 +179,19 @@ export function corpusLifecycle(): void {
         ({ core }, path) => core.invoke('corpus_stats', { path }),
         publishedLocation.package,
       )) as CorpusStats
-      expect(stats.manuscripts).toBe(23936)
-      expect(stats.groups).toBe(663)
+      expect(stats.manuscripts).toBe(24130)
+      expect(stats.groups).toBe(666)
       expect(readFileSync(publishedLocation.inventory, 'utf8')).toContain('.pdf')
       const beforeCancel = filesBelow(location.downloads)
-      expect(beforeCancel.filter(([file]) => file.endsWith('.xml'))).toHaveLength(23936)
-      expect(beforeCancel.filter(([file]) => file.endsWith('.pdf'))).toHaveLength(23713)
+      expect(beforeCancel.filter(([file]) => file.endsWith('.xml'))).toHaveLength(24130)
+      expect(beforeCancel.filter(([file]) => file.endsWith('.pdf'))).toHaveLength(24108)
       // Optional evidence for comparing two revisions on the same corpus.
       // Refuse to overwrite a previous run's evidence.
       const outputManifest = process.env.ARUNA_E2E_OUTPUT_MANIFEST
       if (outputManifest) {
         writeFileSync(outputManifest, `${JSON.stringify(beforeCancel, null, 2)}\n`, { flag: 'wx' })
       }
-      console.info('Corpus lifecycle: 23936 XML and 23713 PDF files published')
+      console.info('Corpus lifecycle: 24130 XML and 24108 PDF files published')
 
       await browser.tauri.execute(() => {
         if (window.arunaBuildProbe) window.arunaBuildProbe.events.length = 0
