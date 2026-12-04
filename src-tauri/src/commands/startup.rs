@@ -39,7 +39,7 @@ fn reader_size(
     outer: tauri::PhysicalSize<u32>,
     inner: tauri::PhysicalSize<u32>,
 ) -> Option<tauri::PhysicalSize<u32>> {
-    let target = tauri::LogicalSize::new(1280, 1024).to_physical::<u32>(scale);
+    let target = tauri::LogicalSize::new(1600, 1200).to_physical::<u32>(scale);
     if work_area.is_some_and(|area| area.width < target.width || area.height < target.height) {
         return None;
     }
@@ -61,15 +61,15 @@ mod tests {
     use tauri::PhysicalSize as Size;
 
     #[test]
-    fn reader_frame_is_1280_by_1024_points_including_the_title_bar() {
+    fn reader_frame_is_1600_by_1200_points_including_the_title_bar() {
         assert_eq!(
             reader_size(
                 2.0,
-                Some(Size::new(3024, 2200)),
+                Some(Size::new(3456, 2500)),
                 Size::new(1600, 1200),
                 Size::new(1600, 1144)
             ),
-            Some(Size::new(2560, 1992))
+            Some(Size::new(3200, 2344))
         );
     }
 
@@ -83,9 +83,9 @@ mod tests {
                 Size::new(800, 572),
             )
         };
-        assert_eq!(size(1920, 962), None);
-        assert_eq!(size(1279, 1440), None);
+        assert_eq!(size(1920, 1199), None);
+        assert_eq!(size(1599, 1440), None);
         assert_eq!(size(1190, 720), None);
-        assert_eq!(size(1280, 1024), Some(Size::new(1280, 996)));
+        assert_eq!(size(1600, 1200), Some(Size::new(1600, 1172)));
     }
 }
