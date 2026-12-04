@@ -3,7 +3,8 @@
   "identifier": "default",
   "description": "Build progress subscriptions and the native folder picker",
   "windows": [
-    "main"
+    "main",
+    "builder"
   ],
   "permissions": [
     "core:event:allow-listen",

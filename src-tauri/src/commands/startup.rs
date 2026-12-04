@@ -24,7 +24,9 @@ fn prepare_reader(window: &tauri::Window) -> tauri::Result<()> {
     let inner = window.inner_size()?;
     let scale = window.scale_factor()?;
     let work_area = window.current_monitor()?.map(|m| m.work_area().size);
-    let size = reader_size(scale, work_area, outer, inner);
+    let Some(size) = reader_size(scale, work_area, outer, inner) else {
+        return window.maximize();
+    };
     window.set_size(size)?;
     window.center()
 }
@@ -36,19 +38,21 @@ fn reader_size(
     work_area: Option<tauri::PhysicalSize<u32>>,
     outer: tauri::PhysicalSize<u32>,
     inner: tauri::PhysicalSize<u32>,
-) -> tauri::PhysicalSize<u32> {
+) -> Option<tauri::PhysicalSize<u32>> {
     let target = tauri::LogicalSize::new(1280, 1024).to_physical::<u32>(scale);
-    let area = work_area.unwrap_or(target);
-    let fit = |wanted: u32, available: u32, frame: u32, content: u32| {
-        wanted
-            .min(available)
-            .saturating_sub(frame.saturating_sub(content))
-            .max(1)
-    };
-    tauri::PhysicalSize::new(
-        fit(target.width, area.width, outer.width, inner.width),
-        fit(target.height, area.height, outer.height, inner.height),
-    )
+    if work_area.is_some_and(|area| area.width < target.width || area.height < target.height) {
+        return None;
+    }
+    Some(tauri::PhysicalSize::new(
+        target
+            .width
+            .saturating_sub(outer.width.saturating_sub(inner.width))
+            .max(1),
+        target
+            .height
+            .saturating_sub(outer.height.saturating_sub(inner.height))
+            .max(1),
+    ))
 }
 
 #[cfg(test)]
@@ -65,20 +69,23 @@ mod tests {
                 Size::new(1600, 1200),
                 Size::new(1600, 1144)
             ),
-            Size::new(2560, 1992)
+            Some(Size::new(2560, 1992))
         );
     }
 
     #[test]
-    fn reader_fits_the_available_desktop_on_smaller_displays() {
-        assert_eq!(
+    fn maximize_if_either_dimension_is_too_small() {
+        let size = |w, h| {
             reader_size(
                 1.0,
-                Some(Size::new(1190, 720)),
+                Some(Size::new(w, h)),
                 Size::new(800, 600),
-                Size::new(800, 572)
-            ),
-            Size::new(1190, 692)
-        );
+                Size::new(800, 572),
+            )
+        };
+        assert_eq!(size(1920, 962), None);
+        assert_eq!(size(1279, 1440), None);
+        assert_eq!(size(1190, 720), None);
+        assert_eq!(size(1280, 1024), Some(Size::new(1280, 996)));
     }
 }

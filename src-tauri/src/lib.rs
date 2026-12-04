@@ -13,6 +13,8 @@ use tauri_plugin_log as _;
 mod build;
 mod commands;
 mod dto;
+#[cfg(target_os = "macos")]
+mod menu;
 mod read;
 mod reader_inventory;
 
@@ -72,7 +74,7 @@ pub fn run() {
         // наследовать положение или размер предыдущего сеанса.
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_denylist(&["main"])
+                .with_denylist(&["main", "builder"])
                 .build(),
         )
         .plugin(wdio_webdriver_plugin())
@@ -88,6 +90,8 @@ pub fn run() {
             // Первой строкой: пока события не смонтированы, ни одно из них не
             // дойдет до окна, а сборку окно может начать сразу.
             contract.mount_events(app);
+            #[cfg(target_os = "macos")]
+            menu::install(app.handle())?;
 
             // Журнал – до первой записи в него, а не после.
             //
