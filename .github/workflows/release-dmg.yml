@@ -136,7 +136,7 @@ jobs:
       # would have been saved and restored empty, silently, and only a longer
       # build would have shown it.
       - name: Cache cargo
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: . -> target
 
@@ -305,7 +305,7 @@ jobs:
           components: clippy, rustfmt
 
       - name: Cache cargo
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: . -> target
 
@@ -396,7 +396,7 @@ jobs:
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
 
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: . -> target
 
@@ -529,7 +529,7 @@ jobs:
 
       # The version comes from `packageManager` in the root package.json, so it
       # is stated once and cannot drift from what runs locally.
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       # Node from `.node-version`, the one file that names it; the release job
       # below says why it is exact.
@@ -657,7 +657,7 @@ jobs:
       # The frontend is inside the bundle now, so this job needs the Node half
       # of the stack that the `frontend` job above has always had. Same pins,
       # same source of the pnpm version — `packageManager` in the root manifest.
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       # Node from `.node-version`, as pnpm comes from `packageManager`: stated
       # once, and `scripts/build-release.sh` refuses any other. The frontend it
