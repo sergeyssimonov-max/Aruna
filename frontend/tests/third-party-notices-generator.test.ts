@@ -445,22 +445,22 @@ describe('the third-party notice generator', { timeout: 20_000 }, () => {
     (state) => {
       const groups = [
         {
-          file: 'specta-e7fd23f-LICENSE',
+          file: 'specta-82278bb-LICENSE',
           key: 'specta',
           packages: [
-            ['specta', '2.0.0-rc.25'],
-            ['specta-macros', '2.0.0-rc.25'],
-            ['specta-serde', '0.0.12'],
-            ['specta-typescript', '0.0.12'],
-            ['specta-util', '0.0.12'],
+            ['specta', '2.0.0-rc.28'],
+            ['specta-macros', '2.0.0-rc.28'],
+            ['specta-serde', '0.0.15'],
+            ['specta-typescript', '0.0.15'],
+            ['specta-util', '0.0.15'],
           ],
         },
         {
-          file: 'tauri-specta-e5e578f-LICENSE',
+          file: 'tauri-specta-cf3af1c-LICENSE',
           key: 'tauri',
           packages: [
-            ['tauri-specta', '2.0.0-rc.25'],
-            ['tauri-specta-macros', '2.0.0-rc.25'],
+            ['tauri-specta', '2.0.0-rc.29'],
+            ['tauri-specta-macros', '2.0.0-rc.29'],
           ],
         },
       ]

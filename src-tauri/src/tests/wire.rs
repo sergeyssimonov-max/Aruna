@@ -288,8 +288,9 @@ fn a_panic_inside_the_build_reaches_the_window_as_interrupted() {
 fn the_build_command_names_a_destination_and_never_an_archive() {
     let contract = exported();
     assert!(
-        contract.contains("buildCorpus: (destination: string | null)"),
-        "у buildCorpus нет аргумента назначения или есть еще один"
+        contract.contains("buildCorpus: (destination: string | null, options?: InvokeOptions)")
+            && contract.contains(r#"__TAURI_INVOKE("build_corpus", { destination }, options)"#),
+        "buildCorpus должен передавать ядру только аргумент назначения"
     );
     for gone in ["localArchive", "archive_missing"] {
         assert!(

@@ -28,6 +28,9 @@ pub(super) fn said(error: impl std::fmt::Display) -> String {
 /// TypeScript – раньше их держала внимательность и один файл образцов.
 pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
+        // Keep the status-tagged errors and shared DTOs used by the window.
+        .error_handling(tauri_specta::ErrorHandlingMode::Result)
+        .disable_serde_phases()
         .commands(tauri_specta::collect_commands![
             startup::startup_font_check_failed,
             startup::reader_window,

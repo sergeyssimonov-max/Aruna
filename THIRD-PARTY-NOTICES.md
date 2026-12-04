@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires review: 142.
+Packages: 1438 – crates 756, npm 682. Distinct licence texts: 691. Requires review: 142.
 
 ## Packages
 
@@ -115,7 +115,7 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | comemo-macros | 0.5.1 | crate | MIT OR Apache-2.0 | requires review |
 | concurrent-queue | 2.5.0 | crate | Apache-2.0 OR MIT | T1, T2 |
 | const-oid | 0.10.3 | crate | Apache-2.0 OR MIT | T11, T146 |
-| constant_time_eq | 0.6.1 | crate | CC0-1.0 OR MIT-0 OR Apache-2.0 | T5, T161, T689 |
+| constant_time_eq | 0.6.2 | crate | CC0-1.0 OR MIT-0 OR Apache-2.0 | T5, T161, T689 |
 | cookie | 0.18.3 | crate | MIT OR Apache-2.0 | T273, T650 |
 | core-foundation | 0.10.1 | crate | MIT OR Apache-2.0 | T1, T38 |
 | core-foundation-sys | 0.8.7 | crate | MIT OR Apache-2.0 | T1, T38 |
@@ -141,8 +141,11 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | csv-core | 0.1.13 | crate | Unlicense/MIT | T21, T23, T18 |
 | ctor | 1.0.13 | crate | Apache-2.0 OR MIT | T526, T560 |
 | darling | 0.23.0 | crate | MIT | T91 |
+| darling | 0.24.1 | crate | MIT | T91 |
 | darling_core | 0.23.0 | crate | MIT | T91 |
+| darling_core | 0.24.1 | crate | MIT | T91 |
 | darling_macro | 0.23.0 | crate | MIT | T91 |
+| darling_macro | 0.24.1 | crate | MIT | T91 |
 | data-url | 0.3.2 | crate | MIT OR Apache-2.0 | T1, T68 |
 | dbus | 0.9.12 | crate | Apache-2.0/MIT | T131, T182 |
 | defmt | 1.1.1 | crate | MIT OR Apache-2.0 | T40, T121 |
@@ -527,11 +530,11 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | softbuffer | 0.4.8 | crate | MIT OR Apache-2.0 | T517, T209 |
 | soup3 | 0.5.0 | crate | MIT | T86 |
 | soup3-sys | 0.5.0 | crate | MIT | T86 |
-| specta | 2.0.0-rc.25 | crate | MIT | T683 |
-| specta-macros | 2.0.0-rc.25 | crate | MIT | T683 |
-| specta-serde | 0.0.12 | crate | MIT | T683 |
-| specta-typescript | 0.0.12 | crate | MIT | T683 |
-| specta-util | 0.0.12 | crate | MIT | T683 |
+| specta | 2.0.0-rc.28 | crate | MIT | T683 |
+| specta-macros | 2.0.0-rc.28 | crate | MIT | T683 |
+| specta-serde | 0.0.15 | crate | MIT | T683 |
+| specta-typescript | 0.0.15 | crate | MIT | T683 |
+| specta-util | 0.0.15 | crate | MIT | T683 |
 | spin | 0.9.9 | crate | MIT | T405 |
 | stable_deref_trait | 1.2.1 | crate | MIT OR Apache-2.0 | T1, T378 |
 | stacker | 0.1.25 | crate | MIT OR Apache-2.0 | T1, T17 |
@@ -575,8 +578,8 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | tauri-plugin-window-state | 2.5.0 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
 | tauri-runtime | 2.12.4 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-runtime-wry | 2.12.5 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-specta | 2.0.0-rc.25 | crate | MIT | T681 |
-| tauri-specta-macros | 2.0.0-rc.25 | crate | MIT | T681 |
+| tauri-specta | 2.0.0-rc.29 | crate | MIT | T681 |
+| tauri-specta-macros | 2.0.0-rc.29 | crate | MIT | T681 |
 | tauri-utils | 2.10.4 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-winres | 0.3.6 | crate | MIT | T599 |
 | tempfile | 3.27.0 | crate | MIT OR Apache-2.0 | T1, T464 |
@@ -930,6 +933,7 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | @types/mocha | 10.0.10 | npm | MIT | T3 |
 | @types/node | 20.19.43 | npm | MIT | T3 |
 | @types/node | 22.20.5 | npm | MIT | T3 |
+| @types/node | 22.20.7 | npm | MIT | T3 |
 | @types/normalize-package-data | 2.4.4 | npm | MIT | T3 |
 | @types/sinonjs__fake-timers | 8.1.5 | npm | MIT | T3 |
 | @types/stack-utils | 2.0.3 | npm | MIT | T3 |
@@ -1297,7 +1301,7 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | postcss-safe-parser | 7.0.1 | npm | MIT | T168 |
 | postcss-scss | 4.0.9 | npm | MIT | T168 |
 | postcss-selector-parser | 7.2.1 | npm | MIT | T277 |
-| postcss | 8.5.33 | npm | MIT | T134 |
+| postcss | 8.5.34 | npm | MIT | T134 |
 | prelude-ls | 1.2.1 | npm | MIT | T69 |
 | prettier-plugin-svelte | 4.1.1 | npm | MIT | T433 |
 | prettier | 3.9.10 | npm | MIT | T538 |
@@ -1470,10 +1474,10 @@ Typst typst 0.15.1, typst-eval 0.15.1, typst-html 0.15.1, typst-layout 0.15.1, t
 For block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-location 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-io-surface 0.3.2, objc2-javascript-core 0.3.2, objc2-quartz-core 0.3.2, objc2-security 0.3.2, objc2-ui-kit 0.3.2, objc2-user-notifications 0.3.2, objc2-web-kit 0.3.2, T682 preserves the upstream licence policy from https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md (identical at all five reviewed source commits). It identifies the declared licences, but does not provide the complete MIT text and notes uncertainty concerning Apple SDK-derived code. These packages remain listed for review.
 
 
-specta 2.0.0-rc.25, specta-macros 2.0.0-rc.25, specta-serde 0.0.12, specta-typescript 0.0.12, specta-util 0.0.12 declare MIT but ship no licence file. Reference T683 is the unmodified upstream LICENSE from https://github.com/specta-rs/specta/blob/e7fd23f586b9bd58de39002dabe49b1f978bf971/LICENSE. The source file does not end with a newline; Markdown adds a line break before the closing fence.
+specta 2.0.0-rc.28, specta-macros 2.0.0-rc.28, specta-serde 0.0.15, specta-typescript 0.0.15, specta-util 0.0.15 declare MIT but ship no licence file. Reference T683 is the unmodified upstream LICENSE from https://github.com/specta-rs/specta/blob/82278bb5fef379b755af41b831ae3d3533e55b39/LICENSE. The source file does not end with a newline; Markdown adds a line break before the closing fence.
 
 
-tauri-specta 2.0.0-rc.25, tauri-specta-macros 2.0.0-rc.25 declare MIT but ship no licence file. Reference T681 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/e5e578fb339fc2b0d6c676b3031c3dafcec88083/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
+tauri-specta-macros 2.0.0-rc.29 declare MIT but ship no licence file. Reference T681 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/cf3af1cb34bedb19c9d26a147d4fecce93f9982d/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
 
 
 @emnapi/core 2.0.0-beta.2: reviewed exact-version MIT reference; original texts preserved from https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz.
@@ -1885,7 +1889,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T3
 
-SHA-256 `c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383`. Used by: windows 0.62.2 (license-mit), windows-collections 0.3.2 (license-mit), windows-core 0.62.2 (license-mit), windows-future 0.3.2 (license-mit), windows-implement 0.60.2 (license-mit), windows-interface 0.59.3 (license-mit), windows-link 0.2.1 (license-mit), windows-numerics 0.3.1 (license-mit), windows-result 0.4.1 (license-mit), windows-strings 0.5.1 (license-mit), windows-sys 0.45.0 (license-mit), windows-sys 0.48.0 (license-mit), windows-sys 0.52.0 (license-mit), windows-sys 0.59.0 (license-mit), windows-sys 0.61.2 (license-mit), windows-targets 0.42.2 (license-mit), windows-targets 0.48.5 (license-mit), windows-targets 0.52.6 (license-mit), windows-threading 0.2.1 (license-mit), windows-version 0.1.7 (license-mit), windows_aarch64_gnullvm 0.42.2 (license-mit), windows_aarch64_gnullvm 0.48.5 (license-mit), windows_aarch64_gnullvm 0.52.6 (license-mit), windows_aarch64_msvc 0.42.2 (license-mit), windows_aarch64_msvc 0.48.5 (license-mit), windows_aarch64_msvc 0.52.6 (license-mit), windows_i686_gnu 0.42.2 (license-mit), windows_i686_gnu 0.48.5 (license-mit), windows_i686_gnu 0.52.6 (license-mit), windows_i686_gnullvm 0.52.6 (license-mit), windows_i686_msvc 0.42.2 (license-mit), windows_i686_msvc 0.48.5 (license-mit), windows_i686_msvc 0.52.6 (license-mit), windows_x86_64_gnu 0.42.2 (license-mit), windows_x86_64_gnu 0.48.5 (license-mit), windows_x86_64_gnu 0.52.6 (license-mit), windows_x86_64_gnullvm 0.42.2 (license-mit), windows_x86_64_gnullvm 0.48.5 (license-mit), windows_x86_64_gnullvm 0.52.6 (license-mit), windows_x86_64_msvc 0.42.2 (license-mit), windows_x86_64_msvc 0.48.5 (license-mit), windows_x86_64_msvc 0.52.6 (license-mit), @types/aria-query 5.0.4 (LICENSE), @types/chai 5.2.3 (LICENSE), @types/deep-eql 4.0.2 (LICENSE), @types/esrecurse 4.3.1 (LICENSE), @types/estree 1.0.9 (LICENSE), @types/istanbul-lib-coverage 2.0.6 (LICENSE), @types/istanbul-lib-report 3.0.3 (LICENSE), @types/istanbul-reports 3.0.4 (LICENSE), @types/json-schema 7.0.15 (LICENSE), @types/mocha 10.0.10 (LICENSE), @types/node 20.19.43 (LICENSE), @types/node 22.20.5 (LICENSE), @types/normalize-package-data 2.4.4 (LICENSE), @types/sinonjs__fake-timers 8.1.5 (LICENSE), @types/stack-utils 2.0.3 (LICENSE), @types/which 2.0.2 (LICENSE), @types/ws 8.18.1 (LICENSE), @types/yargs-parser 21.0.3 (LICENSE), @types/yargs 17.0.35 (LICENSE).
+SHA-256 `c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383`. Used by: windows 0.62.2 (license-mit), windows-collections 0.3.2 (license-mit), windows-core 0.62.2 (license-mit), windows-future 0.3.2 (license-mit), windows-implement 0.60.2 (license-mit), windows-interface 0.59.3 (license-mit), windows-link 0.2.1 (license-mit), windows-numerics 0.3.1 (license-mit), windows-result 0.4.1 (license-mit), windows-strings 0.5.1 (license-mit), windows-sys 0.45.0 (license-mit), windows-sys 0.48.0 (license-mit), windows-sys 0.52.0 (license-mit), windows-sys 0.59.0 (license-mit), windows-sys 0.61.2 (license-mit), windows-targets 0.42.2 (license-mit), windows-targets 0.48.5 (license-mit), windows-targets 0.52.6 (license-mit), windows-threading 0.2.1 (license-mit), windows-version 0.1.7 (license-mit), windows_aarch64_gnullvm 0.42.2 (license-mit), windows_aarch64_gnullvm 0.48.5 (license-mit), windows_aarch64_gnullvm 0.52.6 (license-mit), windows_aarch64_msvc 0.42.2 (license-mit), windows_aarch64_msvc 0.48.5 (license-mit), windows_aarch64_msvc 0.52.6 (license-mit), windows_i686_gnu 0.42.2 (license-mit), windows_i686_gnu 0.48.5 (license-mit), windows_i686_gnu 0.52.6 (license-mit), windows_i686_gnullvm 0.52.6 (license-mit), windows_i686_msvc 0.42.2 (license-mit), windows_i686_msvc 0.48.5 (license-mit), windows_i686_msvc 0.52.6 (license-mit), windows_x86_64_gnu 0.42.2 (license-mit), windows_x86_64_gnu 0.48.5 (license-mit), windows_x86_64_gnu 0.52.6 (license-mit), windows_x86_64_gnullvm 0.42.2 (license-mit), windows_x86_64_gnullvm 0.48.5 (license-mit), windows_x86_64_gnullvm 0.52.6 (license-mit), windows_x86_64_msvc 0.42.2 (license-mit), windows_x86_64_msvc 0.48.5 (license-mit), windows_x86_64_msvc 0.52.6 (license-mit), @types/aria-query 5.0.4 (LICENSE), @types/chai 5.2.3 (LICENSE), @types/deep-eql 4.0.2 (LICENSE), @types/esrecurse 4.3.1 (LICENSE), @types/estree 1.0.9 (LICENSE), @types/istanbul-lib-coverage 2.0.6 (LICENSE), @types/istanbul-lib-report 3.0.3 (LICENSE), @types/istanbul-reports 3.0.4 (LICENSE), @types/json-schema 7.0.15 (LICENSE), @types/mocha 10.0.10 (LICENSE), @types/node 20.19.43 (LICENSE), @types/node 22.20.5 (LICENSE), @types/node 22.20.7 (LICENSE), @types/normalize-package-data 2.4.4 (LICENSE), @types/sinonjs__fake-timers 8.1.5 (LICENSE), @types/stack-utils 2.0.3 (LICENSE), @types/which 2.0.2 (LICENSE), @types/ws 8.18.1 (LICENSE), @types/yargs-parser 21.0.3 (LICENSE), @types/yargs 17.0.35 (LICENSE).
 
 ```text
     MIT License
@@ -1929,7 +1933,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### T5
 
-SHA-256 `62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a`. Used by: anyhow 1.0.104 (LICENSE-APACHE), async-trait 0.1.92 (LICENSE-APACHE), codex 0.3.0 (LICENSE), comemo 0.5.1 (LICENSE-APACHE), constant_time_eq 0.6.1 (LICENSE-APACHE), dtoa 1.0.11 (LICENSE-APACHE), dyn-clone 1.0.20 (LICENSE-APACHE), ecow 0.2.6 (LICENSE-APACHE), erased-serde 0.4.11 (LICENSE-APACHE), glifo 0.1.1 (LICENSE-APACHE), hypher 0.1.8 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.190 (LICENSE-APACHE), num_enum 0.7.6 (LICENSE-APACHE), num_enum_derive 0.7.6 (LICENSE-APACHE), paste 1.0.15 (LICENSE-APACHE), pdf-writer 0.15.0 (LICENSE-APACHE), proc-macro2 1.0.107 (LICENSE-APACHE), quote 1.0.47 (LICENSE-APACHE), ref-cast 1.0.27 (LICENSE-APACHE), ref-cast-impl 1.0.27 (LICENSE-APACHE), rustversion 1.0.23 (LICENSE-APACHE), ryu 1.0.23 (LICENSE-APACHE), semver 1.0.28 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde-untagged 0.1.9 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_derive 1.0.229 (LICENSE-APACHE), serde_derive_internals 0.29.1 (LICENSE-APACHE), serde_json 1.0.154 (LICENSE-APACHE), serde_path_to_error 0.1.20 (LICENSE-APACHE), serde_repr 0.1.21 (LICENSE-APACHE), serde_urlencoded 0.7.1 (LICENSE-APACHE), serde_yaml 0.9.34+deprecated (LICENSE-APACHE), subsetter 0.2.6 (LICENSE-APACHE), syn 2.0.119 (LICENSE-APACHE), syn 3.0.10 (LICENSE-APACHE), thin-vec 0.2.21 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE), thiserror 2.0.21 (LICENSE-APACHE), thiserror-impl 1.0.69 (LICENSE-APACHE), thiserror-impl 2.0.21 (LICENSE-APACHE), typed-path 0.13.0 (LICENSE-APACHE), typeid 1.0.3 (LICENSE-APACHE), typst-assets 0.15.1 (LICENSE), unicode-ident 1.0.27 (LICENSE-APACHE), unicode-math-class 0.1.0 (LICENSE-APACHE), unscanny 0.1.0 (LICENSE-APACHE), wasm-streams 0.5.0 (LICENSE-APACHE), xmp-writer 0.3.3 (LICENSE-APACHE).
+SHA-256 `62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a`. Used by: anyhow 1.0.104 (LICENSE-APACHE), async-trait 0.1.92 (LICENSE-APACHE), codex 0.3.0 (LICENSE), comemo 0.5.1 (LICENSE-APACHE), constant_time_eq 0.6.2 (LICENSE-APACHE), dtoa 1.0.11 (LICENSE-APACHE), dyn-clone 1.0.20 (LICENSE-APACHE), ecow 0.2.6 (LICENSE-APACHE), erased-serde 0.4.11 (LICENSE-APACHE), glifo 0.1.1 (LICENSE-APACHE), hypher 0.1.8 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.190 (LICENSE-APACHE), num_enum 0.7.6 (LICENSE-APACHE), num_enum_derive 0.7.6 (LICENSE-APACHE), paste 1.0.15 (LICENSE-APACHE), pdf-writer 0.15.0 (LICENSE-APACHE), proc-macro2 1.0.107 (LICENSE-APACHE), quote 1.0.47 (LICENSE-APACHE), ref-cast 1.0.27 (LICENSE-APACHE), ref-cast-impl 1.0.27 (LICENSE-APACHE), rustversion 1.0.23 (LICENSE-APACHE), ryu 1.0.23 (LICENSE-APACHE), semver 1.0.28 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde-untagged 0.1.9 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_derive 1.0.229 (LICENSE-APACHE), serde_derive_internals 0.29.1 (LICENSE-APACHE), serde_json 1.0.154 (LICENSE-APACHE), serde_path_to_error 0.1.20 (LICENSE-APACHE), serde_repr 0.1.21 (LICENSE-APACHE), serde_urlencoded 0.7.1 (LICENSE-APACHE), serde_yaml 0.9.34+deprecated (LICENSE-APACHE), subsetter 0.2.6 (LICENSE-APACHE), syn 2.0.119 (LICENSE-APACHE), syn 3.0.10 (LICENSE-APACHE), thin-vec 0.2.21 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE), thiserror 2.0.21 (LICENSE-APACHE), thiserror-impl 1.0.69 (LICENSE-APACHE), thiserror-impl 2.0.21 (LICENSE-APACHE), typed-path 0.13.0 (LICENSE-APACHE), typeid 1.0.3 (LICENSE-APACHE), typst-assets 0.15.1 (LICENSE), unicode-ident 1.0.27 (LICENSE-APACHE), unicode-math-class 0.1.0 (LICENSE-APACHE), unscanny 0.1.0 (LICENSE-APACHE), wasm-streams 0.5.0 (LICENSE-APACHE), xmp-writer 0.3.3 (LICENSE-APACHE).
 
 ```text
                               Apache License
@@ -7168,7 +7172,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T91
 
-SHA-256 `8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6`. Used by: darling 0.23.0 (LICENSE), darling_core 0.23.0 (LICENSE), darling_macro 0.23.0 (LICENSE).
+SHA-256 `8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6`. Used by: darling 0.23.0 (LICENSE), darling 0.24.1 (LICENSE), darling_core 0.23.0 (LICENSE), darling_core 0.24.1 (LICENSE), darling_macro 0.23.0 (LICENSE), darling_macro 0.24.1 (LICENSE).
 
 ```text
 MIT License
@@ -9548,7 +9552,7 @@ SOFTWARE.
 
 ### T134
 
-SHA-256 `5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8`. Used by: postcss 8.5.33 (LICENSE).
+SHA-256 `5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8`. Used by: postcss 8.5.34 (LICENSE).
 
 ```text
 The MIT License (MIT)
@@ -11414,7 +11418,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### T161
 
-SHA-256 `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`. Used by: constant_time_eq 0.6.1 (LICENSE-CC0), dunce 1.0.5 (LICENSE), type-fest 4.41.0 (license-cc0).
+SHA-256 `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`. Used by: constant_time_eq 0.6.2 (LICENSE-CC0), dunce 1.0.5 (LICENSE), type-fest 4.41.0 (license-cc0).
 
 ```text
 Creative Commons Legal Code
@@ -42717,7 +42721,7 @@ SOFTWARE.
 
 ### T681
 
-SHA-256 `79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7`. Used by: upstream tauri-specta-e5e578f-LICENSE.
+SHA-256 `79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7`. Used by: tauri-specta 2.0.0-rc.29 (LICENSE).
 
 ```text
 MIT License
@@ -42786,7 +42790,7 @@ Xcode you have already agreed to the Xcode license).
 
 ### T683
 
-SHA-256 `9ec86f39e235fcd35e6d91ef3fd4d6b88e5763f3ce1e296c222969986b6f6475`. Used by: upstream specta-e7fd23f-LICENSE.
+SHA-256 `9ec86f39e235fcd35e6d91ef3fd4d6b88e5763f3ce1e296c222969986b6f6475`. Used by: upstream specta-82278bb-LICENSE.
 
 ```text
 MIT License
@@ -43169,7 +43173,7 @@ SOFTWARE.
 
 ### T689
 
-SHA-256 `9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d`. Used by: constant_time_eq 0.6.1 (LICENSE-MIT0).
+SHA-256 `9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d`. Used by: constant_time_eq 0.6.2 (LICENSE-MIT0).
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a

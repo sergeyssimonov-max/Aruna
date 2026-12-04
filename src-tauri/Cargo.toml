@@ -47,9 +47,9 @@ tauri-plugin-wdio = { version = "=1.5.1", optional = true }
 # от 2023 года, под Tauri 1, — и 3.5 спецификации это предвидит («находится в
 # статусе pre-release, поэтому версия будет запинена точно»). Каретка на
 # pre-release пустила бы дерево дрейфовать по rc, что 5.1 запрещает отдельно.
-specta = { version = "=2.0.0-rc.25", features = ["derive"] }
-specta-typescript = "=0.0.12"
-tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+specta-typescript = "=0.0.15"
+tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 
 [features]
 e2e = ["dep:tauri-plugin-wdio-webdriver", "dep:tauri-plugin-wdio"]
