@@ -77,7 +77,9 @@ The seven native WebdriverIO smoke scenarios include event subscription and
 a check that the window cannot emit events. To also run a real build, a
 concurrent-build refusal, cancellation during PDF conversion and a fresh
 load of the reader over the preserved library,
-supply a prepared cache containing the pinned corpus archive:
+supply a prepared cache with the verified Beta 0.4 ZIP. The offline test uses
+the reference edition in `cli/src/editions.rs`. A Beta 0.3 ZIP alone cannot
+satisfy that request.
 
 ```sh
 ARUNA_E2E_CORPUS_CACHE=/absolute/path/to/prepared-cache pnpm --dir frontend test:e2e
@@ -90,10 +92,10 @@ The optional corpus scenario uses the paths returned by
 `corpus_location`, asserts that they belong to the isolated home, starts and
 cancels builds through the real UI, observes the native `build-progress` events,
 and compares every output path and SHA-256 after cancellation. A successful
-run must use the cached archive, publish all 23 936 documents and 23 713 PDFs,
+run must use the cached archive, publish all 24 130 documents and 24 108 PDFs,
 and leave the existing package and an unrelated reader file unchanged when the
 next run is cancelled. This full-corpus scenario has its own 600-second test
-deadline (300 seconds for completion, 30 for cancellation); the six smoke tests
+deadline (300 seconds for completion, 30 for cancellation); the seven smoke tests
 retain their existing 60-second deadline. Missing or invalid input is a failed
 requested run, not a skipped scenario. It does not replace release acceptance.
 For this full scenario the launcher holds a temporary `caffeinate -i -w PID`
