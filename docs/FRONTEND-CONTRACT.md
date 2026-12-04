@@ -610,7 +610,7 @@ package the window offers to build one. A successful build leaves the report
 on screen until the user closes the window or chooses another action.
 
 The builder keeps the fixed 800 × 600 configuration. `reader_window` makes
-the native window resizable and maximizable and centers a 1280 × 1024 point
+the native window resizable and maximizable and centers a 1600 × 1200 point
 frame, including the title bar. If either dimension exceeds the work area,
 maximize the window instead. The app menu item `Собрать...` follows About
 and opens or focuses the builder. Both `main` and `builder` are excluded
