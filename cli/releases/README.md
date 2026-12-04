@@ -20,12 +20,13 @@
 
 | В репозитории | Выпуск | Сумма образа |
 |---|---|---|
-| `Aruna_3.1.3-macos-universal.dmg` | v3.1.3, действующий | `d08d89c31001f2fa7426aea2055cb653fd77e6655bb05a1f08930e94c59f25a6` |
+| `Aruna_4.0.0-macos-universal.dmg` | v4.0.0, действующий | `4d0dcc68c5071cffeb4973c67aefdedc85d6b2467d5084d3da459d42f82dde41` |
+| `Aruna_3.1.3-macos-universal.dmg` | v3.1.3, опорный для 3.x | `d08d89c31001f2fa7426aea2055cb653fd77e6655bb05a1f08930e94c59f25a6` |
 | `Aruna_3.0.2-macos-universal.dmg` | v3.0.2 | `8e091d885996b5f97c555fd5687d5536b3de35981aee80f1e4e7ade3fcd4f334` |
 | `Aruna_2.6.3-macos-universal.dmg` | v2.6.3 | `e3137106d3af0354e318096d075b8bb01838e50750b13067df9df0d7250952c9` |
 | `Aruna_2.5.11-macos-universal.dmg` | v2.5.11 | `cfd92abe41ad8b0dc9d7665144a15675e54a346a7c86fee2079838ab92f32410` |
 
-Для [выпуска v3.1.3](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.3) сохранены образ и опубликованный файл сумм.
+Для [v4.0.0](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v4.0.0) и [v3.1.3](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.3) сохранены образы и опубликованные файлы сумм.
 
 Опорные v1.0.5 и v1.0.9 старше правила, их образы есть только на странице
 Releases.
