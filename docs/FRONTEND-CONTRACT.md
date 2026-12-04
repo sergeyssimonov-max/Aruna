@@ -611,8 +611,10 @@ on screen until the user closes the window or chooses another action.
 
 The builder keeps the fixed 800 × 600 configuration. `reader_window` makes
 the native window resizable and maximizable and centers a 1280 × 1024 point
-frame, including the title bar, limited to the available work area. Both
-modes exclude `main` from window-state restoration. The webview needs no
+frame, including the title bar. If either dimension exceeds the work area,
+maximize the window instead. The app menu item `Собрать...` follows About
+and opens or focuses the builder. Both `main` and `builder` are excluded
+from window-state restoration. The webview needs no
 additional window permissions.
 
 | command | in | out |
