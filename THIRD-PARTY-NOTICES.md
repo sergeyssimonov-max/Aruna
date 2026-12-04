@@ -570,8 +570,8 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | tauri-plugin-fs | 2.7.1 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
 | tauri-plugin-log | 2.10.1 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
 | tauri-plugin-opener | 2.7.2 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
-| tauri-plugin-wdio | 1.5.0 | crate | MIT OR Apache-2.0 | requires review |
-| tauri-plugin-wdio-webdriver | 1.5.0 | crate | MIT | T36 |
+| tauri-plugin-wdio | 1.5.1 | crate | MIT OR Apache-2.0 | requires review |
+| tauri-plugin-wdio-webdriver | 1.5.1 | crate | MIT | T36 |
 | tauri-plugin-window-state | 2.5.0 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
 | tauri-runtime | 2.12.4 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-runtime-wry | 2.12.5 | crate | Apache-2.0 OR MIT | T10, T26 |
@@ -910,7 +910,7 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | @tauri-apps/cli-win32-x64-msvc | 2.12.4 | npm | not declared | requires review |
 | @tauri-apps/cli | 2.12.4 | npm | Apache-2.0 OR MIT | T10, T26 |
 | @tauri-apps/plugin-dialog | 2.8.4 | npm | MIT OR Apache-2.0 | T41 |
-| @tauri-apps/plugin-log | 2.10.0 | npm | MIT OR Apache-2.0 | T41 |
+| @tauri-apps/plugin-log | 2.10.1 | npm | MIT OR Apache-2.0 | T41 |
 | @testing-library/dom | 10.4.1 | npm | MIT | T166 |
 | @testing-library/jest-dom | 8.0.0 | npm | MIT | T166 |
 | @testing-library/svelte-core | 1.1.3 | npm | MIT | T112 |
@@ -964,17 +964,17 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | @wdio/local-runner | 9.31.9 | npm | MIT | T14 |
 | @wdio/logger | 9.29.1 | npm | MIT | T14 |
 | @wdio/mocha-framework | 9.31.9 | npm | MIT | T14 |
-| @wdio/native-core | 1.3.0 | npm | MIT | T36 |
-| @wdio/native-spy | 1.4.0 | npm | MIT | T36 |
-| @wdio/native-types | 2.6.0 | npm | MIT | T36 |
-| @wdio/native-utils | 2.8.0 | npm | MIT | T36 |
+| @wdio/native-core | 1.3.1 | npm | MIT | T36 |
+| @wdio/native-spy | 1.4.1 | npm | MIT | T36 |
+| @wdio/native-types | 2.6.1 | npm | MIT | T36 |
+| @wdio/native-utils | 2.8.1 | npm | MIT | T36 |
 | @wdio/protocols | 9.31.5 | npm | MIT | T14 |
 | @wdio/repl | 9.16.2 | npm | MIT | T14 |
 | @wdio/reporter | 9.31.2 | npm | MIT | T14 |
 | @wdio/runner | 9.31.9 | npm | MIT | T14 |
 | @wdio/spec-reporter | 9.31.2 | npm | MIT | T14 |
-| @wdio/tauri-plugin | 1.5.0 | npm | MIT | T36 |
-| @wdio/tauri-service | 1.5.0 | npm | MIT | T36 |
+| @wdio/tauri-plugin | 1.5.1 | npm | MIT | T36 |
+| @wdio/tauri-service | 1.5.1 | npm | MIT | T36 |
 | @wdio/types | 9.31.2 | npm | MIT | T14 |
 | @wdio/utils | 9.31.9 | npm | MIT | T14 |
 | @wdio/xvfb | 9.31.2 | npm | MIT | T406 |
@@ -1344,7 +1344,7 @@ Packages: 1434 – crates 753, npm 681. Distinct licence texts: 691. Requires re
 | shebang-regex | 3.0.0 | npm | MIT | T13 |
 | signal-exit | 4.1.0 | npm | ISC | T541 |
 | slash | 3.0.0 | npm | MIT | T13 |
-| smol-toml | 1.9.0 | npm | BSD-3-Clause | T669 |
+| smol-toml | 1.9.1 | npm | BSD-3-Clause | T669 |
 | source-map-js | 1.2.4 | npm | BSD-3-Clause | T408 |
 | spacetrim | 0.11.59 | npm | Apache-2.0 | T509 |
 | spdx-correct | 3.2.0 | npm | Apache-2.0 | T20 |
@@ -1539,7 +1539,7 @@ downloaded) or it ships no licence file. The declared licence, where known, is i
 - objc2-web-kit 0.3.2 (crate, registry): Zlib OR Apache-2.0 OR MIT
 - roman-numerals-rs 3.1.0 (crate, registry): 0BSD OR CC0-1.0
 - tauri-plugin 2.7.2 (crate, registry): Apache-2.0 OR MIT
-- tauri-plugin-wdio 1.5.0 (crate, registry): MIT OR Apache-2.0
+- tauri-plugin-wdio 1.5.1 (crate, registry): MIT OR Apache-2.0
 - wasmi 1.1.0 (crate, registry): MIT/Apache-2.0
 - wasmi_collections 1.1.0 (crate, registry): MIT/Apache-2.0
 - wasmi_core 1.1.0 (crate, registry): MIT/Apache-2.0
@@ -4469,7 +4469,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T36
 
-SHA-256 `20c84663dbfa685b230f362509fdbaea7819f5da166afea9857c4d96dcc7e0bc`. Used by: tauri-plugin-wdio-webdriver 1.5.0 (LICENSE), @wdio/native-core 1.3.0 (LICENSE), @wdio/native-spy 1.4.0 (LICENSE), @wdio/native-types 2.6.0 (LICENSE), @wdio/native-utils 2.8.0 (LICENSE), @wdio/tauri-plugin 1.5.0 (LICENSE), @wdio/tauri-service 1.5.0 (LICENSE).
+SHA-256 `20c84663dbfa685b230f362509fdbaea7819f5da166afea9857c4d96dcc7e0bc`. Used by: tauri-plugin-wdio-webdriver 1.5.1 (LICENSE), @wdio/native-core 1.3.1 (LICENSE), @wdio/native-spy 1.4.1 (LICENSE), @wdio/native-types 2.6.1 (LICENSE), @wdio/native-utils 2.8.1 (LICENSE), @wdio/tauri-plugin 1.5.1 (LICENSE), @wdio/tauri-service 1.5.1 (LICENSE).
 
 ```text
 MIT License
@@ -4996,7 +4996,7 @@ limitations under the License.
 
 ### T41
 
-SHA-256 `eb8a6c84630461b352badcab1dbe5d0168c56d377358b2b8c86b51003272d5ef`. Used by: tauri-plugin-dialog 2.8.4 (LICENSE.spdx), tauri-plugin-fs 2.7.1 (LICENSE.spdx), tauri-plugin-log 2.10.1 (LICENSE.spdx), tauri-plugin-opener 2.7.2 (LICENSE.spdx), tauri-plugin-window-state 2.5.0 (LICENSE.spdx), @tauri-apps/plugin-dialog 2.8.4 (LICENSE.spdx), @tauri-apps/plugin-log 2.10.0 (LICENSE.spdx).
+SHA-256 `eb8a6c84630461b352badcab1dbe5d0168c56d377358b2b8c86b51003272d5ef`. Used by: tauri-plugin-dialog 2.8.4 (LICENSE.spdx), tauri-plugin-fs 2.7.1 (LICENSE.spdx), tauri-plugin-log 2.10.1 (LICENSE.spdx), tauri-plugin-opener 2.7.2 (LICENSE.spdx), tauri-plugin-window-state 2.5.0 (LICENSE.spdx), @tauri-apps/plugin-dialog 2.8.4 (LICENSE.spdx), @tauri-apps/plugin-log 2.10.1 (LICENSE.spdx).
 
 ```text
 SPDXVersion: SPDX-2.1
@@ -41614,7 +41614,7 @@ SOFTWARE.
 
 ### T669
 
-SHA-256 `fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5`. Used by: smol-toml 1.9.0 (LICENSE).
+SHA-256 `fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5`. Used by: smol-toml 1.9.1 (LICENSE).
 
 ```text
 Copyright (c) Squirrel Chat et al., All rights reserved.
