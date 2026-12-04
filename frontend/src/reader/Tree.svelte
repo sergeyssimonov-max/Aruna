@@ -59,6 +59,7 @@
     return out
   })
 
+  const moreBelow = $derived(height > 0 && rows.length * ROW > scrollTop + height + 0.5)
   const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN))
   const last = $derived(Math.min(rows.length, Math.ceil((scrollTop + height) / ROW) + OVERSCAN))
   const visible = $derived(rows.slice(first, last))
@@ -148,6 +149,7 @@
   {:else}
     <div
       class="viewport"
+      class:fade={moreBelow}
       role="tree"
       aria-label="Корпус"
       tabindex="-1"
@@ -189,11 +191,23 @@
         {/each}
       </div>
     </div>
+    {#if moreBelow}
+      <svg class="more" aria-hidden="true" width="22" height="10" viewBox="0 0 22 10">
+        <path
+          d="M3 2.5 11 7.5 19 2.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    {/if}
   {/if}
 </div>
 
 <style>
   .tree {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -225,8 +239,22 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 0 0.75rem 1rem;
+    padding: 0 0.75rem;
+    margin-bottom: 22px;
     outline: none;
+  }
+  .fade {
+    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+  }
+  .more {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--r-mute);
+    opacity: 0.65;
+    pointer-events: none;
   }
   .spacer {
     position: relative;
