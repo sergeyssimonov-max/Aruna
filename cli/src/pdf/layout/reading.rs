@@ -158,3 +158,55 @@ pub fn lines(doc: &Document<'_>) -> Vec<ReadingLine> {
     out.extend(current.finish(builder));
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(xml: &str) -> Vec<ReadingLine> {
+        lines(&Document::read(xml.as_bytes()).unwrap())
+    }
+
+    fn text(line: &ReadingLine) -> String {
+        line.runs.iter().map(|(_, part)| part.as_str()).collect()
+    }
+
+    #[test]
+    fn labels_and_cuneiform_belong_to_their_own_line() {
+        let page = read(
+            r#"<doc>header<text><Manuscripts>catalogue</Manuscripts><lb lnr="Vs. 1′" cu="𒀀"/>a-na<l lnr="2" cu=""/>nu<lb/><lb lnr="3"/></text>footer</doc>"#,
+        );
+        assert_eq!(page.len(), 3);
+        assert_eq!(page[0].label.as_deref(), Some("Vs. 1′"));
+        assert_eq!(page[0].cuneiform.as_deref(), Some("𒀀"));
+        assert_eq!(text(&page[0]), "a-na");
+        assert_eq!(page[1].label.as_deref(), Some("2"));
+        assert_eq!(page[1].cuneiform, None);
+        assert_eq!(text(&page[1]), "nu");
+        assert_eq!(page[2].label.as_deref(), Some("3"));
+        assert!(page[2].runs.is_empty());
+    }
+
+    #[test]
+    fn erasures_span_styles_and_empty_erasures_are_named() {
+        let page = read(
+            "<text><lb/><ras_in/><det>m</det><sGr><w>URU</w></sGr><ras_fin/>-ni<lb/><ras_in/><ras_fin/></text>",
+        );
+        assert_eq!(page.len(), 2);
+        assert_eq!(text(&page[0]), "⟦mURU⟧-ni");
+        let styles: Vec<_> = page[0].runs.iter().map(|(kind, _)| *kind).collect();
+        use Style::*;
+        assert!(styles == [Damage, Determinative, Logogram, Damage, Syllable]);
+        assert_eq!(text(&page[1]).trim(), "(Rasur)");
+    }
+
+    #[test]
+    fn inline_notes_tabs_and_sections_keep_the_text_separated() {
+        let page = read(
+            r#"<text xmlns:text="urn:test"><lb/>a<text:tab/>b<note c="𒀀 &amp; x"/><del_in/>c<del_fin/><parsep/>d</text>"#,
+        );
+        assert_eq!(page.len(), 1);
+        assert_eq!(page[0].label, None);
+        assert_eq!(text(&page[0]), "a b (𒀀 & x) [c] d");
+    }
+}
