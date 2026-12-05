@@ -331,7 +331,7 @@ cargo test --locked --doc
 cd cli
 ARUNA_REQUIRE_FIXTURE=1 cargo nextest run --locked --profile ci -E 'binary(corpus)'   # 5
 ARUNA_REQUIRE_FIXTURE=1 cargo nextest run --locked --profile ci -E 'binary(document_model)'   # 5, 30 s, needs xsltproc
-cargo nextest run --locked --profile ci -E 'binary(document_model)' --run-ignored ignored-only   # the whole corpus against xsltproc, 67 s
+cargo nextest run --locked --profile ci -E 'binary(document_model)' --run-ignored ignored-only   # сверка всего корпуса с xsltproc, 67 с
 cargo run --locked --release --example corpus_inventory -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 cargo run --locked --release --example verify_normalization -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 shasum -a 256 fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
@@ -401,12 +401,11 @@ diskutil mount -mountPoint "$MNT" "$DEV"
 ./target/release/examples/export_beta \
   fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip "$MNT"
 
-ls -la "$MNT"          # expect: nothing of ours
+ls -la "$MNT"          # файлов Aruna остаться не должно
 diskutil unmount "$MNT" && hdiutil detach "$DEV"
 ```
 
-Наблюдение: сборка останавливается внутри каталога и называет файл, который она не могла
-написать –
+При нехватке места сборка остановилась. В сообщении указан файл, который не удалось записать.
 
 ```
 BUILD FAILED: I/O error at …/.TLHdig_Beta_0.3.build/CTH 409/KUB 9.34.xml:
@@ -422,10 +421,10 @@ No space left on device (os error 28)
 
 ### Воспроизводимость – около 15 с, нужен архив
 
-Следующий этап зависит от него: конвертер, который отображает 23 936 документы в 23 936
-PDF-файлы, должен поместить каждый туда, куда положил его последний запуск, или каждый
-повторный запуск переписывает весь корпус. Две сборки одного и того же архива, шли и
-сравнивали байт за байтом.
+При повторной сборке каждый из 23 936 исходных документов должен давать
+PDF по тому же пути, что и раньше. Иначе при каждом запуске пришлось бы
+перезаписывать весь корпус. Для проверки дважды собрали пакет из одного
+архива, сравнили пути и побайтно сверили файлы.
 
 ```sh
 cd cli
@@ -454,25 +453,30 @@ cargo machete
 
 ### Версия компилятора
 
-Есть один, он в `rust-toolchain.toml`, и rustup устанавливает его до того, как что-либо
-будет построено. Ни один из манифестов не объявляет `rust-version` больше.
+Версия компилятора закреплена в `rust-toolchain.toml`. Перед сборкой
+rustup устанавливает нужную версию. С 25.08.2026 в обоих манифестах
+отсутствует поле `rust-version`.
 
-Они делали это до 2026-08-25, и поле ничего не делало здесь: оно управляет разрешением
-зависимостей только под MSRV-сознающим разрешающим устройством, которое по умолчанию от
-издания 2024 и далее, и оба крейта являются изданием 2021. Ни один из них не опубликован в
-crates.io, так что обещание не имело аудитории – и один из них был ложным. `src-tauri`
-утверждал 1.77.2, версия, чей Cargo не может разобрать заблокированное дерево вообще,
-поскольку издание 2024; `darling` и крейты `icu_*` ставят реальный минимальную версию 1.88.
+Это поле влияет на выбор версий зависимостей, когда Cargo учитывает
+минимальную поддерживаемую версию Rust (MSRV). По умолчанию такой
+режим действует с Rust Edition 2024. Оба крейта Aruna используют
+Edition 2021 и не публикуются на crates.io.
 
-Зависимость, которая нуждается в более новом компиляторе, по-прежнему говорит об этом через
-свой собственный `rust-version`, именно так измерялся этот пол:
+Более того, указанный в `src-tauri` минимум 1.77.2 был неверен. Cargo
+из этого комплекта не мог прочитать манифест одной из зафиксированных
+зависимостей, которой требовалась Edition 2024. Ошибку несколько месяцев
+не замечали, поскольку с этим компилятором проект не собирали.
+
+Сами зависимости по-прежнему указывают свои требования в `rust-version`.
+На момент проверки минимальную версию Rust определяли `darling` и крейты
+`icu_*`. Совместимость с Rust 1.88 проверили командой
 
 ```sh
 cargo +1.88 check --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-Если какой-либо крейт когда-либо будет опубликован, объявите минимум и измерьте его таким же
-образом, а не записывайте число.
+Если один из крейтов Aruna решат опубликовать, сначала проверьте
+минимальную версию тем же способом и укажите ее в манифесте.
 
 <a id="frontend--about-2-s-needs-pnpm"></a>
 
@@ -482,7 +486,7 @@ cargo +1.88 check --locked --manifest-path src-tauri/Cargo.toml
 
 ```sh
 cd frontend
-pnpm check          # svelte-check over the app, tsc over the configs and node tests, tsc over the E2E contour
+pnpm check          # svelte-check для приложения, tsc для конфигураций, тестов Node и E2E
 pnpm lint
 pnpm format:check
 pnpm test:unit      # 278
@@ -643,8 +647,8 @@ PDF пакета по критериям `PDF-ACCEPTANCE.md` (§ 6.8
 закрепленного порога.
 
 ```sh
-pnpm coverage                      # root: scripts/coverage.sh, cargo llvm-cov per crate
-cd frontend && pnpm test:coverage  # Vitest with thresholds
+pnpm coverage                      # из корня, scripts/coverage.sh запускает cargo llvm-cov для каждого крейта
+cd frontend && pnpm test:coverage  # Vitest с порогами покрытия
 ```
 
 | Часть | Замер 22.09.2026 | Пороги |
@@ -692,19 +696,19 @@ cd frontend && pnpm test:coverage  # Vitest with thresholds
 
 ## Инструменты измерения
 
-Это примеры, а не тесты: они измеряют, а измерение, которое не соответствует порогу на занятом
-ноутбуке, является ложной тревогой, а не дефектом.
+Для замеров служат примеры Cargo. Их запускают отдельно от тестов, поскольку
+на загруженном ноутбуке превышение порога само по себе не доказывает регрессию.
 
 ```sh
 cd cli
-cargo run --locked --release --example bench_parse   -- fixtures/…zip   # read, parse, sort, render
-cargo run --locked --release --example bench_export  -- fixtures/…zip   # place, inventory, normalise, build
-cargo run --locked --release --example bench_digest  -- fixtures/…zip   # MD5 from memory and from disk
-cargo run --locked --release --example bench_order   -- fixtures/…zip   # the sort alone
-cargo run --locked --release --example bench_fonts   -- fixtures/…zip   # the Unicode block scan
+cargo run --locked --release --example bench_parse   -- fixtures/…zip   # чтение, разбор, сортировка, отображение
+cargo run --locked --release --example bench_export  -- fixtures/…zip   # размещение, опись, нормализация, сборка
+cargo run --locked --release --example bench_digest  -- fixtures/…zip   # MD5 для данных в памяти и на диске
+cargo run --locked --release --example bench_order   -- fixtures/…zip   # только сортировка
+cargo run --locked --release --example bench_fonts   -- fixtures/…zip   # сканирование блоков Unicode
 cargo run --locked --release --features bench --example bench_fields -- fixtures/…zip
-cargo run --locked --release --example determinism   -- fixtures/…zip   # two builds, compared
-cargo run --locked --release --example font_coverage -- fixtures/…zip   # every cmap on the machine
+cargo run --locked --release --example determinism   -- fixtures/…zip   # сравнение двух сборок
+cargo run --locked --release --example font_coverage -- fixtures/…zip   # все таблицы cmap установленных шрифтов
 ```
 
 `font_coverage` проверяет, установлены ли гарнитуры из `docs/FONTS.md`,
@@ -721,7 +725,7 @@ BY THE REPOSITORY’S FILES     639 of 645      ← expected on a correct machin
 `style.rs::the_font_stack_names_what_the_corpus_needs` проверяет состав стека.
 
 
-Базовые линии находятся в `PERFORMANCE.md`.
+Исходные результаты для сравнения приведены в `PERFORMANCE.md`.
 
 ---
 
@@ -768,62 +772,62 @@ BY THE REPOSITORY’S FILES     639 of 645      ← expected on a correct machin
 
 **Тестов с сокетом на локальном интерфейсе – 44.**
 
-| Исполняемый файл | Тест | Файл | Действие | Через |
+| Исполняемый файл | Тест | Файл | Действие | Где реализовано |
 |---|---|---|---|---|
-| `aruna::bin/aruna` | `console::tests::a_proxy_refusal_is_named_as_one` | `cli/src/console.rs` | Прослушивает как прокси; `ureq` соединяется; тест присоединяется к потоку, который ждет в `accept` | тело теста |
-| `aruna` | `download::tests::the_user_agent_carries_the_version_from_the_manifest` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::truncated_body_is_rejected` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::transient_failure_is_retried` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::checksum_mismatch_is_reported_without_downloading_again` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_question_behind_a_silent_proxy_ends_by_its_deadline` | `cli/src/download.rs` | Слушает как прокси; вопрос соединяет | тело теста |
-| `aruna` | `download::tests::a_proxy_named_in_the_environment_carries_the_request` | `cli/src/download.rs` | Слушает как прокси; вопрос соединяет | тело теста |
-| `aruna` | `download::tests::server_unavailable_is_retried` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::not_found_is_reported_once_and_as_a_status` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::matching_checksum_is_accepted` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::an_answer_that_is_not_text_is_refused` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_response_with_no_stated_length_still_arrives_whole` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_refused_download_leaves_nothing_behind` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_flood_is_refused_by_size` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_cut_inside_a_character_is_still_a_refusal` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::the_metadata_cap_is_a_refusal_and_not_a_prefix` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::an_endless_answer_is_given_up_on_by_its_deadline` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_server_that_dribbles_for_ever_is_given_up_on` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_server_that_never_answers_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_server_that_goes_silent_mid_body_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent_mid_body` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_proxy_the_crate_cannot_speak_is_bypassed_and_the_request_goes_direct` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_body_cut_by_the_server_is_a_network_failure_not_a_disk_one` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::network_error_on_unreachable_host` | `cli/src/download.rs` | Загрузка подключается к `127.0.0.1:1`, где ничего не слышно | `download_file` |
-| `aruna` | `download::tests::failed_download_leaves_no_files_behind` | `cli/src/download.rs` | Загрузка подключается к `127.0.0.1:1`, где ничего не слышно | `download_file` |
-| `aruna` | `download::tests::failed_download_preserves_previous_file` | `cli/src/download.rs` | Загрузка подключается к `127.0.0.1:1`, где ничего не слышно | `download_file` |
-| `aruna` | `tests::an_unusable_proxy_is_said_before_the_download` | `cli/src/lib.rs` | Загрузка подключается к `127.0.0.1:9`, где ничего не слышно | `download_archive` |
-| `aruna::cache_concurrency` | `cancelling_a_streaming_download_leaves_the_cache_empty_and_allows_a_retry` | `cli/tests/cache_concurrency.rs` | отменяет на первом частичном скачивании галочку, извлекает архив на повторную запись, затем читает его из кеша | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `runs_racing_for_one_archive_all_get_a_whole_one` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `a_second_wave_is_served_entirely_from_the_cache` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `repeated_downloads_do_not_accumulate_connections_or_descriptors` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_lifecycle` | `a_cold_run_downloads_and_a_warm_one_does_not` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `an_archive_that_hashes_wrong_is_refused_and_not_cached` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `a_republished_archive_replaces_the_edition_it_supersedes` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `an_unwritable_cache_directory_falls_back_to_a_run_of_its_own` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `an_unreachable_source_fails_without_leaving_anything_behind` | `cli/tests/cache_lifecycle.rs` | связывает порт и отпускает его; загрузка подключается к нему | тело теста |
-| `aruna::cache_lifecycle` | `a_failed_download_leaves_no_scratch_directory_behind` | `cli/tests/cache_lifecycle.rs` | связывает порт и отпускает его; загрузка подключается к нему | тело теста |
-| `aruna::cache_lifecycle` | `a_redirect_is_followed_and_the_result_still_has_to_hash_right` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `a_redirect_loop_gives_up_instead_of_going_round_for_ever` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `a_newer_edition_is_announced_and_the_pinned_archive_still_arrives` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
-| `aruna::cache_lifecycle` | `a_file_where_the_cache_directory_belongs_does_not_fail_the_run` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::bin/aruna` | `console::tests::a_proxy_refusal_is_named_as_one` | `cli/src/console.rs` | `ureq` подключается к тестовому прокси. Тест ждет завершения потока, принимающего соединение в `accept` | тело теста |
+| `aruna` | `download::tests::the_user_agent_carries_the_version_from_the_manifest` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::truncated_body_is_rejected` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::transient_failure_is_retried` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::checksum_mismatch_is_reported_without_downloading_again` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_question_behind_a_silent_proxy_ends_by_its_deadline` | `cli/src/download.rs` | Клиент отправляет запрос через тестовый прокси | тело теста |
+| `aruna` | `download::tests::a_proxy_named_in_the_environment_carries_the_request` | `cli/src/download.rs` | Клиент отправляет запрос через тестовый прокси | тело теста |
+| `aruna` | `download::tests::server_unavailable_is_retried` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::not_found_is_reported_once_and_as_a_status` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::matching_checksum_is_accepted` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::an_answer_that_is_not_text_is_refused` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_response_with_no_stated_length_still_arrives_whole` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_refused_download_leaves_nothing_behind` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_flood_is_refused_by_size` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_cut_inside_a_character_is_still_a_refusal` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::the_metadata_cap_is_a_refusal_and_not_a_prefix` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::an_endless_answer_is_given_up_on_by_its_deadline` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_server_that_dribbles_for_ever_is_given_up_on` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_server_that_never_answers_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_server_that_goes_silent_mid_body_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent_mid_body` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_proxy_the_crate_cannot_speak_is_bypassed_and_the_request_goes_direct` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_body_cut_by_the_server_is_a_network_failure_not_a_disk_one` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::network_error_on_unreachable_host` | `cli/src/download.rs` | Загрузчик пытается подключиться к закрытому порту `127.0.0.1:1` | `download_file` |
+| `aruna` | `download::tests::failed_download_leaves_no_files_behind` | `cli/src/download.rs` | Загрузчик пытается подключиться к закрытому порту `127.0.0.1:1` | `download_file` |
+| `aruna` | `download::tests::failed_download_preserves_previous_file` | `cli/src/download.rs` | Загрузчик пытается подключиться к закрытому порту `127.0.0.1:1` | `download_file` |
+| `aruna` | `tests::an_unusable_proxy_is_said_before_the_download` | `cli/src/lib.rs` | Загрузчик пытается подключиться к закрытому порту `127.0.0.1:9` | `download_archive` |
+| `aruna::cache_concurrency` | `cancelling_a_streaming_download_leaves_the_cache_empty_and_allows_a_retry` | `cli/tests/cache_concurrency.rs` | Тест отменяет загрузку при первом сообщении о частичном получении данных. При повторе он скачивает архив, а при следующем запуске читает его из кеша | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `runs_racing_for_one_archive_all_get_a_whole_one` | `cli/tests/cache_concurrency.rs` | Клиенты подключаются к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания, и ждет завершения потока | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `a_second_wave_is_served_entirely_from_the_cache` | `cli/tests/cache_concurrency.rs` | Клиенты подключаются к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания, и ждет завершения потока | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `repeated_downloads_do_not_accumulate_connections_or_descriptors` | `cli/tests/cache_concurrency.rs` | Клиенты подключаются к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания, и ждет завершения потока | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | `cli/tests/cache_concurrency.rs` | Клиенты подключаются к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания, и ждет завершения потока | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_lifecycle` | `a_cold_run_downloads_and_a_warm_one_does_not` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `an_archive_that_hashes_wrong_is_refused_and_not_cached` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `a_republished_archive_replaces_the_edition_it_supersedes` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `an_unwritable_cache_directory_falls_back_to_a_run_of_its_own` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `an_unreachable_source_fails_without_leaving_anything_behind` | `cli/tests/cache_lifecycle.rs` | Тест занимает и освобождает порт, затем загрузчик пытается к нему подключиться | тело теста |
+| `aruna::cache_lifecycle` | `a_failed_download_leaves_no_scratch_directory_behind` | `cli/tests/cache_lifecycle.rs` | Тест занимает и освобождает порт, затем загрузчик пытается к нему подключиться | тело теста |
+| `aruna::cache_lifecycle` | `a_redirect_is_followed_and_the_result_still_has_to_hash_right` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `a_redirect_loop_gives_up_instead_of_going_round_for_ever` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `a_newer_edition_is_announced_and_the_pinned_archive_still_arrives` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
+| `aruna::cache_lifecycle` | `a_file_where_the_cache_directory_belongs_does_not_fail_the_run` | `cli/tests/cache_lifecycle.rs` | Загрузчик подключается к серверу. В `Drop` сервер подключается к себе, чтобы вывести `accept` из ожидания | `Origin` в том же файле |
 
 **Тестов с локальным адресом без открытия сокета – 5.**
 
-| двоичный | испытание | файл | Адрес является | – |
+| Исполняемый файл | Тест | Файл | Для чего нужен адрес | – |
 |---|---|---|---|---|
-| `aruna` | `cache::tests::the_name_is_always_a_single_path_component` | `cli/src/cache.rs` | URL-адрес файла кеша назван в честь | – |
-| `aruna` | `cache::tests::a_plain_url_is_named_after_its_file` | `cli/src/cache.rs` | URL-адрес файла кеша назван в честь | – |
-| `aruna` | `download::tests::the_proxy_is_chosen_as_curl_chooses_it` | `cli/src/download.rs` | Прокси-настройки, парсированные и никогда не используемые | – |
-| `aruna` | `download::tests::a_proxy_that_cannot_be_used_is_named` | `cli/src/download.rs` | Прокси-настройки, парсированные и никогда не используемые | – |
-| `aruna::cli_process` | `a_local_archive_run_makes_no_network_request` | `cli/tests/cli_process.rs` | Прокси-варианты – запуск, который читает локальный архив, не должен использоваться. | – |
+| `aruna` | `cache::tests::the_name_is_always_a_single_path_component` | `cli/src/cache.rs` | По URL определяется имя файла в кеше | – |
+| `aruna` | `cache::tests::a_plain_url_is_named_after_its_file` | `cli/src/cache.rs` | По URL определяется имя файла в кеше | – |
+| `aruna` | `download::tests::the_proxy_is_chosen_as_curl_chooses_it` | `cli/src/download.rs` | Тест разбирает настройки прокси без подключения к нему | – |
+| `aruna` | `download::tests::a_proxy_that_cannot_be_used_is_named` | `cli/src/download.rs` | Тест разбирает настройки прокси без подключения к нему | – |
+| `aruna::cli_process` | `a_local_archive_run_makes_no_network_request` | `cli/tests/cli_process.rs` | При чтении локального архива программа должна игнорировать переменные окружения с адресом прокси | – |
 
 <a id="what-the-no-network-profile-does-to-them"></a>
 
@@ -856,23 +860,23 @@ sandbox-exec -f scripts/nonet.sb cargo nextest run --locked --offline --workspac
 
 | Дата и ревизия | Прогон | Сбои |
 |---|---|---|
-| 2026-10-11, подготовка 3.0.0 | Офлайн-приемка | `download::tests::a_proxy_named_in_the_environment_carries_the_request`, `cache_lifecycle::a_redirect_is_followed_and_the_result_still_has_to_hash_right`; в полном автономном режиме `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` висел мимо 120 s |
-| 2026-10-14, `0481b5e` | Обычный набор | FAIL `cache_lifecycle::a_redirect_loop_gives_up_instead_of_going_round_for_ever` – «петля была пройдена 7 раз, поэтому она подвергается повторному испытанию»; TIMEOUT `console::tests::a_proxy_refusal_is_named_as_one` |
+| 2026-10-11, подготовка 3.0.0 | Офлайн-приемка | `download::tests::a_proxy_named_in_the_environment_carries_the_request`, `cache_lifecycle::a_redirect_is_followed_and_the_result_still_has_to_hash_right`; при полном прогоне без сети `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` не завершился за 120 с |
+| 2026-10-14, `0481b5e` | Обычный набор | FAIL `cache_lifecycle::a_redirect_loop_gives_up_instead_of_going_round_for_ever` – «цикл перенаправлений пройден 7 раз – значит, запрос повторился»; TIMEOUT `console::tests::a_proxy_refusal_is_named_as_one` |
 | 2026-10-15, `534e095` и дерево первой группы обновлений для 3.0.0, которое стало `7f0ae50` | Обычный набор, один раз на каждом | На `534e095` сбоев нет. Ошибка `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` – `Operation not permitted (os error 1)` – на обновленном дереве |
-| 2026-10-15, `7f0ae50` | Обычный набор, первый из двух подряд; хост 80 % простаивает, 221s | 6 ошибок и 2 тайм-аута |
-| 2026-10-15, `7f0ae50` | Обычный набор, второй из двух; хост 88 % холост, 76 s | Нет. 727 из 727 |
+| 2026-10-15, `7f0ae50` | Обычный набор, первый из двух подряд; доля простоя процессора 80 %, 221 с | 6 ошибок и 2 тайм-аута |
+| 2026-10-15, `7f0ae50` | Обычный набор, второй из двух; доля простоя процессора 88 %, 76 с | Нет. 727 из 727 |
 | 2026-10-15, `f0da0f6` | Обычный набор, один прогон | 726 из 727. Ошибка `download::tests::an_answer_that_is_not_text_is_refused` – `Operation not permitted (os error 1)` на 127.0.0.1 |
 
 Первый из двух прогонов 2026-10-15, тест за тестом:
 
 | Тест | Результат | Диагностика |
 |---|---|---|
-| `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | Ошибка, 11.1s | Статус 500 вернулся как сетевая ошибка: `Connect error: Operation not permitted (os error 1)` |
-| `download::tests::transient_failure_is_retried` | Ошибка, 66.4s | «Должен был сделать ровно две попытки» 3 против 2. |
-| `download::tests::server_unavailable_is_retried` | Ошибка, 67.7s | 3 Попытки против 2 |
-| `cache_lifecycle::a_cold_run_downloads_and_a_warm_one_does_not` | Ошибка, 44.9s | «Второй прогон вернулся в сеть вместо использования кеша», 2 против 1. |
-| `cache_concurrency::runs_racing_for_one_archive_all_get_a_whole_one` | Ошибка, 65.1s | «Шесть параллельных запусков сделали 12 запросов, больше одного на запуск». |
-| `cache_concurrency::a_second_wave_is_served_entirely_from_the_cache` | Ошибка, 72.7s | «Прогон с пустым кешем сделал три запроса», против 1 |
+| `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | Ошибка, 11,1 с | Статус 500 вернулся как сетевая ошибка: `Connect error: Operation not permitted (os error 1)` |
+| `download::tests::transient_failure_is_retried` | Ошибка, 66,4 с | Выполнено 3 попытки вместо ожидаемых 2 |
+| `download::tests::server_unavailable_is_retried` | Ошибка, 67,7 с | Выполнено 3 попытки вместо ожидаемых 2 |
+| `cache_lifecycle::a_cold_run_downloads_and_a_warm_one_does_not` | Ошибка, 44,9 с | При повторном запуске загрузчик снова обратился к сети вместо кеша. Всего 2 запроса вместо одного |
+| `cache_concurrency::runs_racing_for_one_archive_all_get_a_whole_one` | Ошибка, 65,1 с | «Шесть параллельных запусков сделали 12 запросов, больше одного на запуск». |
+| `cache_concurrency::a_second_wave_is_served_entirely_from_the_cache` | Ошибка, 72,7 с | При запуске с пустым кешем отправлено 3 запроса вместо одного |
 | `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | Тайм-аут, 120 с | Прерван nextest |
 | `console::tests::a_proxy_refusal_is_named_as_one` | Тайм-аут, 120 с | Прерван nextest |
 
@@ -894,7 +898,7 @@ sandbox-exec -f scripts/nonet.sb cargo nextest run --locked --offline --workspac
   `asking_a_question…` ожидал ответ 500 и получил `EPERM`.
 - При ожидании в `accept` отказ подключения может оставить поток
   заблокированным. В `a_proxy_refusal_is_named_as_one` прокси
-  ожидает подключения, основная нить ждет его через `join`, а
+  ожидает подключения, основной поток ждет его через `join`, а
   nextest прерывает тест через 120 с. В `a_stale_part_file…`
   `Drop` сервера `Origin` из `tests/support/mod.rs` пытается
   разбудить `accept` локальным подключением. Если оно отклонено,
