@@ -1,4 +1,4 @@
-//! Aruna CLI — zero-argument inventory generator for TLHdig (Zenodo).
+//! Aruna CLI builds a local TLHdig package with XML, PDF and an HTML inventory.
 
 // See the note in `lib.rs`: the compiler is what holds this project to no
 // `unsafe` of its own.
@@ -37,7 +37,7 @@ fn main() -> ExitCode {
     let job = aruna::job::Job::new(&aruna::progress::Stderr, &cancel);
 
     // Through `app`, not through `aruna::run` directly. The scenario is the
-    // same one a window will call, and a binary that reached past it would be
+    // same one the window calls, and a binary that reached past it would be
     // the second answer to "what does building the inventory come to" — which
     // is the arrangement that layer exists to prevent.
     // The PDF beside each document, set in the fonts of `ARUNA_FONTS` – a

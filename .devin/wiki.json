@@ -13,12 +13,16 @@
       "purpose": "По `README.md`, `cli/src/main.rs`, `src-tauri/src/build.rs` и `cli/src/app.rs` проследи путь ZIP с транслитерациями TLHdig до каталога читателя. Проследи вызовы из консоли и окна до `build_corpus_into` и публикации полного пакета в `cli/src/export/mod.rs`. Отдельно опиши HTML-опись, которую создает `run` в `cli/src/lib.rs`. Объясни, когда используются локальный ZIP и проверенная копия в кеше, когда отсутствие или отклонение копии приводит к загрузке с Zenodo и куда скачивается архив при недоступном кеше. Укажи, что читатель может открыть без сети."
     },
     {
+      "title": "Чтение рукописи в Aruna",
+      "purpose": "Начни с docs/READING.md. Проследи открытие установленного пакета, поиск по дереву CTH, чтение страницы из XML и сохранение готового PDF. Сверь регистрацию команд в src-tauri/src/commands.rs с docs/FRONTEND-CONTRACT.md и frontend/src/reader/. Раздели запуск читалки и вызов сборки из меню."
+    },
+    {
       "title": "XML и манифест рукописей",
       "purpose": "По `docs/XML-CONTRACT.md`, `cli/src/export/normalize.rs`, `cli/src/export/verify.rs` и `cli/src/export/manifest.rs` разбери путь одной рукописи. Покажи, какие преобразования XML допустимы, как проверяется сохранность текста и как запись манифеста связывает исходный документ с файлами пакета и результатом подготовки PDF."
     },
     {
       "title": "PDF и шрифты",
-      "purpose": "Свяжи `cli/src/export/pdf.rs` и `cli/src/pdf/mod.rs` с требованиями `docs/PDF-ACCEPTANCE.md` и `docs/FONTS.md`. Покажи в коде, при какой ошибке отдельной рукописи в описи остается ссылка на XML. Отдельно укажи, какие условия останавливают публикацию всего пакета, и разбери пример с проверкой шрифтов. Имя файла HTML-описи бери из константы `OUTPUT_FILE_NAME` в `cli/src/paths.rs`."
+      "purpose": "Свяжи `cli/src/export/pdf.rs` и `cli/src/pdf/mod.rs` с требованиями `docs/PDF-ACCEPTANCE.md` и `docs/FONTS.md`. Покажи в коде, при какой ошибке отдельной рукописи в описи остается ссылка на XML. Отдельно укажи, какие условия останавливают публикацию всего пакета, и разбери пример с проверкой шрифтов. Сопоставь имя описи издания по `edition_inventory` и `inventory_name` в `cli/src/editions.rs` с именем для пакета без издания в `cli/src/paths.rs`."
     },
     {
       "title": "Публикация, отмена и восстановление пакета",
@@ -26,7 +30,7 @@
     },
     {
       "title": "Окно приложения и автономная HTML-опись",
-      "purpose": "Проследи команду и событие сборки между окном Svelte в `frontend/src/` и оболочкой Tauri в `src-tauri/src/`. Отдельно покажи, как из `frontend/src/inventory/` собирается автономная опись и как `cli/src/export/inventory.rs` выбирает ссылку на PDF или XML. Имя описи сверь с `OUTPUT_FILE_NAME` в `cli/src/paths.rs`. Для окна WKWebView укажи целевую версию Safari из `frontend/vite.config.ts`, для автономной описи – из `frontend/build/inventory.ts`. По `docs/FRONTEND-CONTRACT.md` объясни, почему эти цели различаются."
+      "purpose": "Проследи команду и событие сборки между окном Svelte в `frontend/src/` и оболочкой Tauri в `src-tauri/src/`. Отдельно покажи, как из `frontend/src/inventory/` собирается автономная опись и как `cli/src/export/inventory.rs` выбирает ссылку на PDF или XML. Сопоставь имя описи издания по `edition_inventory` и `inventory_name` в `cli/src/editions.rs` с именем для пакета без издания в `cli/src/paths.rs`. Для окна WKWebView укажи целевую версию Safari из `frontend/vite.config.ts`, для автономной описи – из `frontend/build/inventory.ts`. По `docs/FRONTEND-CONTRACT.md` объясни, почему эти цели различаются."
     },
     {
       "title": "Производительность и регрессионные проверки",

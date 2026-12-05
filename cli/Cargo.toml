@@ -2,7 +2,7 @@
 name = "aruna"
 version = "4.0.0"
 edition = "2021"
-description = "Aruna generates a lightweight HTML inventory design of TLHdig (Zenodo) Hittite cuneiform transliterations."
+description = "Rust library and CLI for building a local TLHdig collection with XML manuscripts, PDFs and a searchable HTML inventory."
 authors = ["Sergey Simonov"]
 license = "MIT"
 repository = "https://github.com/sergeyssimonov-max/Aruna"
@@ -17,7 +17,7 @@ memchr = "2"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 # Pinned exactly, and without default features: the XML parser candidate of
-# specification 4.13, here for the classification step and nothing else. The
+# specification 4.13, used for classification and the document model. The
 # rule that nothing is ever expanded — entities, DTDs, XInclude — is kept by
 # not calling anything that expands, not by a setting that can be forgotten.
 quick-xml = { version = "=0.42.0", default-features = false }

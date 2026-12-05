@@ -1,14 +1,28 @@
-# The font environment
+# Шрифты и сохранность знаков
 
-What has to be installed for this corpus to render correctly, where each face
-comes from, and how to check that the copy you have is the copy this was
-verified against.
+[Документация](README.md) · [Файлы и лицензии](../cli/resources/fonts/) · [Реализация](../cli/src/fonts.rs) · [Приемка PDF](PDF-ACCEPTANCE.md)
 
-Everything below was measured, not assumed. Reproduce it with:
+| Где виден текст | Откуда берутся шрифты | Что проверить |
+| --- | --- | --- |
+| Читалка Aruna | UllikummiA подключен в [компоненте страницы](../frontend/src/reader/Reader.svelte) | Клинопись над транслитерацией в обеих темах |
+| Сборка PDF | Семь файлов из комплекта приложения или каталога `ARUNA_FONTS` для CLI | Имена, размеры и SHA-256. Установка системного шрифта не исправит повреждение комплекта |
+| Готовый PDF | Встроенные подмножества | Нет пустого глифа, знак сохраняется в текстовом слое. При встраивании UllikummiA есть одна сноска на первой странице |
+| HTML-опись | Шрифты браузера и системы | Проверьте редкие знаки на машине читателя. Инструкция по установке ниже относится к воспроизведению этого окружения |
+
+На старте приложения проверка ресурсов дает предупреждение. Перед созданием PDF
+сборка проверяет их снова. Исправную копию можно восстановить переустановкой
+[проверенного приложения](READING.md#установка). Лицензионные условия пяти
+семейств хранятся рядом с файлами. Оригинал UllikummiA изменять нельзя.
+
+## Как воспроизвести замер
+
+В контрольном архиве Beta 0.3 встречаются 648 кодовых точек, 645 требуют
+глифа. Проверенные файлы покрывают 639 из них. Ниже разобраны шесть остальных
+случаев, представление маркера и метод подсчета. Для нового издания повторите замер.
 
 ```sh
 cd cli
-cargo run --release --example font_coverage -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
+cargo run --locked --release --example font_coverage -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 ```
 
 That program reads the `cmap` table of every font installed on the machine and
@@ -464,8 +478,7 @@ for word as the terms give it:
 
 It is one constant, `aruna::fonts::CREDIT`, held against the terms file by a
 test and put on the page by the exporter, so the page and the licence cannot
-say different things. ~~**In the PDF it is not there yet**, and that is deferred
-rather than done: there is no PDF.~~ The requirement is written into
+say different things. The requirement is written into
 `docs/PDF-ACCEPTANCE.md` so the first PDF is not the one that forgets it, and
 *since 2026-09-30* every PDF that embeds `UllikummiA` carries it, as settled
 below.
@@ -546,7 +559,7 @@ Then confirm the machine is correct rather than trusting the copy:
 
 ```sh
 cd cli
-cargo run --release --example font_coverage -- fixtures/…zip
+cargo run --locked --release --example font_coverage -- fixtures/…zip
 # expect: "BY THE REPOSITORY'S FILES     639 of 645"
 ```
 

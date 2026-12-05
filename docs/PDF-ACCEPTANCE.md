@@ -1,35 +1,31 @@
-# PDF: what ~~will have to be~~ has to be true
+# Приемка PDF
 
-~~There is no converter. This document is the specification the future one will be
-held to, written before it exists~~ This document is the specification the
-converter is held to, written before it existed so that its tests are a
-contract rather than a description of whatever it happened to do.
+[Документация](README.md) · [Команды для двух изданий](TESTING.md#проверка-pdf) · [Контракт XML](XML-CONTRACT.md) · [Шрифты](FONTS.md)
 
-**Corrected 2026-10-19.** The converter exists since 2026-09-30, the module
-`cli/src/pdf/` with a phase of the export, and since 2026-10-18 every build makes the
-PDF of each document – there is no build without them (owner's decision of
-2026-10-18). Each PDF is held to the criteria below twice: the build checks the
-invariants that cost it nearly nothing and stops on a broken one with
-`pdf_invariant`, and the release gate, the example `pdf_gate`, checks every
-criterion on every PDF of the package (`PROJECT-SPEC.ru.md` 6.8, 6.9). The
-inventory links each document's name at its PDF, and at its XML where no PDF
-was built (owner's decision of 2026-10-19). The sentences of this section that
-speak of the converter in the future are the history of the file, kept as they
-were; a correction of fact, not an amendment – no requirement changed.
+## Что считать результатом
 
-~~Nothing here has been implemented, and no placeholder test has been written
-for it.~~ An `#[ignore]` that never runs is not coverage.
+| Ситуация | Что должно произойти |
+| --- | --- |
+| Исходный документ не проходит правила построения модели | В пакете остается XML. Причина отказа записана в манифесте, сигла в описи открывает XML |
+| Документ сверстан | Есть читаемый PDF и исходный XML в пакете. Ссылка из описи открывает PDF. В манифесте можно проверить обе записи |
+| Нарушено обязательное свойство готового PDF | `pdf_invariant` останавливает сборку. Прежний пакет должен остаться доступен |
+| Не хватает файла шрифта или не совпадает его SHA-256 | Устраните причину `font_missing` или `font_altered` до публикации пакета |
 
-**Corrected 2026-09-20.** The sentence above stopped being true twice over and
-was left standing both times, which is how a document starts describing a
-project it no longer has. Two prerequisites named here are built and checked:
-the document model of §0 since 2026-09-13, and the whole of §7's font delivery
-since 2026-09-17 — seven faces and five licence texts in the application
-bundle, their SHA-256 verified at startup, read through `aruna::fonts` and
-from nowhere else. What remains unimplemented is the converter itself and
-every requirement in §§1–6 that depends on a PDF existing. The distinction
-matters: a prerequisite that is done should be readable as done, or the next
-person re-does it.
+Во время [экспорта](../cli/src/export/pdf.rs) проверяются свойства, доступные
+без повторной дорогой обработки. Перед выпуском [pdf_gate](../cli/examples/pdf_gate/main.rs)
+проверяет пакет целиком. Сверяйте структуру (§ 1), извлеченный текст и полноту
+(§ 2), страницы и разметку (§ 3), связь с XML (§ 4), результат серии (§ 5),
+параметры верстки и шрифты (§ 6–7). Число страниц само по себе не доказывает
+сохранность знака. Для расхождения приложите сиглу, строку XML и фрагмент страницы.
+
+## Как читать критерии
+
+Требования записаны до реализации. Модель документа работает с 13 сентября
+2026 года, доставка и проверка семи шрифтов и пяти текстов условий – с 17 сентября,
+конвертер – с 30 сентября. С 18 октября PDF входит в каждую сборку,
+с 19 октября опись ведет к XML при индивидуальном отказе. Исторические измерения
+и отвергнутые варианты ниже сохраняют основания решений. Отмеченный `#[ignore]`
+тест засчитывается только после фактического прогона.
 
 **How this file changes.** A requirement written before the work is worth
 keeping only if it cannot be quietly bent to fit whatever was achieved. So this
@@ -103,7 +99,7 @@ file is the one that states what must be true, and §6.9 is corrected to it.
 
 ---
 
-## Before any of it: two things that have to be true first
+## Historical prerequisites and the decision to adopt Typst
 
 Reviewed 2026-08-25, and the answer was "not yet". Neither of the following is
 about how a converter should be built; both are about whether one should be
@@ -158,13 +154,12 @@ it says so explicitly, with this measurement in front of them.
 
 ## 0. Prerequisite: a real XML parser
 
-The current pipeline reads seven metadata fields out of the first 16 KiB of a
-document and copies the rest byte for byte. **Since 2026-09-13 it also has an
-element tree**: `cli/src/document.rs` builds the document model over the parser
-adopted below — the XML Information Set of a document, refused for 223 documents
-and compared with `xsltproc` node for node over the other 23 713. ~~Nothing
-consumes it yet; the semantic manifest of §2 is the next step. The dependency
-list is unchanged: `dirs`, `memchr`, `quick-xml`, `thiserror`, `ureq`, `zip`.~~
+The [document model](../cli/src/document.rs) feeds the PDF phase.
+On Beta 0.3 the model was refused for 223 documents and compared with
+`xsltproc` node for node over the other 23 713. Inventory fields have
+their own [extraction rules](ARCHITECTURE.md#3-откуда-берется-строка-описи).
+The versions in the following dated notes describe the original trials.
+See the [manifest](../cli/Cargo.toml) and [lockfile](../Cargo.lock) for current dependencies.
 
 *Corrected 2026-09-30.* The PDF of every document is built from it since
 that day (`cli/src/pdf/`), and the dependency list carries the typesetting
@@ -263,14 +258,12 @@ How to check them without installing anything foreign:
 
 | property | instrument |
 |---|---|
-| structure, page count and size, embedded fonts | a PDF-reading crate in Rust as a dev-dependency — candidates not yet chosen |
-| a second, independent reader | a crate binding a renderer other than the one that produced the file; this is the one property no in-tree Rust answers on its own, and if no candidate passes the environment's constraints, say so rather than drop the property |
-| structural comparison of two results | canonicalisation, `xmllint --c14n`, which ships with macOS |
+| structure, page count and size, embedded fonts | `lopdf` and the [structural checks](../cli/tests/pdf_acceptance.rs) |
+| a second, independent reader | Apple PDFKit on macOS for the [label checks](../cli/examples/pdf_gate/pdfkit.swift) and visual review of the reference pages |
+| comparison of canonical XML | canonicalisation, `xmllint --c14n`, which ships with macOS |
 | an independent extraction for §2 | `xsltproc`, which ships with macOS |
 
-`xmllint` and `xsltproc` are the only implementations in this contour not
-written by this project, and both cost nothing to have. Neither goes anywhere
-near the working path: examples and tests only.
+`xmllint` and `xsltproc` serve as external XML oracles in examples and tests. Normal export does not invoke either program.
 
 **They are two programs and one opinion.** Both run on libxml2 2.9.13
 (`xsltproc --version`: libxslt 10135 compiled against libxml 20913), so a

@@ -1,6 +1,80 @@
-# Testing
+# Как проверять Aruna
 
-What exists, how to run it, and what each profile is for.
+[Документация](README.md) · [Перед коммитом](../CONTRIBUTING.md#перед-коммитом) · [Приемка выпуска](PROJECT-SPEC.ru.md#62-перед-релизом)
+
+## Как выбрать проверку
+
+Сначала воспроизведите ошибку на исходной ревизии. После правки повторите тот же
+сценарий на тех же входных данных. Для сравнения сохраните SHA коммита, команду,
+архитектуру, профиль, хеш архива и журнал с кодом завершения. Для замеров укажите
+[границы стадии и разброс](../PERFORMANCE.md).
+
+| Что изменилось | Что проверить сверх обычного набора |
+| --- | --- |
+| Описание выпуска, ссылки, таблица SHA-256 | `pnpm --dir frontend test:unit` и `node scripts/reference-images.mjs --check`. Проверьте также переходы к заголовкам |
+| Выбор издания, сеть, кеш | [Матрица решений](CORPUS-EDITIONS.md#выбор-архива), [локальные HTTP-сценарии](#tests-that-go-to-loopback) и первый запуск без кеша |
+| Публикация и откат | [Прерывания процесса](#проверки-границ) и сравнение всего дерева после отмены |
+| Команды и окно | [Регенерация типов](FRONTEND-CONTRACT.md#4-изменение-контракта), [нативные сценарии](#окно-на-macos) |
+| Классификация, XML, верстка, шрифты | [Профиль корпуса](#profiles) и [проверка PDF](#проверка-pdf) на двух изданиях |
+| Версия, инструменты или упаковка | [Полная приемка](PROJECT-SPEC.ru.md#68-заслон-выпуска), [три образа DMG и путь читателя](../cli/docs/AUTO_DMG.md) |
+
+## Окно на macOS
+
+Из корня запустите `pnpm --dir frontend test:e2e`. [Сценарии](../frontend/e2e/)
+работают с настоящим окном в изолированном окружении. Выбирайте дополнительные
+режимы по одному. Используйте абсолютные пути и не очищайте пользовательские кеши.
+
+| Что воспроизводим | Вход | Признак успеха |
+| --- | --- | --- |
+| Базовый запуск | Без переменных сценариев | Запустились проверки окна и моста событий |
+| Офлайн-сборка, занятость и отмена | `ARUNA_E2E_CORPUS_CACHE` – каталог проверенного кеша Beta 0.4 | Повторный запуск получает `busy`, после отмены совпадают пути и SHA-256 всех файлов. Для записи списка задайте новый файл `ARUNA_E2E_OUTPUT_MANIFEST` |
+| Обновление | `ARUNA_E2E_PREVIOUS_LIBRARY` – готовая папка Beta 0.3 | Читалка открывает прежний пакет, явный запрос получает новое издание с Zenodo. Старые файлы совпадают побайтно |
+| Восстановление | `ARUNA_E2E_CRASH_STATE` и `ARUNA_E2E_EXPECTED_LIBRARY` – прерванная публикация и независимый эталон | Открываются читалка, опись и PDF, восстановленные файлы совпадают с эталоном |
+
+**Самостоятельную загрузку проверьте отдельно.** В чистом профиле Ventura без
+библиотеки и кеша запустите установленную Aruna. Не подставляйте ZIP. Запишите,
+какую запись Zenodo выбрала программа. Сверьте архив, манифест, количество XML,
+PDF и отказов с выбранным изданием. Откройте ссылки из описи и перезапустите
+приложение без сети. Проверьте [чтение рукописи](READING.md#поиск-и-чтение),
+обе темы, сохранение PDF и меню «Собрать...». Убедитесь, что исходные папки
+пользователя остались целы. Если контроль изоляции нарушен, результат неполон.
+
+## Проверка PDF
+
+На Mac с инструментами XML и PDFKit задайте `ARUNA_BETA04_ZIP` и `ARUNA_ZIP`
+как абсолютные пути к проверенным архивам Beta 0.4 и 0.3 соответственно.
+Из корня выполните в отдельном каталоге вывода следующий сценарий.
+
+```sh
+(
+  set -eu
+  : "${ARUNA_BETA04_ZIP:?Specify the Beta 0.4 ZIP}"
+  : "${ARUNA_ZIP:?Specify the Beta 0.3 ZIP}"
+  d=$(mktemp -d)
+  echo "$d"
+  cargo build --release --locked -p aruna --example pdf_gate
+  gate="$PWD/target/release/examples/pdf_gate"
+  fonts="$PWD/cli/resources/fonts"
+  "$gate" build "$ARUNA_BETA04_ZIP" "$fonts" "$d/04"
+  "$gate" check "$d/04/TLHdig_Beta_0.4" "$fonts" --c14n --pdfkit
+  "$gate" build "$ARUNA_ZIP" "$fonts" "$d/03"
+  "$gate" check "$d/03/TLHdig_Beta_0.3" "$fonts" --c14n --pdfkit
+)
+```
+
+Путь к бинарнику предполагает стандартный каталог Cargo. Сверьте вывод
+[проверяющей программы](../cli/examples/pdf_gate/main.rs) с [критериями приемки](PDF-ACCEPTANCE.md).
+Разберите каждое предупреждение по конкретной рукописи и исходному XML.
+Серию из пяти процессов измеряйте отдельно на тихой машине. Сравните
+пять сумм пакетов и медиану времени фазы PDF. Команды для контрольного
+архива Beta 0.3, условия и порог в 145 секунд приведены в
+[§ 6.8](PROJECT-SPEC.ru.md#68-заслон-выпуска).
+
+## Технический справочник
+
+Ниже сохранены подробные процедуры, основания тестов и исходные замеры.
+Числа тестов и длительности описывают указанные ревизии. Для новой ревизии
+берите итог из ее журнала. В профилях с командой `cd cli` начинайте из корня.
 
 For the current development and release commands, follow [AGENTS.md](../AGENTS.md).
 For direct changes to `main`, run the pre-commit checks there and wait for the
@@ -27,6 +101,8 @@ Run `/usr/bin/python3 -IB scripts/test-repro-dmg.py /path/A/Aruna.app /path/B/Ar
 on Ventura to check filesystem integrity, equal image bytes and refusal cases.
 A `DMG-SHA256: <digest>` trailer on the annotated release tag lets CI verify
 the tag build against the accepted image before publication.
+
+## Проверки границ
 
 Console diagnostics have three complementary guards: the catalogue's exhaustive
 Russian match, template arity/uniqueness and the source scan of remaining literal
@@ -110,21 +186,10 @@ and SHA-256 from the completed build, including the unrelated reader file;
 an existing evidence file is never overwritten. Compare the two files directly
 when both revisions use the same archive and fonts.
 
-Post-release dependency checks are recorded in
-[the 2026-11-16 report](DEPENDENCY-UPDATE-2026-11-16.md). To run the heavy
-checks without rewriting generated bindings, use an explicit filter from the
-repository root (set `--target` to either Apple Darwin architecture):
+[Dependency checks on 2026-11-16](DEPENDENCY-UPDATE-2026-11-16.md)
+record the earlier run. For current full-corpus commands, use [Profiles](#profiles).
 
-```sh
-ARUNA_REQUIRE_FIXTURE=1 \
-ARUNA_ZIP="$PWD/cli/fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip" \
-INSTA_UPDATE=no cargo nextest run --locked --workspace \
-  --run-ignored ignored-only -E 'not test(regenerate_the_bindings)' -j 1
-```
-
-The filter excludes the bindings generator, not a validation test. Serial
-execution keeps full-corpus PDF builds from competing with external XML tools;
-existing test timeouts and snapshot expectations remain in force.
+### Baseline at 6ff7dfb
 
 The suite is **760 tests** as of 2026-10-25, counted at `6ff7dfb` (the same as after the task «tls-trust» on 2026-10-24): 714 in the
 console crate – 25 integration binaries plus the library and the binary's own
@@ -167,7 +232,13 @@ development and release profiles keep their original settings. ThinLTO is
 limited to the heavy acceptance because linking every ordinary test with it
 is unnecessarily expensive.
 
-Run the same ten heavy checks on each macOS architecture, one test at a time:
+Run the heavy checks on each macOS architecture, one test at a time.
+Export absolute paths before starting. Use the Beta 0.3 ZIP for `ARUNA_ZIP`,
+the verified Beta 0.4 ZIP for `ARUNA_BETA04_ZIP`, the exported Beta 0.4 package
+itself for `ARUNA_READER_PACKAGE` and the repository's `cli/resources/fonts`
+for `ARUNA_FONTS`. The two archive variables select different fixtures.
+If setting `ARUNA_PACKAGE` for the markup test, point it at the matching
+Beta 0.3 export. Otherwise that test builds its own package.
 
 ```sh
 INSTA_UPDATE=no ARUNA_REQUIRE_FIXTURE=1 cargo nextest run --locked \
@@ -177,10 +248,9 @@ INSTA_UPDATE=no ARUNA_REQUIRE_FIXTURE=1 cargo nextest run --locked \
   --no-tests=fail --no-fail-fast -j 1
 ```
 
-Repeat with `aarch64-apple-darwin`. Supply `ARUNA_ZIP` and `ARUNA_FONTS` when
-using non-default fixture paths. The selectors build only six binaries;
-all ten heavy checks remain selected, and the bindings generator remains
-excluded. This does not change nextest's 120/300-second deadlines or snapshots.
+Repeat with `aarch64-apple-darwin`. The filter excludes the bindings
+generator. Serial execution avoids contention with independent XML tools.
+Keep the existing 120/300-second deadlines and snapshot expectations.
 
 The XML reference tools process groups of 16 corpus documents. Each result
 is still checked separately against the same independent oracle. Malformed
@@ -430,9 +500,8 @@ the stylesheet sections are built by Vite and compiled into the binary with
 one reason: **`cargo build` must never need Node.** The whole of `cli/` still builds and tests on a machine
 with no `pnpm` on it; what needs Node is the check that the artifact is current.
 
-### ~~Future~~ PDF acceptance
+### PDF acceptance
 
-~~It does not exist. See `PDF-ACCEPTANCE.md` for the criteria it will be held to.~~
 *Corrected 2026-10-19:* the converter exists since 2026-09-30 and every build
 runs it since 2026-10-18. Its acceptance is `tests/pdf_module.rs` and
 `tests/export_pdf.rs` below, the instruments of `tests/pdf_acceptance.rs`, and

@@ -1,6 +1,7 @@
-//! Aruna — TLHdig (Zenodo) HTML inventory generator.
+//! Shared TLHdig core for the Aruna desktop reader and CLI.
 //!
-//! Library surface used by the CLI binary and integration tests.
+//! Package export preserves XML and produces PDFs, an HTML inventory and a manifest.
+//! The standalone inventory entry point is separate from complete package export.
 
 // The compiler holds this, not a reviewer and not a tool: `cargo-geiger` was
 // excluded from this project because it will not install here, and this is what

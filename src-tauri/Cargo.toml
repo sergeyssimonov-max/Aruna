@@ -1,7 +1,7 @@
 [package]
 name = "aruna-desktop"
 version = "4.0.0"
-description = "Aruna — the TLHdig Hittite cuneiform corpus, as a desktop application"
+description = "Aruna for macOS: build and read a local TLHdig collection, browse the CTH catalogue and save manuscript PDFs."
 authors = ["Sergey Simonov"]
 license = "MIT"
 repository = "https://github.com/sergeyssimonov-max/Aruna"

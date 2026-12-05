@@ -1,10 +1,29 @@
-# The XML contract
+# Контракт XML
 
-What this project may do to the corpus, what it must preserve, and where every
-kind of XML data has to end up when these manuscripts become PDF.
+[Документация](README.md) · [Путь рукописи](ARCHITECTURE.md#4-одна-рукопись-от-zip-до-манифеста) · [Проверка PDF](TESTING.md#проверка-pdf)
 
-Every number here was measured, and the command that produced it is given. None
-of it is estimated.
+## Что сверять на одной рукописи
+
+1. **Архив.** Найдите исходную запись по манифесту. Сверьте ее байты и SHA-256.
+   Нормализация применяется к извлеченной копии. [Правила преобразования](../cli/src/export/normalize.rs).
+2. **Файл в пакете.** Проверьте [сохранность содержимого](../cli/src/export/verify.rs).
+   Суммы исходной и нормализованной копий могут различаться. Для проверки
+   используйте соответствующие поля [манифеста](../cli/src/export/manifest.rs).
+3. **Строка в описи.** Для реквизитов используются путь в ZIP и заголовок.
+   Языковые пометы `lg` считаются во всем документе, в том числе у слов.
+   Комментарии и CDATA в подсчет не входят. Для роли и года берется один
+   элемент. [Как выбираются поля](ARCHITECTURE.md#3-откуда-берется-строка-описи).
+4. **Читалка и PDF.** [Модель документа](../cli/src/document.rs) не дополняет
+   отсутствующие значения. Для необязательных реквизитов IPC возвращает `null`.
+   Сверяйте текст, поврежденные знаки, сноски и границы строк с XML.
+   [Критерии PDF](PDF-ACCEPTANCE.md) определяют допустимые отказы.
+
+## Как пользоваться контрактом
+
+В § 1–3 описаны источник и допустимые изменения, в § 4 – соответствие узлов
+модели и вывода, в § 5–6 – решения по неоднозначной разметке и шрифтам.
+Исходные наблюдения относятся к Beta 0.3, если не указано другое издание.
+Зачеркнутые варианты в журнале решений заменены датированными поправками.
 
 Amended 2026-09-30: §2, §4 and §5, by the owner's decisions of 2026-09-30 on
 questions 3 and 5 of §5; the measurement is in §2. First entry of a log this
@@ -86,7 +105,7 @@ number stating it described a package this program had stopped producing.
 
 ```sh
 cd cli
-cargo run --release --example determinism -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
+cargo run --locked --release --example determinism -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 ```
 
 This is contract-grade rather than incidental. A converter that maps 23 936
@@ -100,7 +119,7 @@ shaped like the awkward parts of this one, so it is checked without the 71 MiB.
 ## 2. What the corpus actually contains
 
 ```sh
-cd cli && cargo run --release --example corpus_inventory -- \
+cd cli && cargo run --locked --release --example corpus_inventory -- \
   fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip [codepoints.json]
 ```
 
@@ -160,7 +179,7 @@ The group count is written down because it was once got wrong in a way nothing
 caught. The corpus files one group under several folders — `CTH 5_XML_HFR` and
 `CTH 5_XML_TLH` are one group — so counting adjacent runs of the label instead
 of distinct labels reported 826. It is 663, and the count is now
-order-independent and tested as such. `cargo run --release --example export_beta
+order-independent and tested as such. `cargo run --locked --release --example export_beta
 -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip` prints both the progress line
 and the summary; they agree.
 
@@ -306,51 +325,32 @@ under `source.not_manuscripts`. Neither occurs in TLHdig Beta 0.3 (442
 declarations, all `1.0` and UTF-8; no UTF-16). The decision is revisited with
 the first such document.
 
-### 3.3 ~~The future PDF~~ The PDF
+### 3.3 The PDF
 
-~~§4. This level does not exist yet and must not be faked.~~
+The converter in [cli/src/pdf](../cli/src/pdf/) has been part of export
+since 2026-09-30. Release 2.6.3 left it off by default. On 2026-10-08 the
+next version was designated 3.0.0 instead of 2.7.0. PDF became the console
+default on 2026-10-11 and a required phase for both entry points on 2026-10-18,
+when the console switch was removed. A missing or altered font stops the build
+(`font_missing` or `font_altered`).
 
-*Amended 2026-10-06.* The converter exists since the task pdf-converter-2
-(2026-09-30): the module `cli/src/pdf/` builds one PDF beside each XML document
-of the package, in a phase of `export` (§4). In release 2.6.3 it is off by
-default, in the window and in the console, and runs only when asked for
-explicitly (by a console switch, removed on 2026-10-18) – the path of the release gate,
-`pdf_gate` and the tests. On by default returns with the window in ~~2.7.0~~
-3.0.0.
-
-*Amended 2026-10-11.* The next release is 3.0.0, not 2.7.0 (owner's decision
-of 2026-10-08). On by default is back in the console since 2026-10-11 by the
-owner's decision of that day; the window asks for no PDF until the third part
-of the transfer, in 3.0.0.
-
-*Amended 2026-10-18.* From 3.0.0 every package carries a PDF of each document,
-in the window and in the console alike (owner's decision of 2026-10-18):
-nothing in either leaves them out. Without fonts no package is built – the
-refusal is `font_missing` or `font_altered`.
-
-*Amended 2026-10-19.* The inventory links each document once, on its name: at
-its PDF, and at its XML where no PDF was built (owner's decision of
-2026-10-19). The XML of every document stays in the package and in the
-manifest; a document with a PDF has no link to its XML in the inventory.
+Since 2026-10-19 the inventory links each siglum once. It opens the PDF when
+available and the XML on a documented refusal. The XML stays in the package and
+manifest in both cases.
 
 ---
 
 ## 4. XML → internal model → PDF
 
-~~There is no PDF converter.~~ *Amended 2026-10-06:* there is a PDF converter
-since 2026-09-30, the module `cli/src/pdf/`, off by default in release 2.6.3
-(§3.3). There is, since 2026-09-13, a **document model**:
-`cli/src/document.rs`, over the parser adopted on 2026-09-05 (§5), with no new
-dependency. It is the XML Information Set of one document — line ends and
-attribute values normalised, the predefined entities and character references
-replaced, adjacent character data one node — and it holds nothing the document
-does not: no siglum, no CTH number, no editor, no default for anything absent.
-~~Nothing consumes it yet.~~ *Amended 2026-10-06:* the PDF phase consumes it –
-each document is read back into the model before it is laid out. The inventory fields are still produced by a scan of
-the first 16 KiB, and deriving them from the model is the next step, together
-with the semantic manifest of `PDF-ACCEPTANCE.md` §2.
+The document model was added on 2026-09-13 over the parser adopted on
+2026-09-05 (§5), with no new dependency. It represents one XML Information
+Set. Line ends and attribute values are normalised, predefined entities and
+character references resolved, adjacent character data joined. Absent values
+stay absent. Layout reads the document through this model. Inventory
+metadata follows a separate [parser](../cli/src/parse/mod.rs) with a bounded
+header window and a whole-document pass for language markers.
 
-The model is built for **23 713** documents and refused for **223**: the 206 this
+On Beta 0.3 the model was built for **23 713** documents and refused for **223**: the 206 this
 parser refuses, with the classifier's reason, and the seventeen of §2 it accepts
 — §5 sends both to the same place. Over all 23 713 it was compared with
 `xsltproc`, one line per node in document order, and **25 857 289 lines are
@@ -680,7 +680,7 @@ the status of the completeness check – ~~open, as above~~ `"completeness"`
 
 ---
 
-## 5. ~~Policy needed before the converter is written~~ Policy for the converter
+## 5. Policy for the converter
 
 *Amended 2026-10-06.* The converter is written (§3.3); the questions below are
 kept with their decisions.
@@ -815,7 +815,7 @@ search, copying and accessibility and inflates the file.
 
 ```sh
 cd cli
-cargo run --release --example font_coverage -- \
+cargo run --locked --release --example font_coverage -- \
   fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip [report.json]
 ```
 
