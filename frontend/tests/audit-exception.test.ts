@@ -171,10 +171,14 @@ function reachesPackage(
 function vulnerableTooling(lock: string): string[] {
   return [
     ...resolved(lock, 'glob')
-      .filter((v) => atOrPast(v, [9, 0, 0]) && !atOrPast(v, [14, 0, 2]))
+      .filter((v) => !atOrPast(v, [14, 0, 6]))
       .map((v) => 'glob@' + v.join('.')),
     ...resolved(lock, 'minimatch')
-      .filter((v) => atOrPast(v, [7, 0, 0]) && !atOrPast(v, [11, 0, 1]))
+      .filter(
+        (v) =>
+          (atOrPast(v, [7, 0, 0]) && !atOrPast(v, [11, 0, 1])) ||
+          (atOrPast(v, [11, 0, 6]) && !atOrPast(v, [11, 0, 10])),
+      )
       .map((v) => 'minimatch@' + v.join('.')),
   ]
 }
@@ -199,7 +203,7 @@ const TOOLING_MARKERS = [
   { pkg: 'glob', version: '14.0.6', file: 'dist/esm/glob.js', marker: 'windowsPathsNoEscape' },
   {
     pkg: 'minimatch',
-    version: '11.0.9',
+    version: '11.0.10',
     file: 'dist/commonjs/index.js',
     marker: 'firstPhasePreProcess',
   },
@@ -312,27 +316,28 @@ describe('the fixed glob and minimatch tooling', () => {
   it('rejects every affected version in the lockfile without an expiry', () => {
     expect(vulnerableTooling(lockfile())).toEqual([])
     for (const [name, versions] of [
-      ['glob', ['9.0.0', '10.5.0', '13.0.6', '14.0.1']],
-      ['minimatch', ['7.0.0', '9.0.9', '10.2.6', '11.0.0']],
+      ['glob', ['8.1.0', '9.0.0', '10.5.0', '13.0.6', '14.0.5']],
+      ['minimatch', ['7.0.0', '9.0.9', '10.2.6', '11.0.0', '11.0.6', '11.0.9']],
     ] as const) {
       for (const version of versions) {
         const changed = lockfile().replace('packages:\n', `packages:\n  ${name}@${version}:\n`)
         expect(vulnerableTooling(changed)).toContain(`${name}@${version}`)
       }
     }
-    expect(vulnerableTooling('packages:\n  glob@14.0.2:\n  minimatch@11.0.1:\n')).toEqual([])
+    expect(vulnerableTooling('packages:\n  glob@14.0.6:\n  minimatch@11.0.10:\n')).toEqual([])
   })
 
-  it('resolves the fixed chain from both exact installed parents', () => {
+  it('resolves the fixed chain from all three exact installed parents', () => {
     for (const [name, version] of [
       ['@wdio/config', '9.31.9'],
       ['archiver-utils', '5.0.2'],
+      ['mocha', '10.8.2'],
     ]) {
       for (const dir of packageCopies(name, version)) {
         const caller = createRequire(join(dir, 'package.json'))
         const glob = createRequire(caller.resolve('glob'))
         expect(caller('glob/package.json').version).toBe('14.0.6')
-        expect(glob('minimatch/package.json').version).toBe('11.0.9')
+        expect(glob('minimatch/package.json').version).toBe('11.0.10')
       }
     }
   })
@@ -346,6 +351,22 @@ describe('the fixed glob and minimatch tooling', () => {
           root,
         ).toBe(false)
       }
+    }
+  })
+
+  it('finds specs with Mocha’s CommonJS glob caller', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'aruna mocha '))
+    try {
+      const expected = join(directory, 'KBo 3.22.test.js')
+      writeFileSync(expected, '')
+      writeFileSync(join(directory, 'not-a-spec.txt'), '')
+      for (const dir of packageCopies('mocha', '10.8.2')) {
+        const caller = createRequire(join(dir, 'package.json'))
+        const lookup = caller('./lib/cli/lookup-files.js') as (pattern: string) => string[]
+        expect(lookup(join(directory, '*.test.js'))).toEqual([expected])
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true })
     }
   })
 
@@ -473,7 +494,7 @@ describe('the fixed glob and minimatch tooling', () => {
     const eslint = createRequire(project.resolve('eslint'))
     const ts = createRequire(project.resolve('typescript-eslint'))
     const fixed = resolved(lockfile(), 'minimatch')
-      .filter((v) => atOrPast(v, [11, 0, 1]))
+      .filter((v) => atOrPast(v, [11, 0, 10]))
       .map((v) => v.join('.'))
     for (const caller of [
       eslint,
