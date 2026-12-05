@@ -3,10 +3,13 @@ allowBuilds:
   esbuild: false
   geckodriver: false
 
+minimumReleaseAgeExclude:
+  - serialize-javascript@7.1.5
+
 overrides:
   '@puppeteer/browsers': '3.2.1'
   deepmerge-ts: '8.0.2'
-  serialize-javascript: '7.1.4'
+  serialize-javascript: '7.1.5'
   # These callers use glob's retained synchronous API. See the compatibility
   # and security regression checks in tests/audit-exception.test.ts.
   '@wdio/config@9.31.9>glob': '14.0.6'

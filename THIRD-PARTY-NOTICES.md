@@ -1335,7 +1335,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | saxes | 6.0.0 | npm | ISC | requires review |
 | semver | 7.8.6 | npm | ISC | T34 |
 | serialize-error | 12.0.0 | npm | MIT | T4 |
-| serialize-javascript | 7.1.4 | npm | BSD-3-Clause | T588 |
+| serialize-javascript | 7.1.5 | npm | BSD-3-Clause | T588 |
 | setimmediate | 1.0.5 | npm | MIT | T566 |
 | shebang-command | 2.0.0 | npm | MIT | T401 |
 | shebang-regex | 3.0.0 | npm | MIT | T13 |
@@ -37853,7 +37853,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T588
 
-SHA-256 `d3dfa68a3c80e64eb10e46cef10e4208502da5ffb1387b11db00e42a507ab8f7`. Used by: serialize-javascript 7.1.4 (LICENSE).
+SHA-256 `d3dfa68a3c80e64eb10e46cef10e4208502da5ffb1387b11db00e42a507ab8f7`. Used by: serialize-javascript 7.1.5 (LICENSE).
 
 ```text
 Copyright 2014 Yahoo! Inc.
