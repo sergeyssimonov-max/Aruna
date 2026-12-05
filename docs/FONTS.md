@@ -618,15 +618,13 @@ The credit the terms require:
 
 > Fonts created by Sylvie Vanséveren, available on the Hethitologie Portal Mainz
 
-**Network note.** `hethport.uni-wuerzburg.de` refuses the TLS handshake from
-this machine (LibreSSL 3.3.6, macOS 13). Two routes work and serve the same
-content:
-
-- **`hethport.net`** — the portal under its other name, reachable and complete;
-- the DARIAH mirror, `https://smaw.de.dariah.eu/cuneifont/download/Ullikummi.zip`,
-  which served a package with the identical SHA-256.
-
-The copy already installed here matches both, byte for byte.
+**Network note.** An earlier check found that `hethport.uni-wuerzburg.de`
+refused the TLS handshake on macOS 13, while the DARIAH mirror at
+`smaw.de.dariah.eu/cuneifont/download/Ullikummi.zip` served a package with
+the same SHA-256 as the installed copy. On 2026-12-05 the old portal address
+returned 404 and the mirror's TLS certificate had expired. The official
+[Ullikummi archive](https://hethport.net/cuneifont/download/Ullikummi.zip)
+was available at `hethport.net`.
 
 ## The six that cannot be resolved here
 
@@ -759,9 +757,9 @@ the decision of 2026-09-27, it gets the same marker as the five above.
 
 ## Sources
 
-- [Unicode Fonts for Cuneiform](https://www.hethport.uni-wuerzburg.de/cuneifont/) — Sylvie Vanséveren, Hethitologie-Portal Mainz
-- [The same, DARIAH mirror](https://smaw.de.dariah.eu/cuneifont/) — reachable when the first is not
-- [TLHdig](https://www.hethport.uni-wuerzburg.de/TLHdig/) — the corpus this describes
+- [Unicode Fonts for Cuneiform](https://hethport.net/cuneifont/) — Sylvie Vanséveren, Hethitologie-Portal Mainz
+- DARIAH mirror `smaw.de.dariah.eu/cuneifont/` — historical source, TLS certificate expired when checked on 2026-12-05
+- [TLHdig](https://hethport.net/TLHdig/) — the corpus this describes
 - `SignLists/HittiteSignList.pdf`, in the portal's `SignLists.zip` — where the private-use allocation is published
 - [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic) — `Noto Serif` and its OFL text, named in the font's own rights field
 - [notofonts/hebrew](https://github.com/notofonts/hebrew) — `Noto Serif Hebrew` and its OFL text, likewise
