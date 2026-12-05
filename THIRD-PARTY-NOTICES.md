@@ -826,7 +826,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @esbuild/win32-x64 | 0.28.2 | npm | not declared | requires review |
 | @eslint-community/eslint-utils | 4.10.1 | npm | MIT | T198 |
 | @eslint-community/regexpp | 4.12.3 | npm | MIT | T198 |
-| @eslint/config-array | 0.23.6 | npm | Apache-2.0 | T9 |
+| @eslint/config-array | 0.23.7 | npm | Apache-2.0 | T9 |
 | @eslint/config-helpers | 0.7.0 | npm | Apache-2.0 | T9 |
 | @eslint/core | 1.2.1 | npm | Apache-2.0 | T9 |
 | @eslint/js | 10.0.1 | npm | MIT | T127 |
@@ -1103,7 +1103,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | eslint-visitor-keys | 3.4.3 | npm | Apache-2.0 | T99 |
 | eslint-visitor-keys | 4.2.1 | npm | Apache-2.0 | T99 |
 | eslint-visitor-keys | 5.0.1 | npm | Apache-2.0 | T99 |
-| eslint | 10.15.0 | npm | MIT | T127 |
+| eslint | 10.16.0 | npm | MIT | T127 |
 | esm-env | 1.2.2 | npm | MIT | T410 |
 | espree | 10.4.0 | npm | BSD-2-Clause | T119 |
 | espree | 11.2.0 | npm | BSD-2-Clause | T119 |
@@ -2394,7 +2394,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ### T9
 
-SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`. Used by: ciborium 0.2.2 (LICENSE), ciborium-io 0.2.2 (LICENSE), ciborium-ll 0.2.2 (LICENSE), serialize-to-javascript 0.1.2 (LICENSE-APACHE), serialize-to-javascript-impl 0.1.2 (LICENSE-APACHE), ureq 2.12.1 (LICENSE-APACHE), zune-core 0.5.3 (LICENSE-APACHE), zune-jpeg 0.5.15 (LICENSE-APACHE), @eslint/config-array 0.23.6 (LICENSE), @eslint/config-helpers 0.7.0 (LICENSE), @eslint/core 1.2.1 (LICENSE), @eslint/object-schema 3.0.5 (LICENSE), @eslint/plugin-kit 0.7.3 (LICENSE), @humanfs/core 0.19.2 (LICENSE), @humanfs/node 0.16.8 (LICENSE), @humanwhocodes/module-importer 1.0.1 (LICENSE), @humanwhocodes/retry 0.4.3 (LICENSE), b4a 1.8.1 (LICENSE), bare-events 2.9.1 (LICENSE), bare-fs 4.8.0 (LICENSE), bare-path 3.1.1 (LICENSE), bare-stream 2.13.3 (LICENSE), bare-url 2.5.2 (LICENSE), events-universal 1.0.1 (LICENSE), text-decoder 1.2.7 (LICENSE).
+SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`. Used by: ciborium 0.2.2 (LICENSE), ciborium-io 0.2.2 (LICENSE), ciborium-ll 0.2.2 (LICENSE), serialize-to-javascript 0.1.2 (LICENSE-APACHE), serialize-to-javascript-impl 0.1.2 (LICENSE-APACHE), ureq 2.12.1 (LICENSE-APACHE), zune-core 0.5.3 (LICENSE-APACHE), zune-jpeg 0.5.15 (LICENSE-APACHE), @eslint/config-array 0.23.7 (LICENSE), @eslint/config-helpers 0.7.0 (LICENSE), @eslint/core 1.2.1 (LICENSE), @eslint/object-schema 3.0.5 (LICENSE), @eslint/plugin-kit 0.7.3 (LICENSE), @humanfs/core 0.19.2 (LICENSE), @humanfs/node 0.16.8 (LICENSE), @humanwhocodes/module-importer 1.0.1 (LICENSE), @humanwhocodes/retry 0.4.3 (LICENSE), b4a 1.8.1 (LICENSE), bare-events 2.9.1 (LICENSE), bare-fs 4.8.0 (LICENSE), bare-path 3.1.1 (LICENSE), bare-stream 2.13.3 (LICENSE), bare-url 2.5.2 (LICENSE), events-universal 1.0.1 (LICENSE), text-decoder 1.2.7 (LICENSE).
 
 ```text
                                  Apache License
@@ -9167,7 +9167,7 @@ END OF TERMS AND CONDITIONS
 
 ### T127
 
-SHA-256 `3b6be04f862a077a4b97929dbf247299360824d9365f8603c263769303ace18c`. Used by: @eslint/js 10.0.1 (LICENSE), eslint 10.15.0 (LICENSE).
+SHA-256 `3b6be04f862a077a4b97929dbf247299360824d9365f8603c263769303ace18c`. Used by: @eslint/js 10.0.1 (LICENSE), eslint 10.16.0 (LICENSE).
 
 ```text
 Copyright OpenJS Foundation and other contributors, <www.openjsf.org>
