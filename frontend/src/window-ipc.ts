@@ -162,15 +162,16 @@ export function windowActions(state: WindowState) {
 
   /** Папка для пакета. Отмененный выбор – не событие: окно остается как было. */
   async function pickFolder(): Promise<void> {
-    revision++
+    // Пока открыт диалог, окно может закрыться или начать другую сборку.
+    const picking = ++revision
     try {
       const chosen = await open({ multiple: false, directory: true })
-      if (chosen === null) {
+      if (picking !== revision || chosen === null) {
         return
       }
       await build(chosen)
     } catch {
-      state.trouble = 'Не удалось открыть окно выбора папки.'
+      if (picking === revision) state.trouble = 'Не удалось открыть окно выбора папки.'
     }
   }
 

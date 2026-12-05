@@ -1563,6 +1563,33 @@ it('ни в одном состоянии не дает выбора сверх 
   expect(buildCorpus.mock.calls).toEqual([[null], [null], [FOLDER]])
 })
 
+it('не начинает сборку по ответу диалога после закрытия окна', async () => {
+  corpusLocation.mockResolvedValue(location(false))
+  const pending = deferred<string>()
+  open.mockReturnValueOnce(pending.promise)
+  const { unmount } = render(App)
+  await fireEvent.click(await screen.findByRole('button', { name: 'Собрать в папку…' }))
+  expect(open).toHaveBeenCalledTimes(1)
+  unmount()
+  pending.settle(FOLDER)
+  await pending.promise
+  await tick()
+  expect(buildCorpus).not.toHaveBeenCalled()
+})
+
+it('не заменяет ручную сборку запоздалым выбором папки', async () => {
+  const pending = deferred<string>()
+  open.mockReturnValueOnce(pending.promise)
+  buildCorpus.mockReturnValue(deferred<unknown>().promise)
+  await overNothing()
+  await fireEvent.click(screen.getByRole('button', { name: 'Собрать в папку…' }))
+  await fireEvent.click(screen.getByRole('button', { name: 'Собрать по умолчанию' }))
+  pending.settle(FOLDER)
+  await pending.promise
+  await tick()
+  expect(buildCorpus.mock.calls).toEqual([[null]])
+})
+
 it('снимает подписку на прогресс при каждом закрытии окна', async () => {
   corpusLocation.mockResolvedValue(location(false))
   const { unmount } = render(App)
