@@ -667,6 +667,14 @@ pub(crate) fn inventory_name(root: &Path) -> String {
 
 /// Prefer the latest verified edition; older layouts remain readable in place.
 pub fn library_paths(parent: &Path) -> Result<(PathBuf, PathBuf)> {
+    let (root, _) = select_library(parent)?;
+    let inventory = root.join(inventory_name(&root));
+    Ok((root, inventory))
+}
+
+/// Keep the selected directory and its manifest together for this lookup only.
+/// An update offer and a publication must still recheck the library independently.
+pub(crate) fn select_library(parent: &Path) -> Result<(PathBuf, Option<Edition>)> {
     let current = parent.join(crate::export::PACKAGE);
     let legacy = parent.join(crate::export::LEGACY_PACKAGE);
     let fallback = if !current.join(crate::paths::OUTPUT_FILE_NAME).is_file()
@@ -676,8 +684,11 @@ pub fn library_paths(parent: &Path) -> Result<(PathBuf, PathBuf)> {
     } else {
         current
     };
-    let mut best = fallback;
-    let mut rank = installed(&best)?.map_or((0, 0, 0), |old| (old.index, 0, old.record));
+    let edition = installed(&fallback)?;
+    let mut rank = edition
+        .as_ref()
+        .map_or((0, 0, 0), |old| (old.index, 0, old.record));
+    let mut best = (fallback, edition);
     let entries = match fs::read_dir(parent) {
         Ok(entries) => Some(entries),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -706,13 +717,12 @@ pub fn library_paths(parent: &Path) -> Result<(PathBuf, PathBuf)> {
                 let key = (e.index, spelling, e.record);
                 if key > rank {
                     rank = key;
-                    best = path;
+                    best = (path, Some(e));
                 }
             }
         }
     }
-    let inventory = best.join(inventory_name(&best));
-    Ok((best, inventory))
+    Ok(best)
 }
 
 /// Only the core can create an update: its verified record and destination stay together

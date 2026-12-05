@@ -249,8 +249,7 @@ pub(crate) fn build_selected(
             crate::export::Origin::Local,
         ),
         None => {
-            let (root, _) = crate::editions::library_paths(destination)?;
-            let installed = crate::editions::installed(&root)?;
+            let (_, installed) = crate::editions::select_library(destination)?;
             let (archive, selected) = crate::editions::obtain(installed.as_ref(), job, selected)?;
             edition = selected;
             (archive, crate::export::Origin::Zenodo(&edition))

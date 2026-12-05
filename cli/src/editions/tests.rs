@@ -427,11 +427,16 @@ fn historical_paths_are_readable_and_a_working_current_inventory_takes_precedenc
         (old.clone(), inv.clone())
     );
     assert_eq!(installed(&old).unwrap().unwrap().record, 20328284);
+    assert_eq!(
+        select_library(dir.path()).unwrap(),
+        (old.clone(), installed(&old).unwrap())
+    );
     let current = dir.path().join(crate::export::PACKAGE);
     fs::create_dir(&current).unwrap();
     assert_eq!(library_paths(dir.path()).unwrap().0, old);
     fs::write(current.join(crate::paths::OUTPUT_FILE_NAME), b"new").unwrap();
     assert_eq!(library_paths(dir.path()).unwrap().0, current);
+    assert_eq!(select_library(dir.path()).unwrap(), (current, None));
     assert_eq!(fs::read(inv).unwrap(), b"original");
 }
 
@@ -603,6 +608,10 @@ fn reader_reports_a_damaged_newer_manifest_instead_of_opening_an_older_edition()
     assert_eq!(
         crate::export::reader_paths(dir.path()).unwrap().0,
         dir.path().join(new.package_name())
+    );
+    assert_eq!(
+        select_library(dir.path()).unwrap(),
+        (dir.path().join(new.package_name()), Some(new.clone()))
     );
     let bad = dir
         .path()
