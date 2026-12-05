@@ -1,54 +1,33 @@
 {
   "$comment": [
-    "The releases this project measures itself against, and the facts that identify them.",
-    "Read by the `Reference releases are intact` step in release-dmg.yml, which fails the",
-    "build if any of these tags disappears or moves to a different commit.",
+    "Опорные выпуски Aruna. Для каждого записаны тег, коммит, время публикации и SHA-256 образа.",
+    "Шаг Reference releases are intact в release-dmg.yml прерывает сборку, если один из тегов исчез или теперь указывает на другой коммит.",
     "",
-    "GitHub-side tag protection became available when this repository was made public on",
-    "2026-08-17 — rulesets need Pro or a public repository, and it is now the latter. This",
-    "check is kept alongside rather than replaced by one: a ruleset can stop a tag being",
-    "deleted, but it does not record which commit the tag is supposed to point at, nor the",
-    "digest of the artifact that was published from it. Those are the facts a fallback point",
-    "is actually made of, and they live here.",
+    "Защиту тегов на GitHub удалось включить 17.08.2026 после открытия репозитория. Правила GitHub требуют тарифа Pro или открытого репозитория.",
+    "Правила GitHub защищают тег от удаления. Коммит, на который должен указывать тег, и сумму опубликованного образа сверяем с этим реестром.",
     "",
-    "Seven references. v4.0.0 is current and v3.1.3 remains the reference for 3.x. The historical v3.1.2 tag is retained.",
-    "The descriptions below record why each release was selected at the time.",
-    "v3.1.0 was never a reference; its historical tag is retained.",
+    "В реестре семь выпусков. Текущий – v4.0.0, опорный для 3.x – v3.1.3. Исторический тег v3.1.2 сохранен.",
+    "В поле why указаны причины выбора на дату выпуска. v3.1.0 никогда не был опорным, его тег сохранен.",
     "",
-    "v3.0.1, a service build with the behaviour of v3.0.0, was published on 2026-10-26 and left",
-    "the list on 2026-10-28 by the owner's decision (release-3.0.2): v3.0.2 takes its place as",
-    "the reference of the third version. Its release and image were deleted; its tag stays,",
-    "and the ruleset still protects it. Its entry is in the history of this file.",
+    "v3.0.1, служебная сборка с поведением v3.0.0, опубликован 26.10.2026 и исключен из реестра 28.10.2026 решением владельца (release-3.0.2). Его место занял v3.0.2.",
+    "v3.0.0, первый выпуск с PDF для каждого документа, опубликован 25.10.2026 и исключен 26.10.2026 решением владельца (release-3.0.1). Его место занял v3.0.1.",
+    "В обоих случаях страницы выпусков и образы удалили, теги остались под защитой. Прежние записи есть в истории файла.",
     "",
-    "v3.0.0, the first release with a PDF for each document, was published on 2026-10-25 and",
-    "left the list on 2026-10-26 by the owner's decision (release-3.0.1): v3.0.1 takes its place",
-    "as the reference of the third version. Its release and image were deleted; its tag stays,",
-    "and the ruleset still protects it. Its entry is in the history of this file.",
+    "Запись добавляется коммитом после выпуска, поскольку в самом выпуске нельзя записать хеш коммита, содержащего этот же файл.",
     "",
-    "A release",
-    "cannot record itself — the commit it names is the commit that carries it, and no file",
-    "can contain its own hash — so each entry here is added by the commit after the release",
-    "it describes.",
+    "Выпуски v2.6.1 и v2.6.2 исключены 08.10.2026 по решению владельца от 06.10.2026. С выходом v2.6.3 опорными остались v2.6.3 и v2.5.11.",
+    "Промежуточные образы убраны, теги и страницы выпусков сохранены. Теги остаются под защитой. Записи доступны в истории файла.",
     "",
-    "v2.6.1 and v2.6.2 left the list on 2026-10-08 by the owner's decision of 2026-10-06:",
-    "with v2.6.3 the references are v2.6.3 and, before it, v2.5.11, and the intermediate",
-    "images go. Their tags and releases stay, and the ruleset still protects the tags.",
-    "Their entries are in the history of this file.",
+    "29.09.2026 v2.6.2 добавлен рядом с v2.6.1 по правилу от 23.09.2026.",
+    "По решению владельца от 26.09.2026 v2.6.1 сменил v2.6.0. Выпуск, тег и DMG v2.6.0 сняли. v2.5.11 сохранили.",
+    "v2.6.0 вышел 23.09.2026. Это был первый выпуск с 30.08.2026, при публикации которого предыдущий выпуск сохранили.",
+    "До этого список ограничивали тремя выпусками. При публикации очередной версии снимали ту, которую она заменяла.",
+    "v2.5.10 снят 22.09.2026. v2.5.9 снят 20.09.2026 через несколько часов после публикации, v2.5.8 – раньше в тот же день.",
+    "v2.5.7 снят 13.09.2026, v2.5.6 – раньше в тот же день. v2.5.5 снят 12.09.2026, v2.5.4 – 10.09.2026, v2.5.3 – 07.09.2026, v2.5.2 – 06.09.2026.",
+    "v2.5.1 снят 04.09.2026, v2.5.0 – 01.09.2026, версии от v2.1.0 до v2.4.0 – 30.08.2026.",
+    "Опорный выпуск не пересобирают под прежним номером. Следующие изменения получают новый номер. Для снятия выпуска нужно отдельное решение.",
     "",
-    "v2.6.2 was added beside v2.6.1 on 2026-09-29, not in its place, under the rule of",
-    "2026-09-23. v2.6.1 replaced v2.6.0 by the owner's decision of 2026-09-26: v2.6.0 was withdrawn —",
-    "release, tag and DMG — and v2.5.11 stays, as it did when v2.6.0 was published on",
-    "2026-09-23, the first release since 2026-08-30 not to displace the one before it. Before",
-    "that the list was kept at three, and the release a new one replaced was withdrawn:",
-    "v2.5.10 on 2026-09-22, v2.5.9 on 2026-09-20, hours after it was published, v2.5.8",
-    "earlier that day, v2.5.7 on 2026-09-13, v2.5.6 earlier the same day, v2.5.5 on",
-    "2026-09-12, v2.5.4 on 2026-09-10, v2.5.3 on 2026-09-07, v2.5.2 on 2026-09-06, v2.5.1",
-    "on 2026-09-04, v2.5.0 on 2026-09-01 and v2.1.0 through v2.4.0 on 2026-08-30. A",
-    "reference cannot be re-cut, so the work that follows one takes a number of its own.",
-    "Whether a new release retires anything is a decision rather than a consequence of",
-    "publishing.",
-    "",
-    "Adding or changing any value below is a deliberate act and shows up in the diff as one."
+    "Каждое изменение ниже вносите осознанно и явно отражайте в diff."
   ],
   "references": [
     {
@@ -56,49 +35,49 @@
       "commit": "343b55cd823deb0b39e6db7096df33eb5a68452f",
       "published": "2026-08-16T15:37:48Z",
       "dmg_sha256": "43574f10617a10dba49b32a8caa814035dee9bf141ff6324577d3bbdf2da3233",
-      "why": "First release of the numbering that survives; everything before it was withdrawn."
+      "why": "Первый сохранившийся выпуск этой нумерации. Более ранние выпуски сняты."
     },
     {
       "tag": "v1.0.9",
       "commit": "b24c258a478163a2d30ec8c3d4e09d2392585ed8",
       "published": "2026-08-17T21:53:21Z",
       "dmg_sha256": "0395b641dd94671166e44d4b3bc29b0ccf988a522119706bd1511825a5cd9b2e",
-      "why": "The second reference: credits the corpus authors, bounds a download that had nothing but the disk to stop it, and is the recent state to fall back to rather than the floor."
+      "why": "Второй опорный выпуск. Указаны авторы корпуса, размер загрузки ограничен независимо от свободного места на диске. Это более свежая точка возврата, чем v1.0.5."
     },
     {
       "tag": "v2.5.11",
       "commit": "79fe35ae89161cdb5a3f68acb52469d420283e1c",
       "published": "2026-09-21T23:33:47Z",
       "dmg_sha256": "cfd92abe41ad8b0dc9d7665144a15675e54a346a7c86fee2079838ab92f32410",
-      "why": "The third reference, kept by v2.6.0 and again by v2.6.1. It replaced v2.5.10, and unlike that one it carries code: the inventory's search field is labelled in English, a CTH group is one run even when its labels share a number, a dropped BOM is counted under DROP_BOM, and two cache tests no longer leave a working directory in TMPDIR. The package it builds hashes to dfe12b37…adff over 23 940 files, the byte mirror to the unchanged 7cfcdce4…35d0 over 23 936 documents in 663 folders. It is the first release whose binary is reproducible across machines: the application the runner built, 4e2786bc…a594, is byte-for-byte the one the owner's machine builds from the same commit, because the release build remaps the building machine's paths, keeps the debug map out of LC_UUID, and holds Xcode 15.2 (SDK 14.2) and Node 22.23.2 on both sides. Revisions 80 and 81."
+      "why": "Третий опорный выпуск, сохраненный при публикации v2.6.0 и v2.6.1. Сменил v2.5.10 и включает изменения кода. Поле поиска в описи подписано по-английски. Каждая группа CTH идет подряд, даже когда у обозначений общий номер. Удаленная BOM учитывается в DROP_BOM. Два теста кеша удаляют рабочий каталог из TMPDIR. Хеш пакета dfe12b37…adff по 23 940 файлам. Хеш побайтной копии корпуса прежний, 7cfcdce4…35d0 по 23 936 документам в 663 каталогах. Первый выпуск с воспроизводимым на разных машинах бинарником. Приложение с раннера 4e2786bc…a594 побайтно совпало с приложением, собранным на машине владельца из того же коммита. Сборка переназначает пути, исключает отладочную карту из LC_UUID и использует Xcode 15.2 (SDK 14.2) и Node 22.23.2 на обеих машинах. Редакции 80 и 81."
     },
     {
       "tag": "v2.6.3",
       "commit": "7d21bc4f35846987427858d9f7890669158ce98c",
       "published": "2026-10-08T12:11:22Z",
       "dmg_sha256": "e3137106d3af0354e318096d075b8bb01838e50750b13067df9df0d7250952c9",
-      "why": "The release before v3.0.0, the last without PDFs. The conversion to PDF is in the core and off everywhere by default: the window asks for none, the console builds them only with ARUNA_PDF=on. The inventory's search finds a CTH group by its catalogue title and folds diacritics in every field; a build on HFS+ no longer refuses names the disk keeps in another Unicode form; THIRD-PARTY-NOTICES.md ships in the application. The package it builds without PDFs hashes to 3a9d93fc…693a over 23 941 files, with PDFs (ARUNA_PDF=on) to a8100765…65b8 over 47 654. The application the runner built, 3b608042…2ac5, is byte-for-byte the one the owner's machine built from the same commit, and diff -rq of the whole Aruna.app is empty. Revisions 113–143."
+      "why": "Последний выпуск перед v3.0.0, в котором PDF по умолчанию не создается. Конвертер уже в ядре. Окно его не вызывает, консоль вызывает с ARUNA_PDF=on. Поиск находит группы CTH по названию и игнорирует диакритику во всех полях. Сборка на HFS+ принимает имена в другой форме Unicode. В приложении есть THIRD-PARTY-NOTICES.md. Хеш пакета без PDF 3a9d93fc…693a по 23 941 файлу, с ARUNA_PDF=on – a8100765…65b8 по 47 654 файлам. Приложение с раннера 3b608042…2ac5 побайтно совпало со сборкой на машине владельца из того же коммита, diff -rq для Aruna.app пуст. Редакции 113–143."
     },
     {
       "tag": "v3.0.2",
       "commit": "c1c48b478e30635fe5c6839d498de19f0ecb049a",
       "published": "2026-10-28T07:32:24Z",
       "dmg_sha256": "8e091d885996b5f97c555fd5687d5536b3de35981aee80f1e4e7ade3fcd4f334",
-      "why": "The current release, the first whose PDFs show a document by the rules of the portal rather than its markup: editorial notes in full, the line of cuneiform read by the same parser as the text, the line number at the head of each line, the signs of the edition by HPMxml.css and, where it is silent, by the owner's decisions, the join signs in the header. The package it builds hashes to 37193d2a…acea over 47 654 files; against the package of v3.0.1, f5cf1c24…c109, its XML, inventory and other files are equal and it differs in manifest.json (run and pdfs.template) and the 23 713 PDFs, now 36 500 pages against 35 534. No PDF shows markup or an entity in its text or its document information; the text of 23 695 is equal to an expectation built from the source XML apart from the code, and the other 18 are read by the gate's own reader. The median PDF phase is 126.4 s against a limit of 145 s. The application the runner built, 0867ecde…c45b, is byte-for-byte the one the owner's machine built twice from the same commit, and diff -rq of the whole Aruna.app is empty. Revisions 174–177."
+      "why": "На дату записи текущий выпуск. В PDF документы представлены по правилам портала. Редакторские примечания выводятся полностью. Клинописную строку и текст читает один разборщик, номер стоит в начале строки, обозначения издания следуют HPMxml.css и решениям владельца, знаки соединения вынесены в заголовок. Хеш пакета 37193d2a…acea по 47 654 файлам. В сравнении с v3.0.1 (f5cf1c24…c109) совпадают XML, опись и прочие файлы, отличаются manifest.json (run и pdfs.template) и 23 713 PDF. Страниц 36 500 вместо 35 534. В тексте и сведениях PDF нет разметки и сущностей. Текст 23 695 PDF совпадает с эталоном, построенным из исходного XML независимо от кода приложения. Остальные 18 читает собственный разборщик PDF-заслона. Медиана фазы PDF 126,4 с при лимите 145 с. Приложение с раннера 0867ecde…c45b побайтно совпало с двумя сборками на машине владельца из того же коммита, diff -rq для Aruna.app пуст. Редакции 174–177."
     },
     {
       "tag": "v3.1.3",
       "commit": "1bb22a4541bccaf2cf750813fc60032ab40eb83f",
       "published": "2026-12-03T06:48:15Z",
       "dmg_sha256": "d08d89c31001f2fa7426aea2055cb653fd77e6655bb05a1f08930e94c59f25a6",
-      "why": "Downloads the latest TLHdig archive on first launch with an empty cache and retries metadata lookup through a second Zenodo endpoint."
+      "why": "При первом запуске с пустым кешем загружает актуальный архив TLHdig. При сбое получения метаданных использует второй адрес Zenodo."
     },
     {
       "tag": "v4.0.0",
       "commit": "718f5eb1c399d511b0336164bceeee60088c273f",
       "published": "2026-12-04T07:30:27Z",
       "dmg_sha256": "4d0dcc68c5071cffeb4973c67aefdedc85d6b2467d5084d3da459d42f82dde41",
-      "why": "First major release with a built-in manuscript reader, searchable CTH tree, local XML pages and PDF export. Version 3.1.3 remains the reference for 3.x."
+      "why": "Первый мажорный выпуск со встроенной читалкой рукописей, поиском по дереву CTH, чтением местного XML и экспортом PDF. Опорным для серии 3.x остается v3.1.3."
     }
   ]
 }

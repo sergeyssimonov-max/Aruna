@@ -2,7 +2,7 @@
 name = "aruna"
 version = "4.0.0"
 edition = "2021"
-description = "Rust library and CLI for building a local TLHdig collection with XML manuscripts, PDFs and a searchable HTML inventory."
+description = "Библиотека и утилита на Rust для сборки локального корпуса TLHdig с рукописями в XML и PDF и HTML-описью с поиском."
 authors = ["Sergey Simonov"]
 license = "MIT"
 repository = "https://github.com/sergeyssimonov-max/Aruna"

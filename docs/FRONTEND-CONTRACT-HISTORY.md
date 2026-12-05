@@ -1,885 +1,858 @@
 > **Архив разработки – проектирование интерфейса и исходная схема IPC.** Снимок до переработки документации, коммит `d7cfc93`.
 > Описания состояния, команды и планы относятся к моменту написания.
+> [Оригинал снимка](https://github.com/sergeyssimonov-max/Aruna/blob/fdb9df9a35e36fa88fb46a1e578cf12e7119259b/docs/FRONTEND-CONTRACT-HISTORY.md).
 > [Действующий документ](FRONTEND-CONTRACT.md) · [Указатель](README.md)
 
-# The frontend, and what the Rust core owes it
+<a id="the-frontend-and-what-the-rust-core-owes-it"></a>
 
-The agreed stack for the desktop application is fixed:
+# Интерфейс и его договор с ядром Rust
 
-**Rust · Tauri 2 · Svelte 5 · Vite · TypeScript · no SvelteKit.**
+Согласованный стек для настольного приложения фиксируется:
 
-As of **2026-08-23 it exists**, at the repository root, and it is the only
-frontend. This document records what is there, what the removal of the previous
-one took with it, and what the core still owes the new one.
+**Rust · Tauri 2 · Svelte 5 · Vite · TypeScript. SvelteKit не используется.**
+
+На **2026-08-23 он существует**, в корне репозитория, и это единственный фронтенд. Этот
+документ записывает, что там, что удаление предыдущего взял с собой, и что ядро по-прежнему
+обязано новому.
 
 ---
 
-## 1. What is here today
+<a id="1-what-is-here-today"></a>
+
+## 1. Состояние проекта на момент записи
 
 | | |
 |---|---|
-| where | `frontend/` (Svelte 5, Vite, TypeScript) and `src-tauri/` (Tauri 2) |
-| package manager | pnpm only, pinned by `packageManager` in the root `package.json` |
-| entry | `src-tauri/src/main.rs` → `aruna_desktop_lib::run()` |
-| plugins | dialog, opener, window-state, log; ~~store~~ removed on 2026-09-22 |
-| checked by CI | `pnpm check`, `pnpm lint`, `pnpm format:check`, `pnpm test:unit` and `pnpm build` in `frontend/`; `cargo fmt`, `clippy --all-features` and `nextest` for `src-tauri/`, on macOS because that is the only platform this targets; `cargo deny` runs once, in the Ubuntu `check` job, because the workspace is one dependency graph judged by one policy |
-| bundle | `pnpm build` targets `universal-apple-darwin` — Intel and Apple Silicon in one binary |
+| где | `frontend/` (Svelte 5, Vite, TypeScript) и `src-tauri/` (Tauri 2) |
+| менеджер пакетов | Только pnpm, прикрепленный `packageManager` в корне `package.json` |
+| вход | `src-tauri/src/main.rs` → `aruna_desktop_lib::run()` |
+| плагины | диалог, открыватель, состояние окна, журнал; ~~store~~ удален 2026-09-22 |
+| Проверено CI | `pnpm check`, `pnpm lint`, `pnpm format:check`, `pnpm test:unit` и `pnpm build` в `frontend/`; `cargo fmt`, `clippy --all-features` и `nextest` для `src-tauri/`, на macOS, потому что это единственная платформа, на которую это нацелено; `cargo deny` работает один раз, в работе Ubuntu `check`, потому что рабочее пространство – это один граф зависимостей, судимый по одной политике. |
+| упаковка | `pnpm build` Цели `universal-apple-darwin` – Intel и Apple Silicon в одном двоичном |
 
-There is no SvelteKit: no `@sveltejs/kit`, no adapter, no `svelte-kit` command.
-The requirement holds by absence, as it always has.
+Нет SvelteKit: нет `@sveltejs/kit`, нет адаптера, нет `svelte-kit` команды. Требование
+держится на отсутствии, как всегда.
 
-`src-tauri/tauri.conf.json` drives the frontend itself — `beforeDevCommand` and
-`beforeBuildCommand` run `pnpm --dir frontend`, and `frontendDist` points at
-`../frontend/dist`. Those three lines are the whole coupling between the two
-directories.
+`src-tauri/tauri.conf.json` приводит в движение сам фронтенд – `beforeDevCommand` и
+`beforeBuildCommand` запускаются `pnpm --dir frontend`, а `frontendDist` указывает на
+`../frontend/dist`. Эти три линии являются всей связью между двумя каталогами.
 
-### The target state, agreed 2026-08-23
+<a id="the-target-state-agreed-2026-08-23"></a>
 
-Everything in this repository is aimed at one description. When a change is
-proposed, this is what it is measured against.
+### Целевое устройство, согласованное 23.08.2026
 
-**The program does what v1.0.9 does, plus the export the 2.x line added.** The
-single HTML inventory with its six columns and its filter, and the corpus
-written out as folders of documents — one HTML file in the whole package, and
-that is the inventory. This sentence used to end *"with a `CTH N/index.html` in
-each"*; those pages were abolished on 2026-08-23 (see *No page for a CTH
-folder*), and the inventory linked straight at every `.xml` from then until
-2026-10-19, when the link of every document with a PDF moved to the PDF and
-the `.xml` kept it only where no PDF was built (owner's decision of that day).
-The
-standalone copy the program also wrote into `~/Downloads` went in 2.3.0, for the
-same reason in miniature: two documents of one name, and the one without links
-opened first. Nothing is to be rolled back to
-reach this: the inventory's behaviour *already is* 1.0.9's — the columns are the
-same six, and the client script was **byte-for-byte identical** to the file at
-that tag until it was rebuilt in the new stack on 2026-08-23, behaviour
-unchanged and checked against the whole corpus (see *The client script*, below).
-(There is no build "1.9.0"; the tags are `v1.0.5`, `v1.0.9`, `v2.5.11`, and
-`v1.0.9`'s manifest reads `version = "1.0.9"`.)
+Цель зафиксирована 23.08.2026. По ней оцениваются изменения интерфейса и пакета.
 
-**Svelte 5 · Vite · TypeScript is the only frontend technology in the
-repository — including for what the program writes out.** Not just the
-application window: the inventory file is to be authored in the new stack too.
-It is the **only** document the program writes — see *No page for a CTH folder*
-below.
+**Aruna сохраняет поведение описи v1.0.9 и добавляет экспорт серии 2.x.**
+Пакет содержит одну HTML-опись с шестью колонками и поиском, а документы
+разложены по папкам. Формулировка первоначально заканчивалась словами
+«с `CTH N/index.html` в каждой». Отдельные страницы убрали 23.08.2026
+(см. [отказ от отдельных страниц CTH](#no-page-for-a-cth-folder--decided-2026-08-23)).
+Затем ссылки вели к `.xml`. С 19.10.2026 по решению владельца ссылка
+из строки с готовым PDF ведет к PDF. Для документов без PDF она по-прежнему
+ведет к XML. Копию описи в `~/Downloads` убрали в 2.3.0, поскольку
+читатель мог первой открыть одноименную опись без ссылок.
 
-**How, and this is the constraint that decides the shape:** Vite builds the
-markup, styles and client script **at build time**, and the result is compiled
-into the Rust binary the way the stylesheets are compiled in today. Rust substitutes the data at run time. Node is never needed to export
-anything, and `aruna` stays a self-contained binary — which is the whole premise
-of the `.app` and the DMG.
+Опись сохраняет шесть колонок v1.0.9. До пересборки 23.08.2026
+клиентский скрипт побайтно совпадал с версией под этим тегом. После перехода
+на новый стек его поведение проверили на полном корпусе (см. раздел о
+клиентском скрипте). Выпуска 1.9.0 не было. Здесь имеются в виду теги
+`v1.0.5`, `v1.0.9`, `v2.5.11`. В манифесте `v1.0.9` указано
+`version = "1.0.9"`.
 
-**React is already absent from everything the program produces**, and always was:
-React was the website, which is gone — and since 2026-08-23 that is a test
-rather than a memory: `frontend/tests/one-frontend-stack.test.ts` fails if React
-appears in either manifest, in a lock file, in `node_modules`, in a source file
-or in an artifact the crate carries, and fails on SvelteKit in the same breath. So this is not a removal. It is a
-replacement of hand-written generation — `cli/src/html.rs` (markup assembled
-with `write!`), four embedded stylesheets, and 216 lines of vanilla
-`html_filter.js` — with output from the new stack. **All three parts are done**:
-the script and the styles on 2026-08-23, the markup on 2026-09-01.
+**Окно приложения и автономная опись используют Svelte 5, Vite и TypeScript.**
+Vite создает разметку, стили и клиентский скрипт при сборке программы.
+Результат встраивается в исполняемый файл Rust так же, как прежние таблицы
+стилей. При экспорте Rust подставляет данные. Для работы `aruna` Node
+не требуется. Это позволяет поставлять автономные `.app` и DMG.
 
-**What the replacement has to keep, because the current generator guarantees it
-and the tests hold it to that:**
+React использовался в удаленном веб-приложении. С 23.08.2026 тест
+`frontend/tests/one-frontend-stack.test.ts` проверяет, что React не
+появился в манифестах, файлах блокировки, `node_modules`, исходниках
+или встроенных артефактах. Он также проверяет отсутствие SvelteKit.
+В автономной описи новый стек заменил ручную генерацию.
+Прежний код включал `cli/src/html.rs` с вызовами `write!`, четыре
+встроенные таблицы стилей и 216 строк `html_filter.js`. Скрипт и стили
+перевели на новый стек 23.08.2026, разметку – 01.09.2026.
 
-| property | held by |
+
+** Что должна сохранить замена, потому что генератор тока гарантирует это, и тесты удерживают
+его на этом: **
+
+| собственность | удерживаемый |
 |---|---|
-| the inventory is one self-contained file that opens offline | `export/inventory.rs`, and the point of the artifact |
-| two builds are byte-identical | `cli/tests/reliability.rs` |
-| the cuneiform font stack reaches the page | `frontend/src/inventory/canonical.css`, `frontend/tests/font-stack.test.ts` |
-| a print stylesheet | `frontend/src/inventory/print.css` |
-| every row links straight at its XML file | `cli/src/presentation.rs`, `export/inventory.rs` |
-| no `index.html` is written anywhere | `cli/tests/package_pages.rs`, `export/validate.rs` |
-| HTML and JSON escaping | `escape_html`, `json_str` |
-| the search, the aliases and the folding behave as they did | `frontend/src/inventory/filter.test.ts` |
+| опись – это один автономный файл, который открывается в автономном режиме | `export/inventory.rs` и точка артефакта |
+| Две сборки байт-идентичны | `cli/tests/reliability.rs` |
+| Стек клинописных шрифтов доходит до страницы | `frontend/src/inventory/canonical.css`, `frontend/tests/font-stack.test.ts` |
+| печатать таблицу стилей | `frontend/src/inventory/print.css` |
+| Каждая строка ссылается прямо на свой XML-файл | `cli/src/presentation.rs`, `export/inventory.rs` |
+| нет `index.html` Написано в любом месте | `cli/tests/package_pages.rs`, `export/validate.rs` |
+| HTML и JSON уходят | `escape_html`, `json_str` |
+| Поиск, псевдонимы и складки ведут себя так, как они поступали. | `frontend/src/inventory/filter.test.ts` |
 
-Determinism is the sharp one: a bundler that stamps a hash, a date or a
-non-deterministic chunk order into the output breaks `reliability.rs`, and that
-test exists because a corpus artifact nobody can reproduce is not evidence of
-anything.
+Детерминизм является острым: пульвер, который штампует хеш, дату или недетерминированный
+порядок кусков на выходе, ломается `reliability.rs`, и этот тест существует, потому что
+артефакт корпуса, который никто не может воспроизвести, не является доказательством чего-либо.
 
-### The client script and the stylesheet — built by Vite, 2026-08-23
+<a id="the-client-script-and-the-stylesheet--built-by-vite-2026-08-23"></a>
 
-**Done — two of the three parts.** The 216 lines of vanilla JavaScript that sat
-in `cli/src/html_filter.js` and the four hand-written stylesheets are now
-sources under `frontend/src/inventory/`, built by Vite, and compiled into the
-binary out of `cli/src/generated/`. The markup followed on 2026-09-01 — see
-*The markup*, below.
+### Сборка клиентского скрипта и стилей в Vite с 23.08.2026
+
+**Сделано – две из трех частей.** The 216 строки ванильного JavaScript, которые сидели в
+`cli/src/html_filter.js` Четыре рукописных таблицы стилей теперь являются источниками
+`frontend/src/inventory/`, построенный Vite и скомпилированный в двоичную систему из
+`cli/src/generated/`Наценка последовала за 2026-09-01 – см. *Разметка*, ниже.
 
 | | |
 |---|---|
-| sources | `filter.ts` and `main.ts`; `canonical.css`, `screen.css`, `print.css` — all in `frontend/src/inventory/` |
-| build | `pnpm build:inventory` in `frontend/`, options in `build/inventory.ts` |
-| artifacts | `cli/src/generated/{inventory_filter.js,canonical.css,screen.css,print.css}`, **committed**, never edited by hand |
-| compiled in by | `html::INVENTORY_SCRIPT`, `style::{SHARED,INVENTORY,PRINT}` |
-| behaviour | `frontend/src/inventory/filter.test.ts`, 14 tests against the document the artifacts describe |
-| the artifacts are current | `frontend/tests/inventory-artifact.test.ts` |
+| источники | `filter.ts` и `main.ts`; `canonical.css`, `screen.css`, `print.css` – все в `frontend/src/inventory/` |
+| строить | `pnpm build:inventory` в `frontend/`, варианты в `build/inventory.ts` |
+| артефакты | `cli/src/generated/{inventory_filter.js,canonical.css,screen.css,print.css}`, **committed**, никогда не редактировался вручную |
+| скомпилированный в | `html::INVENTORY_SCRIPT`, `style::{SHARED,INVENTORY,PRINT}` |
+| поведение | `frontend/src/inventory/filter.test.ts`, 14 тесты на документ артефакты описывают |
+| Артефакты актуальны | `frontend/tests/inventory-artifact.test.ts` |
 
-**The three sections stay three files.** The order they are emitted in *is* the
-cascade, and `style.rs::join` is the one place that decides it; bundling them
-into one stylesheet in the build would move that decision somewhere the reason
-for it is not written down. It is also the shape the architecture drawing asks
-for — a self-contained document carrying canonical CSS, screen rules and
-print/PDF rules as three embedded things.
+**Три раздела остаются тремя файлами.** Порядок, в котором они испускаются, является
+каскадом, и `style.rs::join` является единственным местом, которое решает его; объединение их
+в одну таблицу стилей в сборке переместит это решение куда-то, где причина этого не записана.
+Это также форма, которую требует чертеж архитектуры – автономный документ, несущий
+канонические CSS, правила экрана и print/PDF правила как три встроенные вещи.
 
-**Stating the Lightning CSS targets is what makes the floor apply at all.**
-Vite resolves the transformer's *compilation* targets to its own baseline —
-Chrome 111 and its contemporaries — whenever `css.lightningcss.targets` is
-unset, and `build.cssTarget` reaches Lightning CSS only while it is minifying.
-The window is fine on that path, because it does minify: its `build.target` of
-`safari16` becomes `cssTarget` and lowers at minify time, which is what §2 of
-the specification describes. This build does not minify, so the explicit
-targets in `build/inventory.ts` are load-bearing rather than decorative.
+**Установка целей CSS Lightning – это то, что заставляет пол вообще применяться.** Vite решает
+цели *компиляции* трансформатора до его собственного базового уровня – Chrome 111 и его
+современников – всякий раз, когда `css.lightningcss.targets` не установлен, и
+`build.cssTarget` достигает CSS Lightning только в то время, когда он минимизирует. Окно
+прекрасно на этом пути, потому что оно минимизирует: его `build.target` `safari16` становится
+`cssTarget` и опускается во время минимизации, что и описывается в §2 спецификации. Эта сборка
+не минимизирует, поэтому явные цели в `build/inventory.ts` являются несущими, а не
+декоративными.
 
-**The exported document has its own engine floor, and it is not the window's.**
-`vite.config.ts` builds the window for `safari16`, because that is the WKWebView
-macOS 13 ships and never updates. `build/inventory.ts` builds this document for
-**Safari 13**: it travels with the corpus and is opened by a reader on a browser
-nobody here chose, and copying the window's floor would make the corpus's reach
-a side effect of one laptop's operating system. The number costs almost nothing
-— built at 11 through 15 the sections come out byte-for-byte identical, and the
-floor decides exactly one declaration, `-webkit-appearance` on the search field,
-which a floor of 16 drops as redundant.
+**Экспортируемый документ имеет свой собственный пол двигателя, и он не является окном.**
+`vite.config.ts` строит окно для `safari16`, потому что это WKWebView macOS 13 и никогда не
+обновляется. `build/inventory.ts` строит этот документ для **Safari 13**: он путешествует с
+корпусом и открывается считывателем в браузере, который никто здесь не выбрал, и копирование
+пола окна сделает охват корпуса побочным эффектом операционной системы одного ноутбука. Число
+почти ничего не стоит – построенные на 11 через 15 секции выходят байт за байтом идентичны, и
+пол решает точно одну декларацию, `-webkit-appearance` на поле поиска, который пол 16 падает
+как избыточный.
 
-**What Lightning CSS changed in the output, and why each is the same
-stylesheet.** Sixty-four rules were compared declaration by declaration before
-and after; five differences, all of them equivalent spellings:
-`::before` → `:before` (the older syntax, understood everywhere),
-`transition: transform .12s ease` → `transform .12s` (`ease` is the initial
-value), `flex: 0 0 auto` → `flex: none` and `flex: 1 1 16rem` → `flex: 16rem`
-(both are what the shorthand means). Everything else is formatting: leading
-zeros dropped, declarations in Lightning CSS's canonical order, one-line rules
-opened out. The comments no longer travel — as they never did — but a parser
-drops them now instead of `style.rs`'s own scanner, which is why the two tests
-about `content: "/*"` and unterminated comments went with it.
+** Что Lightning CSS изменил на выходе, и почему каждый из них является одним и тем же
+стилем.** Шестьдесят четыре правила сравнивались декларацией по декларации до и после; пять
+различий, все они эквивалентные написание: `::before` → `:before` (старый синтаксис, понятый
+повсюду), `transition: transform .12s ease` → `transform .12s` (`ease` (это начальное
+значение), `flex: 0 0 auto` → `flex: none` и `flex: 1 1 16rem` → `flex: 16rem` (оба являются
+тем, что означает сокращение). Все остальное – форматирование: ведущие нули упали, декларации
+в каноническом порядке Lightning CSS, правила одной строки открылись. Комментарии больше не
+путешествуют – как они никогда не делали – но парсер бросает их теперь вместо `style.rs`
+собственного сканера, поэтому два теста о `content: "/*"` и непрекращающиеся комментарии пошли
+с ним.
 
-**Why the build products are committed.** `cargo build` must never need Node —
-that is the premise of the `.app` and the DMG, and a `build.rs` calling `pnpm`
-would end it. The cost of a committed artifact is that it can go stale, or that
-someone edits it instead of the source; `inventory-artifact.test.ts` rebuilds
-all four into a temporary directory and fails if any byte differs, so that cost
-is a failing test rather than a mystery inside an exported document. It also
-builds twice and compares, which is the same reproducibility `reliability.rs`
-demands of the exporter, asked of the bundler — and it checks that none of the
-bundler's own leavings reach the corpus: the `$vite$` marker Vite appends to a
-bundled stylesheet, the chunk lib mode writes beside one, and the `light-dark()`
-scaffolding Lightning CSS declares for `color-scheme` and nothing reads.
+**Почему продукты сборки совершены.** `cargo build` никогда не должен нуждаться в Узле – это
+предпосылка `.app` и DMG, и `build.rs` вызов `pnpm` положит конец этому. Стоимость переданного
+артефакта заключается в том, что он может устареть или что кто-то редактирует его вместо
+источника; `inventory-artifact.test.ts` перестраивает все четыре в временный каталог и выходит
+из строя, если какой-либо байт отличается, так что стоимость является неудачным тестом, а не
+загадкой внутри экспортируемого документа. Он также строит дважды и сравнивает, что является
+одинаковым требованием воспроизводимости `reliability.rs` экспортера, запрошенного у пультера
+– и он проверяет, что ни один из собственных выходов пульвера не достигает корпуса: маркер
+Vite `$vite$` добавляется к пульту стилей, режим кусочка lib пишет рядом с одним, а
+`light-dark()` строительные леса Lightning CSS объявляет для `color-scheme` и ничего не
+читает.
 
-**How the build is kept deterministic**: fixed file names rather than hashed
-ones, no minification anywhere, one IIFE with no exports. The script keeps the
-source's comments, so a reader who opens the document still finds out why a row
-is searched by its cells and not by its `textContent`; the stylesheet does not,
-because it never did.
+**Как сборка держится детерминированной**: фиксированные имена файлов, а не хешированные,
+нигде нет минификации, один IIFE без экспорта. Сценарий сохраняет комментарии источника,
+поэтому читатель, открывающий документ, все равно узнает, почему строку ищут его ячейки, а не
+его `textContent`; таблица стилей не делает, потому что она никогда не делала.
 
-**Evidence that behaviour did not change**, beyond the unit tests: the real
-corpus was exported both ways and driven in jsdom — 23 936 rows in 663 groups,
-`schwemer` → 91, `ds` → 1 150, `CTH 16` → 65, fold-all → 0 shown, one heading
-folded → 23 927. Identical, query for query, old script and new.
+**Доказательства того, что поведение не менялось**, за пределами единичных тестов: реальный
+корпус экспортировался и приводился в движение в jsdom – 23 936 ряды в 663 группах, `schwemer`
+→ 91, `ds` → 1 150, `CTH 16` → 65, сложенные все → 0 показаны, одна заголовок сложена → 23
+927. Идентичный, запрос на запрос, старый скрипт и новый.
 
-One comment was corrected on the way: the alias table said an agreement test
-held it level with the website's search index. Both went with the React site on
-2026-08-23, and this is now the only list of editor spellings in the repository.
+Один комментарий был исправлен по дороге: в таблице псевдонимов говорится, что тест на
+соответствие держал его на уровне поискового индекса сайта. Оба пошли с сайтом React на
+2026-08-23, и это теперь единственный список написаний редактора в репозитории.
 
-### The markup — built by Vite, 2026-09-01
+<a id="the-markup--built-by-vite-2026-09-01"></a>
 
-**The third and last part.** `cli/src/html.rs` assembled the document with
-`write!` — 499 lines of it, and every tag in the exported inventory was a Rust
-string literal. The page is now authored in `frontend/src/inventory/` as Svelte
-components, rendered once at build time by `render()` from `svelte/server`, and
-compiled into the binary out of `cli/src/generated/` on exactly the terms the
-script and the stylesheet already had. Nothing in those components is ever
-mounted or hydrated: this is a template engine whose templates happen to be
-type-checked, formatted and linted like the rest of the frontend, and that is
-the whole reason for authoring them in Svelte rather than in a string.
+### Сборка разметки в Vite с 01.09.2026
+
+**Третья и последняя часть.** `cli/src/html.rs` собрали документ с `write!` – 499 строками,
+и каждый тег в экспортируемом описи был строкой Rust буквально. Страница теперь написана в
+`frontend/src/inventory/` в виде компонентов Svelte, визуализированных один раз в момент
+сборки `render()` из `svelte/server` и скомпилированных в двоичный код из `cli/src/generated/`
+точно на тех условиях, которые уже были у сценария и таблицы стилей. Ничто в этих компонентах
+никогда не монтируется или не гидратируется: это шаблонный движок, шаблоны которого
+проверяются по типу, отформатированы и выстроены, как остальная часть интерфейса, и это вся
+причина для их написания в Svelte, а не в строке.
 
 | | |
 |---|---|
-| sources | `Document.svelte` and seven fragments — `GroupHeading`, `ManuscriptRow`, `ManuscriptLink`, `ColumnWidth`, `ColumnHeading`, `LegendEntry`, `GeneratedLine` |
-| build | the same `pnpm build:inventory`, a second plugin beside the stylesheets' |
-| artifacts | `cli/src/generated/{document,group_heading,manuscript_row,manuscript_link,column_width,column_heading,legend_entry,generated_line}.html` |
-| compiled in by | `html::{DOCUMENT, GROUP_HEADING, …}` |
-| what Rust does now | substitution, repetition and escaping — `html::fill` and the callers around it |
+| источники | `Document.svelte` и семь фрагментов – `GroupHeading`, `ManuscriptRow`, `ManuscriptLink`, `ColumnWidth`, `ColumnHeading`, `LegendEntry`, `GeneratedLine` |
+| строить | Тот же `pnpm build:inventory`, второй плагин рядом с таблицами стилей |
+| артефакты | `cli/src/generated/{document,group_heading,manuscript_row,manuscript_link,column_width,column_heading,legend_entry,generated_line}.html` |
+| скомпилированный в | `html::{DOCUMENT, GROUP_HEADING, …}` |
+| Что делает Rust сейчас | Замена, повторение и побег – `html::fill` и абоненты вокруг него |
 
-**`Document.svelte` is the whole page, `<html>` to `</html>`.** Svelte renders
-`<html>`, `<head>` and `<body>` as ordinary elements, and a `<style>` or
-`<script>` element written inside the body comes out verbatim, with the
-component's own `<script lang="ts">` still recognised as its instance script.
-The one thing it cannot say is the doctype — a literal `<!DOCTYPE html>` is
-parsed as an element named `!DOCTYPE` with an attribute `html` and rendered back
-as `<!doctype html=""/>` — so the component emits it through `{@html}`, which is
-the only way, and the artifact still begins at the doctype.
+**`Document.svelte` – это вся страница, `<html>` – `</html>`.** Svelte визуализирует `<html>`,
+`<head>` и `<body>` как обычные элементы, и `<style>` или `<script>` элемент, написанный
+внутри тела, дословно выводится, а собственный `<script lang="ts">` компонента все еще
+признается в качестве сценария экземпляра. Единственное, что он не может сказать, – это доктип
+– буквальный `<!DOCTYPE html>` разбирается как элемент, названный `!DOCTYPE` с атрибутом
+`html` и визуализируется обратно как `<!doctype html=""/>` – поэтому компонент излучает его
+через `{@html}`, что является единственным способом, и артефакт все еще начинается на доктипе.
 
-**A hole is a prop, and its name is the prop's name upper-cased.** The build
-renders each component with every prop set to `@@PROPNAME@@` and checks, before
-writing, that each one reached the output; `html.rs` fills them by the same
-names, and `no_placeholder_survives_into_a_document` checks that none is left.
-That is two lists across a language boundary, and those two tests are what keep
-them level — the alternative was a rename producing a valid document with a
-sentence missing from it.
+**Отверстие – это реквизит, и его название – это имя реквизита в верхнем регистре.** Сборка
+отображает каждый компонент с каждым реквизитом, установленным на `@@PROPNAME@@`, и проверяет,
+прежде чем писать, что каждый достиг вывода; `html.rs` заполняет их одними и теми же именами,
+и `no_placeholder_survives_into_a_document` проверяет, что ни один не оставлен. Это два списка
+через языковую границу, и эти два теста – это то, что поддерживает их уровень – альтернативой
+было переименование, производящее действительный документ с отсутствующим в нем предложением.
 
-**Markup slots are `{@html}`, text slots are `{expr}`, and that is not a
-preference.** Svelte rejects a text expression as a child of `<colgroup>`,
-`<thead>`'s `<tr>` or `<tbody>` — `node_invalid_placement`, because a browser
-would repair the HTML — and those are exactly the slots that receive markup the
-crate assembled. Text slots stay expressions so Svelte escapes them; markup
-slots carry text that went through `escape_html` before it got there.
-`eslint.config.js` turns off `svelte/no-at-html-tags` and
-`svelte/no-raw-special-elements` for this directory alone, with the reason
-written where the override is.
+**Слоты для макулатуры `{@html}`, текстовые слоты `{expr}`, и это не предпочтение.** Свелте
+отвергает текстовое выражение в детстве `<colgroup>`, `<thead>` `<tr>` или `<tbody>` –
+`node_invalid_placement`, потому что браузер будет восстанавливать HTML – и это именно слоты,
+которые получают разметку, собранную в крейт. Слоты для текста остаются выражениями, поэтому
+Свелте избегает их; слоты для разметки несут текст, который прошел `escape_html` до того, как
+он туда попал. `eslint.config.js` выключает `svelte/no-at-html-tags` и
+`svelte/no-raw-special-elements` только для этого каталога, с причиной, написанной, где
+переопределение.
 
-**No `{#if}` and no `{#each}` anywhere.** How many rows, groups and columns
-there are is known when a corpus is exported, not when the components are built,
-so repetition is the crate's; and the crate's `COLUMNS` stays the one
-declaration of the six columns, which a Svelte template listing them again would
-quietly become the second of. Control flow would also leave Svelte's hydration
-markers in the artifact, and the build strips every comment on the way out
-precisely because those markers are not stable: the fence around `{@html}` came
-out `<!---->` from `pnpm build:inventory` and `<!--12ftosl-->` from the same
-build under Vitest until `mode` and `dev` were pinned.
+**Нет. `{#if}` и нет `{#each}` где угодно.** Сколько существует рядов, групп и столбцов,
+известно, когда корпус экспортируется, а не когда компоненты построены, поэтому повторение -
+это крейт; и крейт – это крейт. `COLUMNS` Контрольный поток также оставил бы гидратационные
+маркеры Свельте в артефакте, и сборка полоскает каждый комментарий о выходе именно потому, что
+эти маркеры нестабильны: забор вокруг `{@html}` выходить `<!---->` из `pnpm build:inventory` и
+`<!--12ftosl-->` из той же сборки под Vitest до `mode` и `dev` Они были зажаты.
 
-**Where a list breaks lines is the document's decision, read off the document.**
-`html::separator` looks at what precedes a placeholder: one that stands on a line
-of its own — the rows, the legend — gets one fragment per line indented to match,
-and one inside a line — `<colgroup>@@COLGROUP@@</colgroup>` — gets its fragments
-run together, because that is what the markup asked for. Nothing about the shape
-of the page is decided in Rust.
+**Где список ломает строки – это решение документа, прочитайте документ.** `html::separator`
+смотрит на то, что предшествует заполнителю: тот, который стоит на собственной строке -
+строки, легенда – получает один фрагмент на строку, изрезанную в соответствии, а один внутри
+строки – `<colgroup>@@COLGROUP@@</colgroup>` – получает свои фрагменты вместе, потому что это
+то, что запрашивала разметка. Ничего о форме страницы не решено в Rust.
 
-**Evidence that the document did not change.** The real corpus was exported by
-the binary before the change and after it, from one archive, and the two were
-compared as documents rather than as bytes: 24 599 rows — 23 936 manuscripts in
-663 groups — identical row for row, cell for cell, href for href, along with the
-title, the summary line, the legend, the `<colgroup>`, the `<thead>` and every
-control in the toolbar. The only difference is three bytes of whitespace at the
-end of the `<style>` and `<script>` blocks. Both documents were then opened in
-jsdom and driven through their own script: `schwemer` → 91, `ds` → 1 150,
-`CTH 16` → 65, `fuscagni` → 27, fold-all → 0, one heading folded → 23 930,
-identical throughout. The file is 19 % smaller, because a row is one line now
-rather than eight.
+**Побайтовая и структурная сверка.** Один архив корпуса экспортировали
+до изменения и после него. В двух документах совпали 24 599 строк, в том числе
+23 936 рукописей в 663 группах, все ячейки и ссылки, заголовок, строка сводки,
+легенда, `<colgroup>`, `<thead>` и элементы панели. Разница сводилась к трем
+пробельным байтам в конце блоков `<style>` и `<script>`. Проверка в jsdom
+с собственным скриптом документов дала одинаковые результаты: `schwemer`
+показывает 91 строку, `ds` – 1 150, `CTH 16` – 65, `fuscagni` – 27.
+Если свернуть все группы, остается 0 строк. Если свернуть один заголовок,
+остается 23 930. Файл уменьшился на 19 %, поскольку одна строка таблицы
+занимает одну строку исходника вместо восьми.
 
-### CI does not build the application, and that is the decision
+<a id="ci-does-not-build-the-application-and-that-is-the-decision"></a>
 
-**2026-08-23, superseded 2026-08-29.** The rule read: no CI job compiles
-`src-tauri`, and none is to be added yet — what CI controls at this stage is the
-correctness of the frontend stack, and nothing beyond it. The reason given was
-what the application then *was*: Rust logic with no interface on top, so
-compiling a shell around it in CI would spend macOS minutes proving that a
-scaffold still links.
+### Решение о сборке приложения в CI
 
-The condition it named — «when there is an interface to break, the job is worth
-adding» — has been met. A `desktop` job runs the specification's §6.1 battery for
-the crate on macOS since 2026-08-29, and on 2026-08-30 the shell stopped being a
-scaffold: it depends on the core and calls it. The gap is closed rather than
-still deliberate.
+**2026-08-23, вытеснено 2026-08-29.** Правило гласило: никакая работа CI не компилирует
+`src-tauri`, и ни одна из них не должна быть добавлена – то, что CI контролирует на этом
+этапе, – это правильность фронтенд-стека, и ничего за его пределами. Приведенная причина
+заключалась в том, что приложение тогда * было*: логика Rust без интерфейса сверху, поэтому
+компиляция оболочки вокруг него в CI потратила бы минуты macOS, доказывая, что каркас все еще
+ссылается.
 
-The bundle *has been* built and checked by hand — the last such verification, on
-2026-08-30, produced a Universal `.app` and `aruna_0.2.0_universal.dmg`, with the
-hashed `frontend/dist` assets present in both architecture slices, and confirmed
-that the version in that name comes from `src-tauri/Cargo.toml` and from nowhere
-else: the `version` field was taken out of `tauri.conf.json` the same day, so the
-two can no longer disagree.
+Условие, которое он назвал – «когда есть интерфейс, который нужно взломать, работа стоит
+добавить» – было выполнено. Работа `desktop` запускает батарею спецификации § 6.1 для крейта
+на macOS с 2026-08-29, а 2026-08-30 оболочка перестала быть каркасом: она зависит от ядра и
+называет его. Разрыв закрыт, а не все еще преднамеренный.
 
-**The image is not built again until it is wanted.** The owner said so on
-2026-08-30, and §6.7 of the specification is the reason it costs nothing: what
-users receive is built from the core, so a disk image of the shell is a five
-megabyte artifact nobody installs. `bundle.targets` still names `dmg` — the
-configuration is what a release would use, not an instruction to produce one now
-— and routine checking of the shell goes through
-`cargo tauri build --debug --no-bundle`, which is what the E2E run already does.
-Ask before bundling.
+Пакет * был* построен и проверен вручную – последняя такая проверка, 2026-08-30, произвела
+универсальный `.app` и `aruna_0.2.0_universal.dmg`, с хешированными `frontend/dist` активами,
+присутствующими в обоих срезах архитектуры, и подтвердила, что версия в этом названии
+происходит из `src-tauri/Cargo.toml` и ниоткуда: поле `version` было выведено из
+`tauri.conf.json` в тот же день, поэтому они больше не могут не соглашаться.
 
-### No page for a CTH folder — decided 2026-08-23
+**Изображение не строится снова, пока оно не понадобится.** Владелец сказал так на
+2026-08-30, и §6.7 спецификации является причиной, по которой оно ничего не стоит: то, что
+пользователи получают, построено из ядра, поэтому изображение оболочки на диске представляет
+собой пятимегабайтный артефакт, который никто не устанавливает. `bundle.targets` по-прежнему
+называет `dmg` – конфигурация – это то, что релиз будет использовать, а не инструкция для его
+производства сейчас – и рутинная проверка оболочки проходит через
+`cargo tauri build --debug --no-bundle`, что и делает запуск E2E. Спросите перед объединением.
 
-**The exporter wrote an `index.html` into each of the 663 CTH folders, and the
-inventory's group headings linked at them. Both are gone, and neither is to come
-back.** The user's decision, in their words: *«убрать все файлы index.html из
+<a id="no-page-for-a-cth-folder--decided-2026-08-23"></a>
+
+### Отказ от отдельных страниц CTH, решение от 23.08.2026
+
+**Экспортер создавал `index.html` в каждом из 663 каталогов CTH. Заголовки
+групп в описи открывали эти страницы. Убраны и страницы, и ссылки.
+Решение от 23.08.2026 сохраняется.** Решение владельца дословно – *«убрать все файлы index.html из
 всех папок CTH и гиперссылки с группировки CTH; ссылки только на сами фрагменты
 … никогда больше их не генерируй — отказываемся от этого функционала.»*
 
-What the inventory does now: a CTH label is **plain text inside its fold
-button**, and every row links straight at the manuscript's own XML file —
-`./CTH%205/KBo%201.1.xml`. Grouping, counts and folding are untouched; only the
-destination is gone.
+То, что опись делает сейчас: метка CTH – это ** простой текст внутри своей кнопки
+складывания **, и каждая строка ссылается прямо на собственный XML-файл рукописи -
+`./CTH%205/KBo%201.1.xml`. Группировка, подсчет и складывание не тронуты; только пункт
+назначения исчез.
 
-**Grouping was never the thing being removed.** The rows still group by CTH, and
-the fold control still works — that half of the heading is exactly the shape
-the client script was written against, and its behaviour is byte-for-byte what
-it was at v1.0.9 even though the file is no longer.
+**Группировка никогда не удалялась.** Ряды по-прежнему группируются CTH, а управление сгибами
+по-прежнему работает – что половина заголовка – это именно та форма, против которой был
+написан клиентский скрипт, и его поведение является байт за байтом, как это было в v1.0.9,
+хотя файл больше не является.
 
-**The consequence, stated rather than discovered later:** clicking a manuscript
-opens **raw XML** in the browser. The rendered reading page is the functionality
-being given up, which is what was asked for.
+**Последствие, изложенное, а не обнаруженное позже:** щелчок по рукописи открывает **raw
+XML** в браузере. Представленная страница для чтения – это отказ от функциональности, что и
+было запрошено.
 
-**It is a tested property, not a convention.** `package_pages.rs` fails if an
-`index.html` appears anywhere in a package or if the inventory names one;
-`export/validate.rs` refuses such a package outright, at the root and inside a
-group alike. Deleting those tests to "clean up" would be undoing the decision.
+**Это проверенное свойство, а не условное.** `package_pages.rs` терпит неудачу, если
+`index.html` появляется где-либо в упаковке или если опись называет один;
+`export/validate.rs` отказывается от такой упаковки прямо, как в корне, так и внутри группы.
+Удаление этих тестов для «очистки» приведет к отмене решения.
 
-What went with the feature: `render_group_index`, `group_css()` and
-`style_group.css`, `GROUP_INDEX`, `Hrefs::from_group` and
-`GroupPresentation::index_href`, `Validation::group_links` and `Built::group_links`,
-the `.group-head` and `a.group-label` rules in the screen section — which returns
-that stylesheet to the shape it had at v1.0.9 — and the eight tests in
-`package_pages.rs` whose subject was the CTH pages.
+То, что пошло с этой функцией: `render_group_index`, `group_css()` и `style_group.css`,
+`GROUP_INDEX`, `Hrefs::from_group` и `GroupPresentation::index_href`,
+`Validation::group_links` и `Built::group_links`, `.group-head` и `a.group-label` правила в
+разделе экрана, который возвращает таблицу стилей в форму, которую она имела в v1.0.9, и
+восемь тестов в `package_pages.rs`, предметом которых были страницы CTH.
 
-Verified against the real corpus on 2026-08-23: 663 groups, 23 936 documents,
-**23 936 links and every one of them an `.xml`**, one HTML file in the whole
-384 MB package, zero validation errors.
+Проверено против реального корпуса 2026-08-23: 663 группы, 23 936 документы, ** 23 936
+ссылки и каждый из них `.xml` **, один HTML-файл во всем 384 MB пакет, нулевые ошибки
+проверки.
 
-### The React application was removed on 2026-08-23
+<a id="the-react-application-was-removed-on-2026-08-23"></a>
 
-It was a React 19 web application on TanStack Start — the public inventory site,
-the same catalogue searchable in a browser — and the decision to retire it was
-taken on 2026-08-21. It is gone, together with everything that existed only to
-serve it:
+### Удаление приложения React 23.08.2026
 
-| removed | what it was |
+Это было веб-приложение React 19 на TanStack Start – общедоступный сайт описи, тот же
+каталог, который можно найти в браузере – и решение о выходе из него было принято на
+2026-08-21.
+
+| удалять | Что это было |
 |---|---|
-| `src/` | the React application, its routes, components and hooks |
-| `wasm/search/` | the Rust → WASM search engine, 947 lines and 22 tests |
-| `src/data/`, `src/wasm/search.wasm` | the ARUN container and the compiled module the site downloaded |
-| `scripts/` | the ARUN builder, the browser smoke test and the Node tests beside them |
-| `public/`, `screenshots/`, `startup.sh` | site assets and its dev entry point |
-| `vite.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `package-lock.json` | the root configuration, all of it the web app's |
-| `cli/tests/catalog_roundtrip.rs` | it staged a tree from `scripts/` and `src/lib/` and read the container back with the site's own reader; with all three gone it had no subject |
-| the `web` CI job, the wasm artifact check, two `corpus` steps | everything in `.github/workflows/release-dmg.yml` that checked the above |
+| `src/` | Приложение React, его маршруты, компоненты и крючки |
+| `wasm/search/` | Поисковая система Rust → WASM, линии 947 и тесты 22 |
+| `src/data/`, `src/wasm/search.wasm` | Контейнер ARUN и скомпилированный модуль загруженный сайт |
+| `scripts/` | Разработчик ARUN, тест на дым браузера и тесты Node рядом с ними |
+| `public/`, `screenshots/`, `startup.sh` | Активы сайта и его точка входа dev |
+| `vite.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `package-lock.json` | Корневая конфигурация, все это веб-приложение |
+| `cli/tests/catalog_roundtrip.rs` | Он поставил дерево из `scripts/` и `src/lib/` и прочитал контейнер обратно с собственным читателем сайта; со всеми тремя ушли, у него не было предмета. |
+| `web` работа CI, проверка артефакта из васма, два шага `corpus` | Все, что в `.github/workflows/release-dmg.yml`, что проверено выше |
 
-The root `package.json` was replaced rather than deleted: it is now the Tauri
-app's, holding `@tauri-apps/cli`, the pnpm pin and four scripts.
+Корень `package.json` был заменен, а не удален: теперь приложение Tauri, держащее
+`@tauri-apps/cli`, pnpm-пин и четыре сценария.
 
-**Two obligations did not survive the removal. Both are settled as of 2026-08-23.**
+**Два обязательства не выдержали удаления. Оба урегулированы как 2026-08-23.**
 
-1. **The agreement tests — one of four rebuilt.** Four tests on the React side
-   read Rust source and held the two languages to the same facts: columns,
-   corpus authors, editor aliases, and the TLH2 format. They went with
-   `src/lib/`.
+1. **Тесты соглашения – одно из четырех восстановленных.** Четыре теста на стороне React
+   прочитали источник Rust и провели два языка к одним и тем же фактам: колонки, авторы
+   корпуса, псевдонимы редактора и формат TLH2. `src/lib/`.
 
-   The seam that mattered most has a guard again:
-   `frontend/tests/font-stack.test.ts` reads `frontend/src/inventory/canonical.css` and
-   `frontend/src/app.css` and fails if the cuneiform stack in one is not
-   mirrored in the other — in composition, in order, and in being referenced by
-   all three of the frontend's font variables. It runs as `pnpm test:unit`, in the
-   `Check + build (frontend)` CI job, and it is mutation-tested: dropping a face,
-   leaving `--corpus` defined but unused, and reordering the Rust side each make
-   it fail.
+   У шва, который имел значение больше всего, снова есть охрана:
+   `frontend/tests/font-stack.test.ts` читает `frontend/src/inventory/canonical.css` и
+   `frontend/src/app.css` и выходит из строя, если клинописный стек в одном не отражается в
+   другом – в композиции, в порядке и в упоминании всеми тремя переменными шрифта фронтенда.
+   Он работает как `pnpm test:unit`, в `Check + build (frontend)` CI работа, и это проверено
+   мутацией: падение лица, оставляя `--corpus` определенным, но неиспользованным, и
+   переупорядочение части на Rust каждый делает его неисправным.
 
-   **The other three need no test yet, and may never need one.** They guarded a
-   *duplication*: the React application re-declared columns, corpus credits and
-   the TLH2 format in TypeScript, so the two languages could drift. The Svelte
-   application declares none of them — grepping `frontend/src` for columns,
-   editors, corpus or TLH2 returns nothing but the font comment in `app.css`.
-   `COLUMNS` in `cli/src/html.rs` is the single declaration — and stayed one when
-the markup moved to Svelte on 2026-09-01: the `<col>`, the `<th>` and the legend
-line are fragments the crate repeats per column, not a list a template restates.
+   **Другие три еще не нуждаются в тесте, и, возможно, никогда не понадобятся.** Они охраняли
+   *дупликацию*: приложение React повторно объявило столбцы, кредиты корпуса и формат TLH2 в
+   TypeScript, так что два языка могли дрейфовать. Приложение Svelte не объявляет ни одного из
+   них – grepping `frontend/src` для столбцов, редакторов, корпуса или TLH2 возвращает ничего,
+   кроме комментария шрифта в `app.css`. `COLUMNS` в `cli/src/html.rs` является единственной
+   декларацией – и остался один, когда разметка переехала в Svelte 2026-09-01: `<col>`,
+   `<th>` и строка легенды являются фрагментами, крейт повторяется на столбец, а не список
+   шаблон пересказывает.
 
-   So the obligation is conditional, and the condition is worth stating: it
-   returns only if the desktop application **re-declares** one of these facts. If
-   it asks the core for them over IPC — which is what this document has argued
-   for from the start — the duplication never exists and there is nothing to hold
-   in agreement. Prefer that. Write a mirror test only if a mirror is created on
-   purpose.
-2. **`scripts/readme-links.test.mjs` — rehomed.** It checked that the links in
-   `README.md`, `cli/README.md` and `PERFORMANCE.md` resolve; it was never about
-   the site and merely shared a directory with it. It now lives as
-   `frontend/tests/readme-links.test.ts` in the `node` vitest project, beside the
-   font-stack check, and covers three more documents than the original —
-   `docs/FRONTEND-CONTRACT.md`, `docs/TESTING.md` and `docs/FONTS.md`, all of
-   which the removal rewrote. It reports `file:line → target` and is
-   mutation-tested: a link reinstated into the deleted `src/` fails it.
+   Таким образом, обязательство является условным, и условие стоит заявить: оно возвращается
+   только в том случае, если настольное приложение **-объявляет** один из этих фактов. Если
+   оно запрашивает ядро для них по IPC – что этот документ утверждал с самого начала -
+   дублирование никогда не существует и нет ничего, чтобы держать в согласии.
+2. **`scripts/readme-links.test.mjs` – rehomed.** Он проверил, что ссылки в `README.md`,
+   `cli/README.md` и `PERFORMANCE.md` разрешаются; он никогда не был о сайте и просто
+   поделился каталогом с ним. Теперь он живет как `frontend/tests/readme-links.test.ts` в
+   `node` vitest проекте, рядом с проверкой стека шрифтов, и охватывает три документа, чем
+   оригинал – `docs/FRONTEND-CONTRACT.md`, `docs/TESTING.md` и `docs/FONTS.md`, все из которых
+   удаление переписано. Он сообщает `file:line → target` и проверен на мутацию: ссылка,
+   восстановленная в удаленном `src/`, не выполняет его.
 
-**What stayed, and the question that turned out not to exist.** This document
-previously asked whether the ARUN *container* code in `cli/src/catalog.rs` should
-follow the site out. **There is no such code.** `catalog.rs` emits JSON and
-nothing else — no binary packing, no gzip; the container was built entirely by
-`scripts/build-inventory-bin.mjs`, which is already deleted. The question was an
-error in this document, not an open decision.
+**Что осталось, и вопрос, который оказался несуществующим.** В этом документе ранее задавался
+вопрос, должен ли код ARUN*container* в `cli/src/catalog.rs` следовать за сайтом. ** Такого
+кода нет.** `catalog.rs` излучает JSON и ничего другого – никакой бинарной упаковки, никакого
+gzip; контейнер был построен полностью `scripts/build-inventory-bin.mjs`, который уже удален.
+Вопрос был ошибкой в этом документе, а не открытым решением.
 
-What remains is a JSON catalogue with three callers inside the crate
-(`emit_inventory_json`, `fuzz_layers`, `catalog_contract.rs`) — a reasonable
-machine-readable export independent of any browser, kept for that reason. Its
-comments and the test's assertion messages named the deleted script throughout
-and were rewritten on 2026-08-23 to describe the format rather than a reader
-that no longer exists — and again on 2026-08-25, for two the first pass had
-missed: a test's doc comment and the failure text beside it still said the
-script *refuses* a label, in the present tense, which is a diagnosis pointing at
-a file the reader cannot open.
+Остается каталог JSON с тремя абонентами внутри крейта (`emit_inventory_json`, `fuzz_layers`,
+`catalog_contract.rs`) – разумный машиночитаемый экспорт, независимый от любого браузера,
+сохраненный по этой причине. Его комментарии и сообщения утверждения теста назвали удаленный
+сценарий повсюду и были переписаны 2026-08-23, чтобы описать формат, а не читатель, который
+больше не существует – и снова 2026-08-25, для двух первых пропущенных пропусков:
+комментарий дока теста и текст сбоя рядом с ним все еще сказал, что сценарий * опровергает *
+ярлык в настоящем времени, который является диагнозом, указывающим на файл, который читатель
+не может открыть.
 
-**Vercel.** The site was deployed from `src/`. Removing the source does not take
-a running deployment down by itself, but it orphans the project and the next
-push to a watched branch fails. Retiring that project is an act on the Vercel
-account, outside this repository, and it has **not been done**.
+**Vercel.** Сайт был развернут из `src/`. Удаление источника само по себе не приводит к
+запущенному развертыванию, но это ставит под угрозу проект и следующий толчок к наблюдаемому
+филиалу. Уход из этого проекта является действием на учетной записи Vercel, вне этого
+хранилища, и он **не был сделан**.
 
 ---
 
-## 2. What the Rust core is missing
+<a id="2-what-the-rust-core-is-missing"></a>
 
-The core is a good starting point in one important way: **every operation runs
-without a GUI and is already tested that way.** `aruna::run()` takes an optional
-path and returns a `Result<PathBuf>`; `export::build()` takes an archive, a
-destination and a label. Neither needs a window.
+## 2. Что требовалось добавить в ядро Rust
 
-Four things are missing, and each is a real piece of work rather than a
-formality.
+Ядро является хорошей отправной точкой одним важным способом: ** каждая операция выполняется
+без графического интерфейса и уже протестирована таким образом.** `aruna::run()` берет
+дополнительный путь и возвращает `Result<PathBuf>`; `export::build()` берет архив, пункт
+назначения и метки.
 
-### 2.1 Serialization at the boundary
+Четыре вещи отсутствуют, и каждая из них является настоящей работой, а не формальностью.
 
-Since the edition-selection change of 2026-11-24, the core also uses the same locked serde and serde_json as the shell for publisher metadata and provenance in a saved package. Manuscript and presentation types continue to be independent of IPC. The rationale below records the earlier design.
+<a id="21-serialization-at-the-boundary"></a>
 
-~~Dependencies are `dirs`, `memchr`, `thiserror`, `ureq`, `zip`.~~ *Corrected
-2026-10-19:* the core's dependencies are `dirs`, `memchr`, `quick-xml`,
-`thiserror`, `ureq`, `zip`, `unicode-normalization` and, for the PDF, `typst`,
-`typst-layout`, `typst-pdf`, `lopdf` and `skrifa` (`cli/Cargo.toml`); `serde`
-is still not among them. Tauri's IPC needs
-`Serialize`/`Deserialize` on everything crossing the boundary.
+### 2.1 Сериализация на границе компонентов
 
-This is deliberate today — the crate hand-writes both JSON documents it produces
-rather than carry a serialisation dependency. Introducing `serde` for the DTO
-layer is defensible; letting it spread into `ManuscriptRecord`, `Placed` and the
-rest is not. **Put the DTOs in their own module and derive there.**
+С момента изменения выбора издания 2026-11-24 ядро также использует те же заблокированные
+serde и serde_json, что и оболочка для метаданных и происхождения издателей в сохраненном
+пакете. Рукописи и типы презентаций по-прежнему независимы от IPC. В приведенном ниже
+обосновании записан более ранний дизайн.
 
-### 2.2 Progress — done
+~~Зависимости являются `dirs`, `memchr`, `thiserror`, `ureq`, `zip`.~~ *Исправлено 2026-10-19*
+Зависимости ядра являются `dirs`, `memchr`, `quick-xml`, `thiserror`, `ureq`, `zip`,
+`unicode-normalization` Для PDF-файлов, `typst`, `typst-layout`, `typst-pdf`, `lopdf` и
+`skrifa` (`cli/Cargo.toml`); `serde` Потребности МПК Таури по-прежнему не входят в их число.
+`Serialize`/`Deserialize` Все, что пересекает границу.
 
-The core used to report progress by printing to stderr: 17 call sites across six
-modules (`lib.rs`, `cache.rs`, `download.rs`, `archive.rs`, `zenodo.rs`,
-`export/mod.rs`). A GUI cannot show that, and a library that prints is a library
-that cannot be embedded.
+Сегодня это преднамеренно – крейт вручную записывает оба документа JSON, которые он
+производит, а не несет зависимость от сериализации. Введение `serde` для слоя DTO оправдано;
+позволяя ему распространяться на `ManuscriptRecord`, `Placed`, а остальное нет. ** Поместите
+DTO в свой собственный модуль и выведите туда. **
 
-`cli/src/progress.rs` now holds the sink. `Event` is one variant per stage,
-carrying the numbers and paths rather than a formatted line; `Progress` is the
-one-method trait (`Send + Sync`, `&self`) that receives them. Two
-implementations ship: `Stderr`, which prints exactly what the 17 printed, and
-`Silent`, which the test suite runs with.
+<a id="22-progress--done"></a>
 
-The sink is threaded as an explicit last parameter — `run`, `obtain_archive`,
-`download_verified`, `download_file`, `parse_zip`, `parse_zip_timed`,
-`export::build` — rather than installed globally, because two conversions
-running at once in one process must not share it.
+### 2.2 Передача хода работы выполнена
 
-Two of the 17 never got a sink at all: `cache::lookup` returns a `Lookup`
-saying *why* it missed, and `Replaced::committed` hands back the path it could
-not remove. Both facts are reported by the caller that has the sink, which keeps
-`cache.rs` and a `Drop` guard free of any opinion about who is listening.
-`zenodo::report` is gone; `zenodo::advice` composes the prose and the caller
-says it.
+Ядро, используемое для сообщения о прогрессе путем печати на stderr: 17, вызывает сайты через
+шесть модулей (`lib.rs`, `cache.rs`, `download.rs`, `archive.rs`, `zenodo.rs`,
+`export/mod.rs`). GUI не может показать это, и библиотека, которая печатает, является
+библиотекой, которая не может быть встроена.
 
-Behaviour is unchanged: `Event`'s `Display` is the CLI's wording, pinned string
-by string by `the_wording_is_what_the_core_used_to_print`, and the CLI process
-tests still read the same lines off stderr.
+`cli/src/progress.rs` теперь удерживает приемник событий. `Event` – это один вариант на стадии,
+несущий числа и пути, а не отформатированную линию; `Progress` – это однометодическая черта
+(`Send + Sync`, `&self`), которая их получает. Два варианта реализации: `Stderr`, который
+печатает именно то, что напечатано 17, и `Silent`, с которым работает тестовый набор.
 
-What a Tauri command implements is `Progress` over an `ipc::Channel` — one
-`report` that maps the variant to a serialisable DTO and sends it. `Event` is
-deliberately not `#[non_exhaustive]`, so a new stage is a compile error in the
-frontend layer rather than a silently dropped line.
+Явный последний параметр – `run`, `obtain_archive`, `download_verified`, `download_file`,
+`parse_zip`, `parse_zip_timed`, `export::build` – вместо того, чтобы устанавливаться
+глобально, потому что два преобразования, выполняемые одновременно в одном процессе, не должны
+совместно использовать его.
 
-### 2.4bis Presentation model — done
+Двое из 17 вообще не получили приемник событий: `cache::lookup` возвращает `Lookup`, говоря *почему*
+он пропустил, и `Replaced::committed` возвращает путь, который он не мог удалить. Оба факта
+сообщаются абонентом, у которого есть приемник событий, которая сохраняет `cache.rs` и `Drop` стражу,
+свободную от какого-либо мнения о том, кто слушает. `zenodo::report` ушел; `zenodo::advice`
+составляет прозу, и абонент говорит это.
 
-**2026-08-21.** `cli/src/presentation.rs`. `CorpusPresentation` → `GroupPresentation`
-→ `FragmentPresentation`: what a reader is shown, decided once and rendered
-many times.
+Поведение не изменилось: `Event` `Display` – это формулировка CLI, прикрепленная строка за
+строкой `the_wording_is_what_the_core_used_to_print`, и тесты процесса CLI по-прежнему читают
+те же строки от stderr.
 
-It absorbs the three decisions the renderers each used to make on their own —
-which of a manuscript's two names to print, where a link points *from the page
-that carries it*, and which facts a row shows when some are absent. Those are
-not properties of a manuscript and not properties of HTML, and having them in
-two places is how the inventory and the CTH pages came to name and link the same
-document slightly differently.
+То, что реализует команда Tauri, – это `Progress` по сравнению с `ipc::Channel` – одним
+`report`, который отображает вариант на серийный DTO и отправляет его. `Event` намеренно не
+`#[non_exhaustive]`, поэтому новый этап – это ошибка компиляции в интерфейсном слое, а не
+бесшумно выпадающая линия.
 
-It does **not** absorb escaping (the renderer's, and different for text,
-attribute and URL), styling, or counts that are a `len()`.
+<a id="24bis-presentation-model--done"></a>
 
-`the_renderers_take_their_decisions_from_here` pins the separation as a property
-of the source rather than of one document's output: `html.rs` and
-`export/inventory.rs` may no longer contain `cth.is_some()`, `!= MISSING`,
-`href(&`, `GROUP_INDEX` or `group_runs(` outside their test modules.
+### 2.4bis Модель представления реализована
 
-**Borrowed, not owned**, and this is the part that matters for the DTO. The
-corpus is 23 936 records whose strings are already in memory; an owning
-presentation would allocate tens of megabytes to say the same thing twice. The
-lifetimes suit HTML ~~and suit a future PDF~~ – same process, same pass over the
-same data; the PDF, written since 2026-09-30, is built from the document model
-rather than from this one. They do **not** suit IPC: a value crossing a process boundary has to
-outlive the call. So the Tauri DTO is a separate owning type built from this one
-by copying, in its own module where `serde` is derived without spreading inward
-(§2.1). **This model is not IPC-ready as it stands, and is not meant to be** —
-it is the layer the DTO will be built from.
+**2026-08-21.** `cli/src/presentation.rs`. `CorpusPresentation` → `GroupPresentation` →
+`FragmentPresentation`: что показан считыватель, решено один раз и многократно отрисовано.
 
-Verified behaviour-preserving rather than assumed: the package rebuilt after the
-refactor is byte-for-byte the one built before it — zero differences. The file
-count read 24 601 here, from the era when the package carried a page per CTH
-folder; the package this refactor was verified against held 23 938 files — the
-count from 2026-08-23, when those pages went, measured again on 2026-09-06. It
-holds 23 940 since 2026-09-17, when the packaged font and the text of its terms
-went in (`4d2caf2`).
+Он поглощает три решения, которые каждый из рендеров использовал для принятия самостоятельно –
+какое из двух имен рукописи печатать, где ссылка указывает * со страницы, которая несет его *,
+и какие факты строка показывает, когда некоторые отсутствуют. Это не свойства рукописи и не
+свойства HTML, и наличие их в двух местах – это то, как опись и страницы CTH стали
+называть и связывать один и тот же документ немного по-разному.
 
-### 2.3 Cancellation — done
+Он **не** поглощает бегство (рендерера и отличается для текста, атрибута и URL), стиль или
+подсчеты, которые являются `len()`.
 
-**2026-08-21.** `cli/src/job.rs`. `Cancel` is an atomic flag with cloneable
-handles; `Job` carries it together with the progress sink and a `JobId`, and is
-passed as the one parameter a long operation takes from its caller.
+`the_renderers_take_their_decisions_from_here` определяет разделение как свойство источника, а
+не выходного сигнала одного документа: `html.rs` и `export/inventory.rs` больше не могут
+содержать `cth.is_some()`, `!= MISSING`, `href(&`, `GROUP_INDEX` или `group_runs(` вне своих
+испытательных модулей.
 
-Checked between units of work, never inside one: between archive entries,
-between documents, between 64 KiB download chunks, and before each download
-attempt. The backoff between attempts is slept in slices so a cancelled run does
-not sit out sixteen seconds nobody is waiting for.
+**Заслуженный, не принадлежащий**, и это та часть, которая имеет значение для DTO. Корпус 23
+936 записей, чьи строки уже находятся в памяти; собственная презентация выделит десятки
+мегабайт, чтобы сказать одно и то же дважды. Жизни подходят HTML ~~и подходят будущему PDF~~
+- тот же процесс, тот же переход по тем же данным; PDF, написанный с момента 2026-09-30,
+построен из модели документа, а не из этой. Они делают **, а не** костюм IPC: значение,
+пересекающее границу процесса, должно пережить вызов. Так что Tauri DTO – это отдельный тип
+владения, построенный из этого, путем копирования, в своем собственном модуле, где `serde`
+получен без распространения внутрь (§ 2.1). ** Эта модель не готова к IPC, как она стоит, и не
+предназначена для ** – это слой, из которого будет построен DTO.
 
-A cancellation travels as `ArunaError::Cancelled { phase }` — an outcome rather
-than a fault. It is an error so that it propagates out of a loop nested five
-calls deep without every function between growing a third return case, and
-because the cleanup a `?` triggers on the way out is exactly the cleanup a
-cancelled run needs: the staging directory removes itself because it was never
-published, and the scratch file because it was never committed. Stopping and
-failing leave the same thing behind, by the same mechanism.
+Верифицированное поведение-сохранение, а не предполагаемое: пакет, перестроенный после
+рефактора, является байт-за-байтом того, который был построен до него – нулевые различия.
+Количество файлов читается здесь 24 601, начиная с эпохи, когда пакет переносил страницу в
+папку CTH; пакет, этот рефактор был проверен на удерживаемые 23 938 файлы – количество от
+2026-08-23, когда эти страницы шли, измерено снова 2026-09-06. Он держит 23 940 с
+2026-09-17, когда упакованный шрифт и текст его терминов вошли (`4d2caf2`).
 
-`tests/cancellation.rs` (9 tests) asserts what actually matters: a cancelled
-build publishes nothing, a cancelled *rebuild* leaves the package the reader
-already had byte for byte, a late cancellation does not undo a finished run, and
-a run that is never cancelled produces exactly the package an unattended one
-does. Cancellation is triggered from a progress sink at a named stage rather
-than from a timer, so no test here depends on how busy the machine is.
+<a id="23-cancellation--done"></a>
 
-The CLI creates a handle and never sets it. Ctrl-C remains the terminal's
-answer; the flag exists so the same core can be driven by a window with a Cancel
-button.
+### 2.3 Отмена реализована
 
-### 2.5 Application services — done
+**2026-08-21.** `cli/src/job.rs`. `Cancel` представляет собой атомный флаг с клонируемыми
+ручками; `Job` несет его вместе с приемником событий прогресса и `JobId` и пропускается по одному
+параметру, который длительная операция берет у своего вызывающего.
 
-**2026-08-21.** `cli/src/app.rs`. The scenarios a front end invokes, named once,
-each taking a typed request and a `Job` and returning an owned report. Today
-they are `build_corpus` — the whole run, which is what the binary drives — and
-`build_package`, the export under it. There was a third, `build_inventory`, for
-the standalone inventory the program wrote beside the package; 2.3.0 gave that
-artifact up and the scenario with it, rather than leave a public function with
-no caller.
+Проверяется между блоками работы, никогда внутри одного: между записями в архиве, между
+документами, между кусками загрузки 64 KiB и перед каждой попыткой загрузки. Отступление между
+попытками спит в ломтиках, поэтому отмененный запуск не высиживает шестнадцать секунд, которых
+никто не ждет.
 
-This is the layer where borrowing stops. Everything below it borrows because it
-runs in one pass over data the caller holds; a report outlives the call and a
-window's copy has to survive the archive being dropped.
+Отмена проходит как `ArunaError::Cancelled { phase }` – результат, а не ошибка. Это ошибка,
+так что она распространяется из цикла, вложенного пять вызовов глубоко без каждой функции
+между ростом третьего возвращаемого случая, и потому что очистка `?` запускает на выходе
+именно очистку отмененных потребностей запуска: каталог постановки удаляет себя, потому что он
+никогда не был опубликован, и файл царапины, потому что он никогда не был совершен. Остановка
+и отказ оставляют то же самое позади, по тому же механизму.
 
-`Failure` is the error as a front end can act on it: a stable machine code
-(`network`, `checksum`, `collision`, `cancelled`, …), the phase, one sentence,
-`retryable`, and `cancelled`. The retryable flag is the distinction that matters
-— a busy server is worth another attempt, a checksum mismatch is not, and an
-interface offering *Retry* for the second would invite someone to download
-71 MiB to get the same answer.
+`tests/cancellation.rs` (9 тесты) утверждает, что на самом деле имеет значение: отмененная
+сборка ничего не публикует, отмененная * восстановление* оставляет пакет, который читатель уже
+имел байт за байтом, поздняя отмена не отменяет завершенный прогон, и прогон, который никогда
+не отменяется, производит именно тот пакет, который делает незамеченный. Отмена запускается из
+приемника событий о ходе работы на названной стадии, а не из таймера, поэтому ни один тест здесь не зависит
+от того, насколько занята машина.
 
-`main.rs` calls through this layer rather than past it. A binary that reached
-directly for `aruna::run` would be the second answer to "what does building the
-inventory come to", which is what the layer exists to prevent.
+Ctrl-C остается ответом терминала; флаг существует, поэтому одно и то же ядро может
+управляться окном с кнопкой «Отменить».
 
-**Still not serialisable, on purpose.** Deriving `serde` here is one line per
-type plus a dependency, added when there is something to serialise for. Adding
-it now would be a dependency with no consumer, and §2.1 above is the standing
-decision that it must not spread inward past this module.
+<a id="25-application-services--done"></a>
 
-### 2.4 Single-threaded
+### 2.5 Сервисы приложения реализованы
 
-There is one `thread::spawn` in the whole crate and it is in a test helper. That
-is not a fault — the export is I/O-bound and takes 2.7 s of user CPU — but there
-is no bounded-concurrency mechanism to build on either. If conversion turns out
-to need parallelism, the limit must be explicit from the first line.
+**2026-08-21.** `cli/src/app.rs`. Сценарии, которые запрашивает передняя часть, названные один
+раз, каждый принимает типизированный запрос и `Job` и возвращает принадлежащий отчет. Сегодня
+они `build_corpus` – весь запуск, который является тем, что двоичные диски – и
+`build_package`, экспорт под ним. Была третья, `build_inventory`, для автономного описи
+программа написала рядом с пакетом; 2.3.0 дал этот артефакт и сценарий с ним, а не оставить
+публичную функцию без абонента.
 
-### What is already right
+Все, что ниже него, заимствует, потому что оно проходит в одном проходе над данными, которые
+хранит абонент; отчет переживет вызов, и копия окна должна выжить после того, как архив будет
+удален.
 
-- Errors are a single `ArunaError` enum with `thiserror`, carrying paths and
-  causes. It maps cleanly to a structured IPC error; it needs `Serialize` and a
-  stable discriminant, not redesigning.
-- Destination checking already refuses a path that is not the exporter's own,
-  refuses a symlink, and never follows one.
-- The write path is atomic and self-cleaning (`Staging`, `Replaced`,
-  `paths::write_atomic`).
-- Bounds exist and are tested: 1 GiB per download, 64 MiB per document, a
-  bounded directory walk.
+`Failure` – это ошибка, так как передний конец может действовать на него: стабильный машинный
+код (`network`, `checksum`, `collision`, `cancelled`,...), фаза, одно предложение, `retryable`
+и `cancelled`. Перезаряжаемый флаг – это различие, которое имеет значение – занятой сервер
+стоит другой попытки, несоответствие контрольной суммы, и интерфейс, предлагающий *Retry* для
+второго, пригласит кого-то загрузить 71 MiB, чтобы получить тот же ответ.
+
+`main.rs` вызывает через этот слой, а не мимо него. Бинарный, который достиг непосредственно
+для `aruna::run` будет вторым ответом на то, «что делает построение описи приходит»,
+который является то, что слой существует, чтобы предотвратить.
+
+**До сих пор не может быть сериализован по назначению.** Получение `serde` здесь – одна
+строка на тип плюс зависимость, добавленная, когда есть что-то для сериализации. Добавление
+его сейчас было бы зависимостью без потребителя, и §2.1 выше – постоянное решение о том, что
+он не должен распространяться внутрь мимо этого модуля.
+
+<a id="24-single-threaded"></a>
+
+### 2.4 Однопоточное выполнение
+
+Во всем крейте есть один `thread::spawn`, и он в помощнике теста. Это не ошибка – экспорт
+I/O-bound и занимает 2.7 s пользовательского процессора – но нет механизма ограниченной
+параллели, чтобы построить на них. Если конверсия оказывается необходимой параллелизмом,
+предел должен быть явным с первой строки.
+
+<a id="what-is-already-right"></a>
+
+### Готовые решения
+
+- Ошибки представляют собой единый список `ArunaError` с `thiserror`, несущий пути и причины.
+  Он четко отображает структурированную ошибку IPC; ему нужен `Serialize` и стабильный
+  дискриминант, а не редизайн.
+- Проверка направления уже отказывается от пути, который не принадлежит экспортеру,
+  отказывается от симлика и никогда не следует за ним.
+- Путь записи атомарный и самоочищающийся (`Staging`, `Replaced`, `paths::write_atomic`).
+- Связи существуют и тестируются: 1 GiB для загрузки, 64 MiB для документа, ограниченная
+  прогулка каталога.
 
 ---
 
-## 3. The IPC contract, as it was written
+<a id="3-the-ipc-contract-as-it-was-written"></a>
 
-Implementation layout, 2026-11-17: the six command declarations and their shared
-registration are in `src-tauri/src/commands.rs`; DTOs and event projections are
-in `dto.rs`, the job lifecycle in `build.rs`, and package reading in `read.rs`.
-`lib.rs` starts the application. This is a module split: command names,
-arguments, serialised responses, events and `frontend/src/bindings.ts` are
-unchanged. The dated contract below continues to apply.
+## 3. Первоначальный контракт IPC
 
-Written on 2026-09-02, when the window stopped being a viewer over
-`~/Downloads` and became the program's front door. Six commands and one event,
-and the names are part of the contract.
+макет реализации, 2026-11-17 Шесть командных деклараций и их общая регистрация находятся в
+`src-tauri/src/commands.rs`DTO и прогнозы событий находятся в `dto.rs`Жизненный цикл работы в
+`build.rs`и пакетное чтение в `read.rs`. `lib.rs` Это модульное разделение: имена команд,
+аргументы, сериализованные ответы, события и `frontend/src/bindings.ts` Датированный контракт
+ниже продолжает применяться.
 
-**Current launch and command surface.** Commands live in the modules under `src-tauri/src/commands/`.
-`commands::contract()` registers them and supplies the generated bindings.
+Написано 2026-09-02, когда окно перестало быть зрителем над `~/Downloads` и стало входной
+дверью программы. Шесть команд и одно событие, а имена являются частью контракта.
 
-On launch, `corpus_location` and `corpus_overview` determine the initial view.
-An installed package with an inventory and readable statistics opens directly
-in `ReaderScreen`. Reading uses local files and starts no update. Without a
-package the window offers to build one. A successful build leaves the report
-on screen until the user closes the window or chooses another action.
+**Текущий запуск и поверхность команд.** Команды живут в модулях под
+`src-tauri/src/commands/`. `commands::contract()` регистрирует их и поставляет сгенерированные
+привязки.
 
-The builder keeps the fixed 800 × 600 configuration. `reader_window` makes
-the native window resizable and maximizable and centers a 1600 × 1200 point
-frame, including the title bar. If either dimension exceeds the work area,
-maximize the window instead. The app menu item `Собрать...` follows About
-and opens or focuses the builder. Both `main` and `builder` are excluded
-from window-state restoration. The webview needs no
-additional window permissions.
+При запуске `corpus_location` и `corpus_overview` определяют первоначальный вид. Установленный
+пакет с описью и читаемой статистикой открывается непосредственно в `ReaderScreen`. Чтение
+использует локальные файлы и не запускает обновление. Без пакета окно предлагает построить
+один. Успешная сборка оставляет отчет на экране до тех пор, пока пользователь не закроет окно
+или не выберет другое действие.
 
-| command | in | out |
+Конструктор сохраняет фиксированную конфигурацию 800 × 600. `reader_window` делает нативное
+окно измеримым и максимизируемым и центрирует точечный кадр 1600 × 1200, включая строку
+заголовка. Если какое-либо измерение превышает рабочую область, максимизируйте окно. Пункт
+меню приложения `Собрать...` следует О и открывает или фокусирует конструктор. Оба `main` и
+`builder` исключены из восстановления состояния окна. Веб-видение не нуждается в
+дополнительных разрешениях окна.
+
+| командовать | в | выходить |
 |---|---|---|
-| `startup_font_check_failed` | — | whether the startup font check failed |
-| `reader_window` | — | switch to the reader geometry, or return a Russian error sentence |
-| `corpus_tree` | package path | CTH groups with searchable fragment references |
-| `corpus_fragment` | package path, CTH number, fragment ID | pages, metadata and PDF availability |
-| `save_pdf` | package path, CTH number, fragment ID | copy the existing PDF to a destination chosen in the native dialog |
-| `corpus_location` | — | where the package and the inventory go, and whether they are there |
-| `corpus_overview` | package path | counts or their read error, optional XML summary and edition caption from the same manifest read |
-| `corpus_edition` | package path | optional caption for the installed edition |
-| `corpus_update` | package path | whether a newer compatible edition is available |
-| `build_update` | verified package path | `BuildReport`, or `BuildFailure` |
-| `corpus_stats` | package path | counts, the CTH spread, the writing counters, and which of the two answered |
-| `corpus_xml` | package path | how many documents the document model refuses (`objected_to`, the one number with a consequence: not converted), its parts — refused by the parser (`unread`), accepted by the parser but not well-formed XML, well-formed XML but not namespace-well-formed — and the name, reason and position of each |
-| `open_inventory` | inventory path | nothing, or one sentence saying why it did not open |
-| `build_corpus` | a destination folder, or nothing for the downloads folder | `BuildReport`, or `BuildFailure` |
-| `cancel_build` | — | nothing; the confirmation arrives as the failure |
+| `startup_font_check_failed` | — | Проверка шрифта стартапа не удалась |
+| `reader_window` | — | переключитесь на геометрию читателя или верните российское предложение об ошибке. |
+| `corpus_tree` | Путь пакета | CTH группы с доступными для поиска ссылками на фрагменты |
+| `corpus_fragment` | Путь пакета, номер CTH, идентификатор фрагмента | страницы, метаданные и доступность PDF |
+| `save_pdf` | Путь пакета, номер CTH, идентификатор фрагмента | копировать существующий PDF в пункт назначения, выбранный в родном диалоге; |
+| `corpus_location` | — | куда идет пакет и опись, и есть ли они там |
+| `corpus_overview` | Путь пакета | подсчеты или их ошибка чтения, необязательное резюме XML и подпись к изданию из того же манифеста |
+| `corpus_edition` | Путь пакета | необязательная подпись к установленному изданию |
+| `corpus_update` | Путь пакета | Доступно ли новое совместимое издание |
+| `build_update` | Проверенный путь пакета | `BuildReport` или `BuildFailure` |
+| `corpus_stats` | Путь пакета | Взвешивание, распространение CTH, счетчики записи и какой из двух ответов |
+| `corpus_xml` | Путь пакета | Сколько документов модель документа отказывается (`objected_to`, одно число с следствием: не конвертируется), его части – отказано парсером (`unread`), приняты парсером, но не хорошо сформированным XML, хорошо сформированным XML, но не пространством имен-хорошо сформированным – и название, причина и положение каждого |
+| `open_inventory` | путь описи | ничего, или одно предложение, говорящее, почему оно не открылось. |
+| `build_corpus` | папка назначения, или ничего для папки загрузки | `BuildReport` или `BuildFailure` |
+| `cancel_build` | — | Ничего; подтверждение приходит как неудача. |
 
-`open_inventory` is here rather than in the window because a permission is not
-a scope. `opener:allow-open-path` enables the plugin's `open_path` command and
-leaves its path scope empty — the plugin's own description says so — and an
-empty scope refuses every path, which is what the window got from 2026-09-02 to
-2026-09-07: `Not allowed to open path …`, in English and carrying a path, twice
-against §3. No scope could have been written, either: «Собрать в папку…» puts
-the inventory wherever a person chose, and a scope of `**` is not a scope.
+`open_inventory` находится здесь, а не в окне, потому что разрешение не является областью.
+`opener:allow-open-path` позволяет команде плагина `open_path` и оставляет область его пути
+пустой – так говорит собственное описание плагина – и пустая область отказывается от каждого
+пути, который является тем, что окно получило от 2026-09-02 до 2026-09-07:
+`Not allowed to open path …`, на английском языке и неся путь, дважды против § 3. Ни одна
+область не могла быть написана, либо: «Соблюдайте порядок...» помещает опись, где человек
+выбрал, и область `**` не является областью.
 
-When opening an inventory, the Rust command checks the path in this order.
+При открытии описи команда Руста проверяет путь в этом порядке.
 
-1. Read the requested package name from the HTML filename using the core's
-   edition naming rules. For example, Beta 0.4 uses
-   `TLHdig_Beta_0.4/TLHdig_Beta_0.4.html`.
-2. If the file is inside its matching package, check the directory containing
-   that package. Only the selected library folder and Downloads can trigger
-   recovery. A symbolic link to either folder also qualifies when it resolves
-   to the same directory. Recovery runs before checking that the file exists
-   because it may restore the file.
-3. Check the inventory on disk. The HTML file must be a regular file and
-   neither it nor its immediate parent may be a symbolic link. Edition names
-   must match the enclosing folder. The standalone names `TLHdig.html` and
-   `TLHdig_Beta_0.3.html` are accepted in other folders as well.
+1. Прочитайте запрашиваемое имя пакета из имени файла HTML, используя правила именования ядра.
+   Например, Beta 0.4 использует `TLHdig_Beta_0.4/TLHdig_Beta_0.4.html`.
+2. Если файл находится внутри своего пакета для сопоставления, проверьте каталог, содержащий
+   этот пакет. Только выбранная папка библиотеки и Загрузки могут вызвать восстановление.
+   Символическая ссылка на любую папку также квалифицируется, когда она решается на одну и ту
+   же папку. Восстановление выполняется до проверки того, что файл существует, потому что он
+   может восстановить файл.
+3. Проверяйте опись на диске. HTML-файл должен быть обычным файлом и ни он, ни его
+   непосредственный родитель не могут быть символической ссылкой. Имена изданий должны
+   соответствовать прилагаемой папке. Отдельные имена `TLHdig.html` и `TLHdig_Beta_0.3.html`
+   принимаются и в других папках.
 
-The [opening tests](../src-tauri/src/tests/opening.rs) cover filenames and
-links. The [package command tests](../src-tauri/src/tests/package_commands.rs)
-exercise recovery through a folder alias and opening a standalone inventory.
+[вступительные испытания](../src-tauri/src/tests/opening.rs) покрывает имена файлов и ссылки.
+[пакет командных тестов](../src-tauri/src/tests/package_commands.rs) восстанавливает данные
+через псевдоним папки и открывает отдельный опись.
 
-The command opens legacy inventories in the current layout when a saved package
-manifest accounts for every original document link. The core renders the page from
-the manifest and the shell writes it to the app cache on a blocking worker. The file
-URL in the page resolves the existing links to the original package. The package is
-read only. The original inventory is used when it already has the current layout,
-when its links cannot be reproduced, or when the cache cannot be used.
+Команда открывает унаследованные кадастры в текущем макете, когда сохраненный манифест пакета
+учитывает каждую исходную ссылку документа. Ядро выводит страницу из манифеста и оболочка
+записывает ее в кеш приложения на блокировщике. URL-адрес файла на странице разрешает
+существующие ссылки на оригинальный пакет. Пакет читается только. Оригинальный опись
+используется, когда у него уже есть текущий макет, когда его ссылки не могут быть
+воспроизведены или когда кеш не может быть использован.
 
-| event | payload |
+| событие | грузоподъемность |
 |---|---|
 | `build-progress` | `{ job, stage, done, total, built, manuscripts, groups, note }` |
 
-**Every package carries a PDF of each document** (owner's decision of
-2026-10-18: from 3.0.0 the program builds only with PDFs). The PDF phase
-crosses as its own stage, `writing-pdfs`: the announcement carries `done: 0`,
-`total`, every placed document, and `built: 0`; each tick carries `done`,
-`total` and `built`, the PDFs built rather than refused, all three the core's
-numbers as they are. `built` is `null` only before the phase begins; every
-event after it carries the last count. `BuildReport.pdfs` is `{ built,
-refused }` from the core's `PackageReport::pdfs`, never `null`. The shell test
-`the_pdf_phase_reaches_the_window` builds a small archive and holds what the
-wire carries.
+**Каждый пакет несет PDF каждого документа** (решение владельца 2026-10-18: от 3.0.0
+программа строит только с PDF-файлами). `writing-pdfs`: объявление несет `done: 0`, `total`,
+каждый размещенный документ и `built: 0`; каждый клещ несет `done`, `total` и `built`,
+PDF-файлы построены, а не отказано, все три номера ядра, как они есть. `built` является `null`
+только до начала фазы; каждое событие после него несет последнее количество.
+`BuildReport.pdfs` является `{ built, refused }` от ядра `PackageReport::pdfs`, никогда
+`null`. Тест оболочки `the_pdf_phase_reaches_the_window` строит небольшой архив и удерживает
+то, что несет провод.
 
-A successful build returns `BuildReport.warnings` (empty on an ordinary run).
-The completion screen shows each warning beside the package path if saving
-the edition receipt or the last library folder failed. The inventory remains available.
+Успешная сборка возвращает `BuildReport.warnings` (пустая на обычном ходу). На экране
+завершения отображается каждое предупреждение рядом с маршрутом пакета, если сохранение
+квитанции об издании или последней папки библиотеки не удалось. Опись остается доступным.
 
-**The fonts.** `build_corpus` asks Tauri for the application's resource
-directory at the moment of the build and hands the core
-`window_request(resource_dir)`, its one argument being that directory, not a
-choice: the fonts are `resource_dir/fonts`. With no resource directory the
-fonts are `None` and the core refuses `font_missing` before any work, so the
-window never looks for fonts anywhere else. The fonts are checked once, by the
-core, in `app::load_fonts`. The shell checks the installed resources at
-startup and logs the exact cause. The build screen shows a reinstall notice
-if that check failed, while the existing inventory remains available.
-The build checks the current files and returns its own error. `font_missing`
-and `font_altered` get
-their own sentence and the usual actions of a refusal, like any other code.
+**Шрифты.** `build_corpus` запрашивает у Таури каталог ресурсов приложения в момент сборки и
+передает ядро `window_request(resource_dir)`, одним из аргументов которого является то, что
+каталог не является выбором: шрифты `resource_dir/fonts`. Без каталога ресурсов шрифты `None`
+и ядро отказывается `font_missing` перед любой работой, поэтому окно никогда не ищет шрифты
+где-либо еще. Шрифты проверяются один раз, ядром, в `app::load_fonts`. Шкала проверяет
+установленные ресурсы при запуске и регистрирует точную причину. Экран сборки показывает
+уведомление о переустановке, если эта проверка не удалась, в то время как существующий
+опись остается доступным. Сборка проверяет текущие файлы и возвращает свою ошибку.
+`font_missing` и `font_altered` получают свое собственное предложение и обычные действия
+отказа, как и любой другой код.
 
-The number the window compares refused PDFs with, `objected_to`, does not
-cross in `BuildReport`: the core's `PackageReport::pdfs` carries built and
-refused and nothing finer, and the split lives only in the manifest's `xml`
-section. After every successful build the window calls `corpus_overview` for the
-published path in the report. The same command supplies the opening screen.
-Each section is decoded independently. A missing or invalid XML summary or
-edition caption leaves the available counts and inventory usable. Group distribution and XML
-explanations also appear immediately after building into a chosen folder. The
-three headline totals come from the build report. If either read fails, the
-other details and the inventory action remain available. The separate «Без PDF»
-line appears only when refusals exceed the known XML objections.
+Число, которое окно сравнивает отклоненные PDF-файлы с, `objected_to`, не пересекается в
+`BuildReport`: ядро `PackageReport::pdfs` несет построенное и отклоненное и ничего более
+тонкого, а разделение живет только в разделе манифеста `xml`. После каждой успешной сборки
+окно вызывает `corpus_overview` для опубликованного пути в отчете. Одна и та же команда
+поставляет открывающийся экран. Каждый раздел декодируется независимо. Отсутствующее или
+недействительное резюме XML или подпись к изданию оставляет доступные счета и опись
+пригодными для использования. Распределение группы и XML-объяснения также появляются сразу
+после встраивания в выбранную папку. Три итоговых заголовка приходят из отчета о сборке. Если
+либо чтение не удается, другие детали и действие описи остаются доступными. Отдельная
+строка «B» PDF появляется только тогда, когда отказы превышают известные возражения XML.
 
-In rebuild mode the window gets the installed edition caption from `corpus_overview` and queries the permanent TLHdig collection with `corpus_update`. It passes the same installed package path to `build_update`. Rust keeps a separate verification result for each path and consumes it only when that build acquires the build slot. A busy refusal leaves the result available. The saved inventory remains available throughout the update. A failed or cancelled update returns to its summary. The published inventory identifies the verified archive actually opened. See [corpus editions](CORPUS-EDITIONS.md).
+В режиме восстановления окно получает установленную подпись к изданию от `corpus_overview` и
+запрашивает постоянную коллекцию TLHdig с `corpus_update`. Он проходит тот же установленный
+путь пакета к `build_update`. Rust сохраняет отдельный результат проверки для каждого пути и
+потребляет его только тогда, когда эта сборка приобретает слот сборки. Загруженный отказ
+оставляет результат доступным. Сохраненный опись остается доступным на протяжении всего
+обновления. Неудавшееся или отмененное обновление возвращается к его резюме. Опубликованный
+опись идентифицирует фактически открытый проверенный архив. См.
+[Корпусные издания](CORPUS-EDITIONS.md).
 
-**The types are generated, not written twice.** `frontend/src/bindings.ts` comes
-out of the same declarations that register the commands — specta 2.0.0-rc.25,
-tauri-specta 2.0.0-rc.25, specta-typescript 0.0.12, pinned exactly because that
-family has no stable release for Tauri 2 and §3.5 of the specification
-anticipated it. The file is committed and a Rust test rebuilds it and fails on
-any difference, the same discipline the inventory's artifacts live under; it is
-not written at start-up, because a debug run would then edit the working tree.
-`cargo test -p aruna-desktop -- --ignored regenerate` refreshes it.
+**Типы генерируются, а не пишутся дважды.** `frontend/src/bindings.ts` выходит из тех же
+деклараций, которые регистрируют команды – specta 2.0.0-rc.25, tauri-specta 2.0.0-rc.25,
+specta-typescript 0.0.12, прикрепленный именно потому, что это семейство не имеет стабильного
+выпуска для Tauri 2 и §3.5 ожидаемой спецификации. Файл совершен и тест Rust восстанавливает
+его и терпит неудачу при любой разнице, той же дисциплине артефакты описи живут под; он не
+написан при запуске, потому что отладочный запуск будет затем редактировать рабочее дерево.
+`cargo test -p aruna-desktop -- --ignored regenerate` обновляет его.
 
-This closed a hazard that was named here in advance and had no test behind it:
-Tauri expects a command's arguments in camelCase, and the first two-word
-argument is where a hand-written call site silently stops matching. The first
-two-word argument was `local_archive`, and it arrived with the generator that
-spells it — then left on 2026-09-06 with the archive picker, so no command takes
-a two-word argument today. The generator stays: a guard removed the day its
-instance disappears is a guard that will not be there when the next one arrives,
-and this one has already been the difference between a typo caught at build time
-and a call that fails only when someone clicks.
+Это закрыло опасность, которая была названа здесь заранее и не имела никакого теста за ним:
+Таури ожидает аргументы команды в верблюжьем кейсе, и первый аргумент из двух слов – это когда
+рукописный сайт вызова молча останавливает соответствие. Первый аргумент из двух слов был
+`local_archive`, и он прибыл с генератором, который пишет его – затем оставлен 2026-09-06 с
+архивным наборщиком, поэтому ни одна команда не берет аргумент из двух слов сегодня. Генератор
+остается: охранник удален в день, когда его экземпляр исчезает, является охранником, которого
+не будет, когда следующий прибывает, и этот уже был разницей между опечаткой, пойманной во
+время сборки, и вызов, который терпит неудачу только когда кто-то щелкает.
 
-**`corpus_xml` reads the manifest and nothing else, and that is deliberate.**
-`corpus_stats` has a second answer — walking the directory — because a package
-can be on disk with its manifest gone, and two counts are better than none.
-This command has no such fallback: the numbers were produced by the pass that
-laid the files out, and a second count written in different code is a second
-behaviour that drifts from the first at the next edit. A package built before
-2026-09-06 carries no `xml` section and gets a refusal of its own rather than
-zeros — no document being unreadable and nobody having looked are different
-facts, and on a screen they render identically.
+**`corpus_xml` читает манифест и ничего больше, и это преднамеренно.** `corpus_stats` имеет
+второй ответ – хождение по каталогу – потому что пакет может быть на диске, а его манифест
+исчез, и два счета лучше, чем ни один. Эта команда не имеет такого запасного варианта: номера
+были получены пропуском, который выложил файлы, а второе число, написанное в другом коде,
+является вторым поведением, которое дрейфует от первого при следующем редактировании. Пакет,
+построенный до 2026-09-06, не несет раздела `xml` и получает отказ от своего собственного, а
+не нулей – ни один документ не является нечитаемым, и никто не смотрел разные факты, и на
+экране они отображаются одинаково.
 
-**What the window may not say about those documents.** They are in the package.
-Every one of them: the package is a byte mirror of the corpus, copying needs no
-parser, and nothing is dropped for failing to parse. The property belongs to the
-source data and it stops a document from being converted, not from being kept.
-So the window says *not well-formed XML* and says in the same breath that they
-are shipped alongside the rest; it does not say broken, corrupt, invalid,
-rejected, discarded or excluded, and a test in `tests/reasons.test.ts` holds
-every reason label to that. The window also drops reasons whose count is zero,
-where the manifest keeps them — the manifest distinguishes "looked and found
-none" from "did not look", and a screen line reading zero is read as a fault
-that is not there.
+**Что окно может сказать об этих документах.** Они в пакете. Каждый из них: пакет
+представляет собой байт-зеркало корпуса, копирование не нуждается в парсере, и ничего не
+падает за неспособность разбора. Свойство принадлежит исходным данным и оно останавливает
+конвертацию документа, а не его хранение. Так что окно говорит *не хорошо сформированный XML*
+и говорит на том же дыхании, что они отправляются вместе с остальными; это не говорит, что они
+сломаны, повреждены, недействительны, отвергнуты, отброшены или исключены, и тест в
+`tests/reasons.test.ts` содержит все причины, метки к этому. В окне также падает причины, чей
+счет равен нулю, где манифест хранит их – манифест отличает «просмотренный и не найденный» от
+«не смотрел», а строка экрана, читающая ноль, читается как ошибка, которой нет.
 
-**The rules, and how each is kept:**
+**Правила и порядок их соблюдения:**
 
-- *The frontend never gets a raw filesystem handle.* Paths cross as strings, and
-  the shell turns exactly one of them into a path: `chosen_destination`, where a
-  string with no directory behind it is refused — `destination_missing`, before
-  anything starts, and before the fonts are looked at. The window names where the package goes and nothing else; it
-  cannot name where the corpus comes from, because `build_corpus` has no
-  argument for that. One axis is a choice, the other is settled.
-- *Progress is an event stream, aggregated.* One event per document across
-  23 936 documents would be 23 936 round trips; the core batches instead, and
-  says which way: the transfer by interval (a quarter-second), the write by
-  count (every five hundred documents, forty-eight messages for this corpus),
-  the PDFs by count as well (every two hundred and fifty, ninety-six messages).
-  The stage announces the denominator, the ticks fill the numerator in.
-- *Errors cross as a tagged structure.* `BuildFailure` carries `code`, `phase`,
-  `message`, `retryable` and `cancelled` — `app::Failure`'s five fields, one for
-  one. The two reading commands keep a bare sentence, because each has exactly
-  one failure and there is nothing to branch on; the build has thirty
-  codes – twenty-seven from the core's `app::Failure::of` and three from the
-  shell, `busy`, `interrupted` and `destination_missing` – and the window's
-  next move depends on which. The window adds one of its own, `broken`, for a
-  bridge that failed. This document said twenty until 2026-10-18, and
-  twenty-eight until `pdf_invariant` came the same day.
-- `rollback_failed` identifies a publication failure followed by a failed
-  rollback. The phase is `publishing` and `retryable` is false. The window asks
-  the reader to check the destination and recovery copies. Local paths and OS
-  diagnostics stay in the core and CLI.
-- *A PDF that breaks a rule of the program is `pdf_invariant`* (owner's
-  decision 4.4 of 2026-10-18). Phase `exporting`, `retryable: false`: the
-  same run breaks the same rule, and the defect is the program's, not the
-  data's. Until that day it crossed as `package_invalid`, a package that does
-  not match its model – the wrong phase and the wrong fault. The window says
-  «Сборка PDF остановилась на ошибке программы, пакет не опубликован. Ваши
-  файлы и прежний пакет не тронуты.» and shows `message` as its second line,
-  as for `collision`: the document's path inside the package, and nothing
-  around it. When the font stack has no regular face of a family, no document
-  is at fault: the core's `PdfInvariant` carries `document: None`, and the
-  second line is the family – never the directory the fonts were read from.
-- *Nothing long-running touches the main thread.* `build_corpus` is `async` and
-  the work is on `spawn_blocking`. `Job<'a>` borrows its sink and its flag, so
-  it is built inside the worker; `Cancel` is `Clone` over an `Arc`, so the
-  thread that stops the run is not the thread doing it.
-- *Cancellation is acknowledged and then confirmed.* The click shows
-  «Останавливаю…»; the state becomes stopped only when the failure with
-  `cancelled: true` comes back. It is not instant and the window says so: the
-  core cannot interrupt the Zenodo metadata request (up to 10 s), the archive's
-  digest, or anything after the publish begins.
+- * Фронтенд никогда не получает необработанную ручку файловой системы.* Пути пересекаются как
+  строки, и оболочка превращает точно одну из них в путь: `chosen_destination`, где строка без
+  каталога за ней отклоняется – `destination_missing`, прежде чем что-либо начнется, и до
+  того, как шрифты будут рассмотрены. Имена окон, куда идет пакет и ничего больше; он не может
+  назвать, откуда происходит корпус, потому что `build_corpus` не имеет аргументов в пользу
+  этого. Одна ось – выбор, другая – решена.
+- *Прогресс – это поток событий, агрегированный. * Одно событие на документ в документах 23
+  936 будет 23 936 круглыми поездками; вместо этого основные партии и говорят, в каком
+  направлении: передача по интервалу (четверть секунды), запись по счету (каждые пятьсот
+  документов, сорок восемь сообщений для этого корпуса), PDF-файлы по счету (каждые двести
+  пятьдесят, девяносто шесть сообщений).
+- *Ошибки пересекаются как помеченная структура. * `BuildFailure` несет `code`, `phase`,
+  `message`, `retryable` и `cancelled` – `app::Failure` пять полей, одно за одним. Две команды
+  чтения сохраняют голое предложение, потому что у каждой есть ровно один сбой и нет ничего,
+  чтобы ветвиться; у сборки есть тридцать кодов – двадцать семь от ядра `app::Failure::of` и
+  три от оболочки, `busy`, `interrupted` и `destination_missing` – и следующий ход окна
+  зависит от того, какой. Окно добавляет одно из своих, `broken`, для моста, который потерпел
+  неудачу. В этом документе сказано двадцать до 2026-10-18 и двадцать восемь до
+  `pdf_invariant` пришел в тот же день.
+- `rollback_failed` идентифицирует сбой в публикации, за которым следует неудачный откат. Фаза
+  `publishing` и `retryable` ложная. Окно просит читателя проверить копии назначения и
+  восстановления. Локальные пути и диагностика ОС остаются в ядре и CLI.
+- * PDF, нарушающий правило программы, – это `pdf_invariant`* (решение владельца 4.4
+  2026-10-18. Фаза `exporting`, `retryable: false`: тот же самый запуск нарушает то же
+  правило, и дефект – это программа, а не данные. До этого дня он пересекался как
+  `package_invalid`, пакет, который не соответствует своей модели – неправильная фаза и
+  неправильная ошибка. Окно говорит: «Связанный PDF-фаза и неправильная фаза, а неправильные
+  ошибки.» и показывает `message` как свою вторую строку, как для `collision`: путь документа
+  внутри пакета и ничего вокруг него. Когда в стеке шрифтов нет обычного лица семейства, ни
+  один документ не виноват: ядро `PdfInvariant` несет `document: None`, а вторая строка – это
+  семейство – никогда каталог шрифтов не читался.
+- *Ничто долгое время не касается основной нити. * `build_corpus` – `async`, и работа
+  находится на `spawn_blocking`. `Job<'a>` заимствует свою приемник событий и свой флаг, поэтому он
+  построен внутри рабочего; `Cancel` – `Clone` над `Arc`, поэтому нить, которая останавливает
+  бег, не является нитью, делающей это.
+- *Отмена признается, а затем подтверждается.* Нажатие показывает «Октянет...»; состояние
+  останавливается только тогда, когда возвращается отказ с `cancelled: true`. Оно не
+  мгновенное и окно говорит так: ядро не может прервать запрос метаданных Zenodo (до 10s),
+  дайджест архива или что-либо после начала публикации.
 
-**Two things the wire refuses to carry.** No filesystem path reaches a message —
-five `progress::Event` variants hold a `&Path` and none of it crosses, held by
-`a_progress_event_never_carries_a_filesystem_path`; the one message that does
-cross, a retry's, is taken from `app::Failure`, where the core has already
-stripped it. And no count crosses as a 64-bit integer: specta refuses `usize` and
-`u64` outright, because JSON carries numbers as doubles, so the wire declares
-`u32` — which is what these counts are. Documents are bounded by
-`archive::MAX_ENTRIES` (500 000), a download by the gibibyte the client will
-accept, and a length above that is not shown as a denominator at all.
+**Две вещи, которые проволока отказывается нести.** Ни один путь файловой системы не
+достигает сообщения – пять `progress::Event` вариантов содержат `&Path`, и ни один из них не
+пересекается, удерживаемый `a_progress_event_never_carries_a_filesystem_path`; одно сообщение,
+которое пересекается, повторная запись, взята из `app::Failure`, где ядро уже лишилось его. И
+ни одно число не пересекается как 64-битовое целое число: specta отказывается `usize` и `u64`
+прямо, потому что JSON переносит числа как двойные, поэтому проволока объявляет `u32` – что и
+есть эти числа. Документы ограничены `archive::MAX_ENTRIES` (500 000), загрузка гибибайтом,
+который клиент примет, и длина выше, которая не показана в качестве знаменателя вообще.
 
-**`Stage` is a union, not a string.** Twenty-one literals generated from a
-Rust enum, so `svelte-check` fails when the core gains a stage and the window
-forgets it – the same guarantee, one language further on, that
-`progress::Event` gets from not being `#[non_exhaustive]`. Twenty-one against
-the core's twenty-four events, because three pairs – a stage announced and its
-tick, for the download, the write and the PDFs – are one stage each. The last
-came on 2026-10-18: `writing-pdfs`, the PDF phase (part3-1, above). Three came
-before it with the polish block for 2.6.1: `waiting-for-publication`
-(2026-09-24, another run is publishing into the same folder),
-`publishing-without-lock` (2026-09-25, the disk cannot hold the publish lock)
-and `proxy-unusable` (2026-09-25, a proxy is named but this program cannot use
-it; the note carries the variable's name, never its value). This document said
-seventeen until 2026-09-25, and twenty against twenty-two events until
-2026-10-18, when the core already had twenty-four.
+**`Stage` – это союз, а не строка.** Двадцать один литерал, сгенерированный из перечня Rust,
+поэтому `svelte-check` терпит неудачу, когда ядро получает стадию, и окно забывает его – та же
+гарантия, один язык дальше, что `progress::Event` получает от не быть `#[non_exhaustive]`.
+Двадцать одна против ядра двадцать четыре события, потому что три пары – этап объявлен и его
+тик, для загрузки, записи и PDF-файлов – это по одному этапу каждый. 2026-10-18:
+`writing-pdfs`, PDF-фаза (часть 3-1, выше). Три пришли перед ним с польским блоком для 2.6.1:
+`waiting-for-publication` (2026-09-24, другой запуск публикуется в той же папке),
+`publishing-without-lock` (2026-09-25, диск не может держать блок публикации) и
+`proxy-unusable` (2026-09-25, прокси-сервер назван, но эта программа не может использовать
+его; примечание несет имя переменной, никогда ее значение). В этом документе сказано
+семнадцать до 2026-09-25 и двадцать против двадцати двух событий до 2026-10-18, когда ядро уже
+было двадцать четыре.
 
 ---
 
-## 4. The tests that come with each component
+<a id="4-the-tests-that-come-with-each-component"></a>
 
-~~None of these can be written yet, and none has been.~~ *Corrected
-2026-10-19:* they are written – the window's in `frontend/src/App.test.ts`, the
-wire's in `src-tauri/src/lib.rs`, the window driven end to end in
-`frontend/e2e/smoke.e2e.ts` – and `docs/TESTING.md` counts them. The list below
-is what was asked of them.
+## 4. Тесты компонентов
 
-**Rust ↔ Tauri**: command registration; DTO serialisation both ways; error
-serialisation; path validation; capability and permission scope; cancellation;
-progress delivery; clean shutdown; nothing blocking on the main thread.
+~~Ни один из них не может быть написан, и ни один не был.~~ * Исправлен 2026-10-19: * они
+написаны – окно в `frontend/src/App.test.ts`, провод в `src-tauri/src/lib.rs`, окно,
+приводимое в действие от конца к концу в `frontend/e2e/smoke.e2e.ts` – и `docs/TESTING.md`
+считает их.
 
-**Tauri ↔ TypeScript**: command names stable; types compatible; required versus
-optional fields; enums; contract versioning; large numbers and awkward paths
-surviving JSON.
+**Rust → Tauri**: регистрация команд; сериализация DTO обоими способами; сериализация ошибок;
+проверка пути; область возможностей и разрешений; отмена; доставка прогресса; чистое
+отключение; ничего блокирующего на главном потоке.
 
-**Svelte 5**: form state; file selection; error display; progress display;
-cancellation; the run button disabled while running; partial-success results;
-keyboard and screen-reader access; recovery after an error.
+**Tauri ↔ TypeScript.** Стабильность имен команд, совместимость типов, обязательные и необязательные поля, варианты перечислений, версия контракта, сохранение больших чисел и сложных путей при передаче через JSON.
 
-**Vite and TypeScript**: production build; `strict` on with no implicit `any`;
-asset paths; no dev-server dependency in production; Tauri asset protocol.
+**Svelte 5**: состояние формы; выбор файла; отображение ошибок; отображение прогресса; отмена;
+кнопка запуска отключена во время работы; результаты частичного успеха; доступ к клавиатуре и
+считывателю экрана; восстановление после ошибки.
 
-**Smoothness**: no blocked interface during parsing or conversion; progress
-updates evenly and not too often; cancel responds immediately; state correct
-after cancellation; no double start; 23 936 rows without 23 936 DOM nodes;
-logs bounded; no leaked event or Tauri listeners; no memory steps.
+**Vite и TypeScript**: сборка производства; `strict` на без неявных `any`; пути активов;
+отсутствие зависимости от разработчика-сервера в производстве; протокол активов Tauri.
 
-**No SvelteKit** — **written, 2026-08-23**, in
-`frontend/tests/one-frontend-stack.test.ts`: it fails on `@sveltejs/kit` in the
-manifest or in `node_modules`, on `svelte-kit` in any script, on a SvelteKit
-adapter, on a `src/routes` directory and on any SvelteKit import. The caveat
-this rule used to carry — that the React app's own `src/routes/` was TanStack
-Router and legitimate — is spent: that application is gone, so a `src/routes`
-anywhere is now unambiguous.
+**Гладкий**: отсутствие заблокированного интерфейса во время разбора или конверсии;
+равномерное и не слишком частое обновление; отмена отвечает немедленно; состояние правильно
+после отмены; отсутствие двойного запуска; 23 936 строки без 23 936 DOM-узлов; ограниченные
+журналы; отсутствие просочившегося события или слушателей Tauri; отсутствие шагов памяти.
+
+**No SvelteKit** – **written, 2026-08-23**, в `frontend/tests/one-frontend-stack.test.ts`: он
+выходит из строя на `@sveltejs/kit` в манифесте или в `node_modules`, на `svelte-kit` в любом
+скрипте, на адаптере SvelteKit, на каталоге `src/routes` и на любом импорте SvelteKit.
+Оговорка, которую использовало это правило – что собственное приложение React `src/routes/`
+было TanStack Router и законно – потрачена: это приложение ушло, поэтому `src/routes` где-то
+теперь однозначен.
 
 ---
 
-## 5. Order of work
+<a id="5-order-of-work"></a>
 
-1. Progress sink and cancellation token in the core, behaviour-preserving, with
-   the CLI as the first caller.
-2. A DTO module with `serde`, and the error enum made serialisable.
-3. Only then `src-tauri`, thin, with no Tauri type reaching the domain.
-4. Then Svelte 5 + Vite + TypeScript, and the no-SvelteKit check with it.
+## 5. Порядок работ
 
-Steps 1 and 2 are useful on their own and can be done before any decision about
-the desktop application is final.
+1. Прогресс поглотить и отменить жетон в ядре, поведение-сохранение, с CLI в качестве первого
+   звонящего.
+2. Модуль DTO с `serde`, и число ошибок сделало сериализируемым.
+3. Только тогда `src-tauri`, тонкий, без типа Таури, достигающего домена.
+4. Затем Svelte 5 + Vite + TypeScript, и no-SvelteKit проверьте с ним.
+
+Шаги 1 и 2 полезны сами по себе и могут быть сделаны до того, как какое-либо решение о
+настольном приложении будет окончательным.

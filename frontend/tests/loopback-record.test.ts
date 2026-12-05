@@ -35,8 +35,8 @@ const SUPPORT = 'cli/tests/support/mod.rs'
 const SOCKET = /\b(?:TcpListener::bind|TcpStream::connect(?:_timeout)?|UdpSocket::bind)\b/
 const ADDRESS = /127\.0\.0\.1|\blocalhost\b|\[::1\]/
 
-const OPENS = /^\*\*(\d+) tests open a socket on loopback\.\*\*$/m
-const NAMES = /^\*\*(\d+) tests write a loopback address down and open no socket\.\*\*$/m
+const OPENS = /^\*\*Тестов с сокетом на локальном интерфейсе – (\d+)\.\*\*$/m
+const NAMES = /^\*\*Тестов с локальным адресом без открытия сокета – (\d+)\.\*\*$/m
 
 type Source = { file: string; text: string }
 
@@ -266,7 +266,7 @@ function discrepancies(doc: string, found: { opens: Set<Key>; names: Set<Key> })
   if (writes.count !== writes.rows.length) {
     wrong.push(`the second table says ${writes.count} and lists ${writes.rows.length}`)
   }
-  return wrong.map((w) => `${w} – correct ${RECORD}, "Tests that go to loopback"`)
+  return wrong.map((w) => `${w} – correct ${RECORD}, "Тесты с локальными адресами"`)
 }
 
 function rustSources(): Source[] {
@@ -336,13 +336,13 @@ describe('the record of loopback tests', () => {
 
     const record = (opens: string[], count: number): string =>
       [
-        `**${count} tests open a socket on loopback.**`,
+        `**Тестов с сокетом на локальном интерфейсе – ${count}.**`,
         '',
         '| binary | test | file | opens | through |',
         '|---|---|---|---|---|',
         ...opens.map((t) => `| \`aruna::net\` | \`${t}\` | \`cli/tests/net.rs\` | listens | – |`),
         '',
-        '**1 tests write a loopback address down and open no socket.**',
+        '**Тестов с локальным адресом без открытия сокета – 1.**',
         '',
         '| binary | test | file | opens | through |',
         '|---|---|---|---|---|',
@@ -364,7 +364,7 @@ describe('the record of loopback tests', () => {
 
     const miscounted = discrepancies(record(all, 5), found)
     expect(miscounted).toEqual([
-      'the first table says 5 and lists 4 – correct docs/TESTING.md, "Tests that go to loopback"',
+      'the first table says 5 and lists 4 – correct docs/TESTING.md, "Тесты с локальными адресами"',
     ])
   })
 })

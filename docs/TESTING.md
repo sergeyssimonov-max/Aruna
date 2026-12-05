@@ -76,169 +76,178 @@ PDF и отказов с выбранным изданием. Откройте �
 Числа тестов и длительности описывают указанные ревизии. Для новой ревизии
 берите итог из ее журнала. В профилях с командой `cd cli` начинайте из корня.
 
-For the current development and release commands, follow [AGENTS.md](../AGENTS.md).
-For direct changes to `main`, run the pre-commit checks there and wait for the
-GitHub Actions `push` run for the exact commit sent to `origin/main`.
-The dated counts and timings below describe earlier measurements; the
-[3.1.0 acceptance report](CODEX-TRANSITION-3.1.0.md) records the coverage, corpus, native E2E and artifacts for that version.
-The [4.0.0 release](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v4.0.0) is current. The [3.1.3 release](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.3) remains the 3.x reference. Both include the published DMG and checksum. Run snapshot checks with
-`INSTA_UPDATE=no`; dependency-resolving Cargo commands use `--locked`.
-From the repository root, native E2E is `pnpm --dir frontend test:e2e` and the
-universal release is `pnpm build --locked`. Both use the pinned local Tauri CLI.
+Команды для текущей разработки и выпуска приведены в [AGENTS.md](../AGENTS.md).
+При отправке изменений в `main` выполните предкоммитные проверки и дождитесь
+прогона GitHub Actions для события `push` на том коммите, который отправлен
+в `origin/main`.
 
-For 3.1.1 onward, build the same commit twice in independent clean source and
-target directories. Compare the complete DMG files with `cmp` and `shasum -a 256`.
-Download the workflow-dispatch DMG and compare its SHA-256 before tagging. Mount
-the image read-only, verify the signed app, and run the reader scenario using
-the installed copy after ejecting the disk image.
+Числа и длительности ниже относятся к указанным замерам. В
+[отчете о приемке 3.1.0](CODEX-TRANSITION-3.1.0.md) сохранены измерения
+покрытия, проверки корпуса, нативные сценарии E2E и сборки этой версии.
+Текущий выпуск – [4.0.0](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v4.0.0).
+[3.1.3](https://github.com/sergeyssimonov-max/Aruna/releases/tag/v3.1.3)
+остается опорным для серии 3.x. Оба выпуска содержат опубликованный DMG
+и его контрольную сумму.
 
-Tauri creates the ad hoc signed universal app. `scripts/build-repro-dmg.py`
-creates a compressed HFS+ image on Ventura using that app, the recorded Finder
-layout and the commit timestamp. The five Finder records in
-`scripts/dmg-finder-layout.bin` come from both stock 3.1.1 installers at
-`130fdea`. The packager checks the mounted app against the signed original.
-Run `/usr/bin/python3 -IB scripts/test-repro-dmg.py /path/A/Aruna.app /path/B/Aruna.app`
-on Ventura to check filesystem integrity, equal image bytes and refusal cases.
-A `DMG-SHA256: <digest>` trailer on the annotated release tag lets CI verify
-the tag build against the accepted image before publication.
+Проверяйте снимки с `INSTA_UPDATE=no`. В командах Cargo, разрешающих
+зависимости, указывайте `--locked`. Нативный прогон из корня запускается
+командой `pnpm --dir frontend test:e2e`, универсальную сборку выпуска
+запускает `pnpm build --locked`. Обе команды используют закрепленный
+локальный Tauri CLI.
+
+Начиная с 3.1.1 один коммит собирают дважды в независимых чистых каталогах
+исходников и сборки. Готовые DMG сравнивают командами `cmp` и `shasum -a 256`.
+До установки тега также скачайте DMG из ручного прогона GitHub Actions
+и сравните SHA-256. Смонтируйте образ только для чтения, проверьте подпись
+приложения, извлеките образ и пройдите сценарий чтения из установленной копии.
+
+Tauri создает универсальное приложение с подписью ad hoc.
+`scripts/build-repro-dmg.py` строит на Ventura сжатый образ HFS+ из этого
+приложения, сохраненной раскладки Finder и метки времени коммита.
+Пять записей Finder в `scripts/dmg-finder-layout.bin` получены из двух
+штатных установщиков 3.1.1 на `130fdea`. Упаковщик сравнивает приложение
+в смонтированном образе с подписанным оригиналом. На Ventura команда
+`/usr/bin/python3 -IB scripts/test-repro-dmg.py /path/A/Aruna.app /path/B/Aruna.app`
+проверяет целостность файловой системы, побайтное равенство образов
+и случаи отказа. Строка `DMG-SHA256: <digest>` в аннотации тега помогает
+CI до публикации сверить результат сборки с принятым образом.
 
 ## Проверки границ
 
-Console diagnostics have three complementary guards: the catalogue's exhaustive
-Russian match, template arity/uniqueness and the source scan of remaining literal
-producers. `console::tests::phrase_wording_and_order_stay_unchanged` compares all
-67 English templates and their Russian output with `cli/src/console/phrases.txt`,
-captured from `8ca1598` before the catalogue refactor. Treat that file as a wording
-contract, not generated output to refresh on failure. The validation tests also
-pin the public error fields, English `Display`, reason order and debug quoting
-of foreign filenames. See [the diagnostic refactoring report](CONSOLE-DIAGNOSTICS-2026-11-17.md)
-for the before/after comparison and limits.
+Консольная диагностика имеет три взаимодополняющих стражи: исчерпывающий русский спич
+каталога, шаблон arity/uniqueness и сканирование источника оставшихся буквальных
+производителей. `console::tests::phrase_wording_and_order_stay_unchanged` сравнивает все 67
+английские шаблоны и их русский выход с `cli/src/console/phrases.txt`, захваченным из
+`8ca1598` перед рефактором каталога. Относитесь к этому файлу как к контракту на
+редактирование, а не генерируемому выходу, чтобы обновиться на отказ. Тесты проверки также
+закрепляют поля публичных ошибок, английский `Display`, порядок причин и отладку цитирования
+иностранных имен файлов.
+[Отчет о диагностическом рефакторинге](CONSOLE-DIAGNOSTICS-2026-11-17.md) для сравнения и
+пределов before/after.
 
-The export PDF integration test places two archive entries with identical
-contents and a third manuscript whose PDF is refused. It checks the source
-name, both hashes, the published XML and the inventory target on each manifest
-row in display order. The recovery suite removes the new inventory on the
-synchronous `CheckingPublished` notification and checks every restored file.
-A unit test supplies a different staging validation count at the publication
-boundary and checks the resulting refusal and original manifest.
+Тест на интеграцию экспортного PDF помещает две записи архива с идентичным содержимым и третью
+рукопись, в которой PDF отказано. Он проверяет имя источника, оба хеша, опубликованный XML и
+целевой показатель описи в каждой строке манифеста в порядке отображения. В пакете
+восстановления удаляется новый опись в синхронном уведомлении `CheckingPublished` и
+проверяется каждый восстановленный файл. Единичный тест предоставляет различный счет проверки
+этапов на границе публикации и проверяет полученный отказ и оригинальный манифест.
 
-Run the process-interruption checks with
+Запустите проверку прерывания процесса с помощью
 `INSTA_UPDATE=no cargo nextest run --locked -p aruna --lib -E 'test(/export::recovery::tests::/)'`.
-The parent waits for a child to reach the requested rename, kills that child
-and compares the reader-visible package with the original files. A fourth
-case waits for a second reader to report contention before releasing the publisher.
+Родитель ждет, пока ребенок достигнет запрошенного переименования, убивает этого ребенка и
+сравнивает видимый для читателя пакет с оригинальными файлами. Четвертый случай ждет, когда
+второй читатель сообщит о споре, прежде чем выпустить издателя.
 
-For the native window, set `ARUNA_E2E_CRASH_STATE` to a directory containing
-the state left by an interrupted publication and `ARUNA_E2E_EXPECTED_LIBRARY`
-to the independently saved working package. Run `pnpm --dir frontend test:e2e`.
-The runner copies the state into an isolated home, preserving hard links within
-the copy, and records a destination outside Downloads. The scenario checks that the restored library opens directly in the reader,
-invokes `open_inventory`, compares every file with the reference and
-opens a linked PDF with Apple's PDFKit. The fixture must contain at least one PDF.
+Для нативного окна установите `ARUNA_E2E_CRASH_STATE` в каталог, содержащий состояние,
+оставленное прерванной публикацией, и `ARUNA_E2E_EXPECTED_LIBRARY` в независимо сохраненный
+рабочий пакет. Запустите `pnpm --dir frontend test:e2e`. Бегун копирует состояние в
+изолированный дом, сохраняя жесткие ссылки внутри копии, и записывает пункт назначения за
+пределами Downloads. Сценарий проверяет, что восстановленная библиотека открывается
+непосредственно в читателе, вызывает `open_inventory`, сравнивает каждый файл со ссылкой и
+открывает связанный PDF с PDFKit от Apple. Прибор должен содержать по крайней мере один PDF.
 
-The Rust `window_seams` suite exercises actual failure
-codes against `frontend/src/failure-texts.json`. Vitest calls the explanation
-function used by the window. The shell tests check the messages returned by
-the slot, worker and destination checks. The tests in `package_commands.rs`
-call the two package-reading commands on an older manifest without XML
-statistics and on a manifest outside the named package. See the [comparison
-with the base revision on Ventura](DEEP-REFACTOR-2026-11-20.md).
+В наборе Rust `window_seams` используются фактические коды отказов против
+`frontend/src/failure-texts.json`. Vitest вызывает функцию объяснения, используемую окном.
+Тесты оболочки проверяют сообщения, возвращаемые слотом, рабочим и проверками назначения.
+Тесты в `package_commands.rs` вызывают две команды чтения пакетов на более старом манифесте
+без статистики XML и на манифесте за пределами названного пакета. См.
+[Сравнение с базовым пересмотром на Ventura](DEEP-REFACTOR-2026-11-20.md).
 
-The shell module split is checked by the existing Rust suites, now physically
-under `src-tauri/src/tests/`; their root module names and the heavy-test filters
-are preserved. Only the poisoned-mutex test moved to `build::tests`, where it
-can inspect the private mutex without exposing it to other modules.
+Расщепление корпусного модуля проверяется существующими пакетами Rust, теперь физически под
+`src-tauri/src/tests/`; сохранились названия корневых модулей и фильтры тяжелых испытаний.
+Только тест на отравленный мутекс переместился в `build::tests`, где он может осматривать
+частный мутекс, не подвергая его воздействию других модулей.
 
-The seven native WebdriverIO smoke scenarios include event subscription and
-a check that the window cannot emit events. To also run a real build, a
-concurrent-build refusal, cancellation during PDF conversion and a fresh
-load of the reader over the preserved library,
-supply a prepared cache with the verified Beta 0.4 ZIP. The offline test uses
-the reference edition in `cli/src/editions.rs`. A Beta 0.3 ZIP alone cannot
-satisfy that request.
+Семь нативных сценариев дыма WebdriverIO включают в себя подписку на события и проверку того,
+что окно не может излучать события. Для запуска реальной сборки, одновременного отказа от
+сборки, отмены во время преобразования PDF и свежей загрузки считывателя по сохраненной
+библиотеке, поставьте подготовленный кеш с проверенным ZIP Beta 0.4. Офлайн-тест использует
+справочное издание в `cli/src/editions.rs`. Один только ZIP Beta 0.3 не может удовлетворить
+этот запрос.
 
 ```sh
 ARUNA_E2E_CORPUS_CACHE=/absolute/path/to/prepared-cache pnpm --dir frontend test:e2e
 ```
 
-The cache must be a real directory containing only regular files and
-directories; symlinks and other special entries are refused. The runner copies
-it into its isolation directory; it does not use the source cache for writes.
-The optional corpus scenario uses the paths returned by
-`corpus_location`, asserts that they belong to the isolated home, starts and
-cancels builds through the real UI, observes the native `build-progress` events,
-and compares every output path and SHA-256 after cancellation. A successful
-run must use the cached archive, publish all 24 130 documents and 24 108 PDFs,
-and leave the existing package and an unrelated reader file unchanged when the
-next run is cancelled. This full-corpus scenario has its own 600-second test
-deadline (300 seconds for completion, 30 for cancellation); the seven smoke tests
-retain their existing 60-second deadline. Missing or invalid input is a failed
-requested run, not a skipped scenario. It does not replace release acceptance.
-For this full scenario the launcher holds a temporary `caffeinate -i -w PID`
-assertion on behalf of its own native child, and releases it after the run.
-This keeps the test process active while its window is in the background;
-it changes no system preference or application behavior. The measured timing
-limitations and diagnostic runs are recorded in
-[the refactoring report](REFACTOR-2026-11-17.md).
-For a comparison between revisions, optionally set `ARUNA_E2E_OUTPUT_MANIFEST`
-to an absolute path for a new JSON file. It records every relative output path
-and SHA-256 from the completed build, including the unrelated reader file;
-an existing evidence file is never overwritten. Compare the two files directly
-when both revisions use the same archive and fonts.
+Кеш должен быть реальным каталогом, содержащим только обычные файлы и каталоги; в симлинках и
+других специальных записях отказано. Бегун копирует его в свой каталог изоляции; он не
+использует исходный кеш для записей. Факультативный сценарий корпуса использует пути,
+возвращенные `corpus_location`, утверждает, что они принадлежат к изолированному дому,
+начинает и отменяет сборки через реальный пользовательский интерфейс, наблюдает родной
+`build-progress` Сравнение каждого пути и каждого пути.256 Успешный запуск должен использовать
+кешированный архив, опубликовать все 24 130 документы и 24 108 PDF-файлы и оставьте
+существующий пакет и несвязанный файл считывателя без изменений, когда следующий запуск будет
+отменен. 600- крайний срок проведения второго испытания300 секунды для завершения, 30 для
+отмены; семь дымовых испытаний сохраняют свои существующие 60 Недостающий или недействительный
+ввод – это неудачный запрошенный запуск, а не пропущенный сценарий. Он не заменяет принятие
+выпуска. Для этого полного сценария пусковая установка имеет временный `caffeinate -i -w PID`
+- утверждение от имени своего родного ребенка и выпускает его после запуска. Это сохраняет
+процесс тестирования активным, пока его окно находится в фоновом режиме; это не изменяет
+предпочтения системы или поведения приложения. Измеренные ограничения по времени и
+диагностические запуски регистрируются в [Отчет о рефакторинге](REFACTOR-2026-11-17.md)Для
+сравнения между пересмотрами необязательно устанавливается `ARUNA_E2E_OUTPUT_MANIFEST` Для
+нового файла JSON он записывает каждый относительный выходной путь и SHA-256 от завершенной
+сборки, включая несвязанный файл считывания; существующий файл доказательств никогда не
+перезаписывается. Сравните два файла напрямую, когда оба пересмотра используют один и тот же
+архив и шрифты.
 
-[Dependency checks on 2026-11-16](DEPENDENCY-UPDATE-2026-11-16.md)
-record the earlier run. For current full-corpus commands, use [Profiles](#profiles).
+[Проверка зависимостей 2026-11-16](DEPENDENCY-UPDATE-2026-11-16.md) записывайте более ранний
+запуск. Для текущих команд полного корпуса используйте [Профили](#profiles).
 
-### Baseline at 6ff7dfb
+<a id="baseline-at-6ff7dfb"></a>
 
-The suite is **760 tests** as of 2026-10-25, counted at `6ff7dfb` (the same as after the task «tls-trust» on 2026-10-24): 714 in the
-console crate – 25 integration binaries plus the library and the binary's own
-tests – and 46 in the desktop shell. The crates were joined into one workspace on 2026-08-30, so
-`cargo nextest run` from the repository root runs both, and `-p aruna` narrows it
-back to the console crate. It needs no network, and it runs **750**: ten are
-behind `#[ignore]` by design and come in with `--run-ignored all` — five that
-read the whole corpus in the core (two in `authenticity`, one each in `corpus`,
-`document_model` and `pdf_module`), four in the shell that build it or read a
-package built from it (the three corpus `cancelling` tests and
-`markup::every_name_of_a_real_package_reaches_the_window_byte_for_byte`),
-and the shell's `regenerate_the_bindings`, which
-is not a check but the way `frontend/src/bindings.ts` is refreshed.
-Beside it, and in a language of its own, are the **278 `vitest` tests** in
-`frontend/` — see *Frontend* below — and the six end-to-end scenarios of
-`frontend/e2e/smoke.e2e.ts`, run against the real window by `pnpm test:e2e`. Retries are deliberately absent from
-`.config/nextest.toml`: a flaky test is a defect to find, not a wait to sit out.
+### Исходные показатели на коммите `6ff7dfb`
 
-**A misspelled key in that file is a warning, not an error** — nextest prints
-`ignoring unknown configuration key` and carries on with exit 0, so a typo
-silently drops the setting it was meant to make. Measured on 2026-08-24; both
-profiles were checked and neither emits one. Worth grepping for after editing
-the file, because nothing else will tell you.
+На коммите `6ff7dfb` 25.10.2026 было **760 тестов**, столько же,
+сколько после задачи «tls-trust» 24.10.2026. Из них 714 в консольном
+крейте (25 интеграционных исполняемых файлов, тесты библиотеки и консольной
+программы) и 46 в оболочке. С момента объединения крейтов 30.08.2026 команда
+`cargo nextest run` из корня проверяет оба. Ключ `-p aruna` оставляет
+консольный крейт.
 
-Nothing under test prints on its own authority. The core reports progress
-through `progress::Progress` (`cli/src/progress.rs`), the binary passes
-`progress::Stderr`, and every test passes `progress::Silent` — a suite that
-printed the parse of each synthetic archive buried its own failures.
+В обычном прогоне было **750 тестов**. Для них не нужен доступ в интернет.
+Десять помечены `#[ignore]` и включаются через `--run-ignored all`.
+Пять читают полный корпус в ядре: два в `authenticity`, по одному в
+`corpus`, `document_model` и `pdf_module`. Четыре в оболочке строят корпус
+или читают готовый пакет: три теста из `cancelling` и
+`markup::every_name_of_a_real_package_reaches_the_window_byte_for_byte`.
+Команда `regenerate_the_bindings` обновляет `frontend/src/bindings.ts`.
+
+Отдельно во `frontend/` было 278 тестов `vitest` и шесть сценариев
+`frontend/e2e/smoke.e2e.ts`, которые `pnpm test:e2e` запускал в настоящем
+окне. Тесты не повторяются автоматически по `.config/nextest.toml`.
+Нестабильный результат подлежит разбору.
+
+При опечатке в ключе конфигурации nextest печатает
+`ignoring unknown configuration key` и возвращает код 0. Поэтому
+настройка может остаться без действия. 24.08.2026 оба профиля проверили,
+ни один не выдал такое предупреждение.
+
+Ход работы ядра передается через `progress::Progress` (`cli/src/progress.rs`).
+Консоль использует `progress::Stderr`, тесты – `progress::Silent`.
+Если при разборе каждого синтетического архива печатать прогресс, сообщения
+об ошибках теряются в общем выводе.
 
 ---
 
-## Profiles
+<a id="profiles"></a>
 
-The explicit Cargo `corpus` profile inherits the test profile and uses
-`opt-level = 3`, one codegen unit and ThinLTO. It retains
-`debug-assertions = true` and `overflow-checks = true`; debug symbols and
-incremental caching are disabled only in this heavy profile to bound disk use.
-Everyday `test`,
-development and release profiles keep their original settings. ThinLTO is
-limited to the heavy acceptance because linking every ordinary test with it
-is unnecessarily expensive.
+## Профили тестирования
 
-Run the heavy checks on each macOS architecture, one test at a time.
-Export absolute paths before starting. Use the Beta 0.3 ZIP for `ARUNA_ZIP`,
-the verified Beta 0.4 ZIP for `ARUNA_BETA04_ZIP`, the exported Beta 0.4 package
-itself for `ARUNA_READER_PACKAGE` and the repository's `cli/resources/fonts`
-for `ARUNA_FONTS`. The two archive variables select different fixtures.
-If setting `ARUNA_PACKAGE` for the markup test, point it at the matching
-Beta 0.3 export. Otherwise that test builds its own package.
+Эксплицитный профиль Cargo `corpus` наследует тестовый профиль и использует `opt-level = 3`,
+один блок кодегена и ThinLTO. Он сохраняет `debug-assertions = true` и
+`overflow-checks = true`; символы отладки и инкрементного кеширования отключены только в этом
+тяжелом профиле для использования на связанных дисках. Каждый день `test`, профили разработки
+и выпуска сохраняют свои первоначальные настройки. ThinLTO ограничен тяжелым принятием, потому
+что связывание каждого обычного теста с ним излишне дорого.
+
+Запустите тяжелые проверки на каждой архитектуре macOS, по одному тесту за раз. Экспортируйте
+абсолютные пути перед запуском. Используйте Beta 0.3 ZIP для `ARUNA_ZIP`, верифицированный
+Beta 0.4 ZIP для `ARUNA_BETA04_ZIP`, сам экспортируемый пакет Beta 0.4 для
+`ARUNA_READER_PACKAGE` и репозиторий `cli/resources/fonts` для `ARUNA_FONTS`. Две переменные
+архива выбирают разные приспособления. Если настройка `ARUNA_PACKAGE` для теста разметки,
+укажите его на соответствующий экспорт Beta 0.3. В противном случае этот тест создает свой
+собственный пакет.
 
 ```sh
 INSTA_UPDATE=no ARUNA_REQUIRE_FIXTURE=1 cargo nextest run --locked \
@@ -248,34 +257,37 @@ INSTA_UPDATE=no ARUNA_REQUIRE_FIXTURE=1 cargo nextest run --locked \
   --no-tests=fail --no-fail-fast -j 1
 ```
 
-Repeat with `aarch64-apple-darwin`. The filter excludes the bindings
-generator. Serial execution avoids contention with independent XML tools.
-Keep the existing 120/300-second deadlines and snapshot expectations.
+Повторите с `aarch64-apple-darwin`. Фильтр исключает генератор связываний. Серийное исполнение
+избегает споров с независимыми инструментами XML. Сохраняйте существующие 120/300-вторые сроки
+и ожидания моментального снимка.
 
-The XML reference tools process groups of 16 corpus documents. Each result
-is still checked separately against the same independent oracle. Malformed
-input or an ambiguous separator falls back to individual invocations, and
-regression tests compare batching with those original invocations. Both
-`xmllint` and `xsltproc` must be available for these regression tests; the Linux
-CI jobs install them explicitly. Historical timings below retain the settings
-of their original runs. Never hide a failure by changing a timeout or adding
-automatic retries.
+XML-справочные инструменты обрабатывают группы документов корпуса 16. Каждый результат
+по-прежнему проверяется отдельно против одного и того же независимого оракула. Неправильный
+ввод или неоднозначный разделитель возвращается к отдельным вызовам, а регрессионные тесты
+сравнивают пакетирование с этими оригинальными вызовами. Оба `xmllint` и `xsltproc` должны
+быть доступны для этих регрессионных тестов; задания Linux CI устанавливают их явно.
+Исторические тайминги ниже сохраняют настройки своих оригинальных запусков. Никогда не
+скрывайте сбоя, изменяя тайм-аут или добавляя автоматические повторы.
 
-### Core tests on macOS CI
+<a id="core-tests-on-macos-ci"></a>
 
-The `desktop` job also runs the ordinary core suite with
-`INSTA_UPDATE=no cargo nextest run --locked --profile ci --manifest-path cli/Cargo.toml`.
-It requires `xmllint` and `xsltproc`, uses the existing pinned nextest, and does
-not enable `--all-features` or ignored tests. No corpus archive is downloaded
-in this job: archive-dependent checks remain in the Ubuntu `corpus` job,
-including its checksum-verified Beta 0.4 regression. Tests that require a missing
-archive retain their existing behavior; this is not a full-corpus acceptance run.
-The hosted macOS 15 runner adds platform coverage for core filesystem and process
-tests, but does not replace release acceptance on macOS 13 or under Rosetta.
+### Тесты ядра в CI на macOS
 
-### Fast — about 12 s
+Работа `desktop` также запускает обычный базовый пакет с
+`INSTA_UPDATE=no cargo nextest run --locked --profile ci --manifest-path cli/Cargo.toml`. Она
+требует `xmllint` и `xsltproc`, использует существующий прикрепленный следующий, и не
+позволяет `--all-features` или проигнорированные тесты. В этой работе не загружается архив
+корпуса: архивные проверки остаются в работе Ubuntu `corpus`, включая его проверенную
+контрольную сумму бета 0.4 регрессия. Тесты, требующие отсутствующего архива, сохраняют свое
+существующее поведение; это не полный загрузочный запуск. Размещенный macOS 15 бегун добавляет
+покрытие платформы для основных файловых систем и тестов процессов, но не заменяет принятие
+релиза на macOS 13 или под Rosetta.
 
-Formatting, compilation, and everything that does not touch the corpus archive.
+<a id="fast--about-12-s"></a>
+
+### Быстрые проверки – около 12 с
+
+Форматирование, компиляция и все, что не касается архива корпуса.
 
 ```sh
 cd cli
@@ -284,10 +296,12 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo nextest run --locked --profile ci -E 'not binary(corpus) and not binary(document_model)'   # 699
 ```
 
-### Standard — about 25 s
+<a id="standard--about-25-s"></a>
 
-Everything above plus the corpus tests, both feature configurations, and the
-doctests `nextest` does not run.
+### Стандартные проверки – около 25 с
+
+Все вышеперечисленное плюс тесты корпуса, как конфигурации функций, так и доктрин `nextest` не
+запускается.
 
 ```sh
 cd cli
@@ -298,10 +312,12 @@ cargo nextest run --locked --profile ci
 cargo test --locked --doc
 ```
 
-### Full corpus — about 15 s, needs the 71 MiB archive
+<a id="full-corpus--about-15-s-needs-the-71-mib-archive"></a>
 
-Skipped automatically when the archive is absent; set `ARUNA_REQUIRE_FIXTURE=1`
-to make its absence a failure, which is what CI does after downloading it.
+### Полный корпус – около 15 с, нужен архив на 71 МиБ
+
+Пропущен автоматически, когда архив отсутствует; установите `ARUNA_REQUIRE_FIXTURE=1`, чтобы
+сделать его отсутствие неисправным, что и делает CI после загрузки.
 
 ```sh
 cd cli
@@ -313,22 +329,24 @@ cargo run --locked --release --example verify_normalization -- fixtures/TLHbasis
 shasum -a 256 fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 ```
 
-Use `ARUNA_ZIP=/path/to.zip` to point at an archive elsewhere.
+Используйте `ARUNA_ZIP=/path/to.zip`, чтобы указать на архив в другом месте.
 
-The **Full corpus parse** CI job verifies the pinned SHA-256 of the Beta 0.4
-ZIP before running the `aruna::run` standalone inventory regression. The
-verification runs again on a cache hit. A mismatch fails the job at the
-checksum step and skips the regression.
-[Successful cache-hit run](https://github.com/sergeyssimonov-max/Aruna/actions/runs/45902907236/attempts/2) ·
-[Isolated checksum-mismatch run](https://github.com/sergeyssimonov-max/Aruna/actions/runs/45939242482).
+Работа **Full corpus parse** CI проверяет прикрепленную SHA-256 ZIP Beta 0.4 перед запуском
+`aruna::run` автономной регрессии описи. Проверка снова выполняется на кеш-хите.
+Несоответствие не выполняет работу на этапе контрольной суммы и пропускает регрессию.
+[Успешный кеш-хит бег](https://github.com/sergeyssimonov-max/Aruna/actions/runs/45902907236/attempts/2)
+·
+[Изолированный checksum-mismatch run](https://github.com/sergeyssimonov-max/Aruna/actions/runs/45939242482).
 
-### Stress — about 20 s
+<a id="stress--about-20-s"></a>
 
-Documents built to break the reader rather than to be read: 50 000 levels of
-nesting, 100 000 attributes on one element, an 8 MiB text node, a ZIP bomb that
-inflates past the 64 MiB per-document ceiling, a redirect loop, an archive that
-names one entry twice, a destination the process cannot write to, and an archive
-swapped for a different one between the two passes the build makes over it.
+### Проверка под нагрузкой – около 20 с
+
+Документы, созданные, чтобы сломать читателя, а не читать: 50 000 уровни гнездования, 100 000
+атрибуты на одном элементе, текстовый узел 8 MiB, ZIP-бомба, которая надувается мимо потолка
+64 MiB на документ, петля переадресации, архив, в который дважды заносится одна запись, пункт
+назначения, в который процесс не может записаться, и архив, замененный на другой между двумя
+проходами, через который проходит сборка.
 
 ```sh
 cd cli
@@ -340,11 +358,13 @@ cargo run --locked --release --example fuzz_layers     # 300 000 inputs
 cargo run --locked --release --example fuzz_xml        # 200 000 inputs
 ```
 
-### Soak — minutes, run by hand
+<a id="soak--minutes-run-by-hand"></a>
 
-Not automated: there is no long-running process to soak. The nearest thing is
-repeating the whole export and watching resident memory, which is flat because
-the pipeline holds one document at a time.
+### Длительная проверка вручную
+
+Не автоматизировано: нет длительного процесса впитывания. Ближайшая вещь – это повторение
+всего экспорта и просмотр резидентной памяти, которая плоская, потому что в конвейере
+хранится один документ за раз.
 
 ```sh
 cd cli
@@ -354,13 +374,15 @@ for i in 1 2 3 4 5; do
 done
 ```
 
-### A full disk — run by hand, needs the archive
+<a id="a-full-disk--run-by-hand-needs-the-archive"></a>
 
-`tests/export_hostile.rs` covers a destination that cannot be written to. It
-cannot cover one that runs out of room halfway: no space is a property of the
-volume, not of the permissions, and faking it inside a test would test the fake.
-A 64 MiB RAM disk against a 389 MB package is the real thing, costs half a
-minute, and touches no volume that matters.
+### Проверка заполненного диска вручную, нужен архив
+
+`tests/export_hostile.rs` покрывает пункт назначения, который не может быть написан. Он не
+может покрыть тот, который выходит из комнаты на полпути: никакое пространство не является
+свойством объема, а не разрешений, и подделка его внутри теста будет проверять подделку. Диск
+ОЗУ 64 MiB против пакета MB 389 является реальной вещью, стоит полминуты и не затрагивает
+объем, который имеет значение.
 
 ```sh
 cd cli
@@ -376,40 +398,42 @@ ls -la "$MNT"          # expect: nothing of ours
 diskutil unmount "$MNT" && hdiutil detach "$DEV"
 ```
 
-Observed: the build stops inside the staging directory and names the file it
-could not write —
+Наблюдение: сборка останавливается внутри каталога и называет файл, который она не могла
+написать –
 
 ```
 BUILD FAILED: I/O error at …/.TLHdig_Beta_0.3.build/CTH 409/KUB 9.34.xml:
 No space left on device (os error 28)
 ```
 
-— and the staging directory is gone by the time the process exits. The volume is
-back to what it was, with only macOS's own `.fseventsd` on it. That is the whole
-point of building under `.TLHdig_Beta_0.3.build` and taking the final name last:
-a disk that fills leaves the reader the package they already had, or nothing,
-never half of one.
+- и каталог постановки исчез к моменту выхода процесса. Объем вернулся к тому, что он был,
+только с собственным macOS `.fseventsd` на нем. Это весь смысл построения под
+`.TLHdig_Beta_0.3.build` и принятия окончательного имени последним: диск, который заполняет,
+оставляет читателю пакет, который у них уже был, или ничего, никогда не половина одного.
 
-### Reproducibility — about 15 s, needs the archive
+<a id="reproducibility--about-15-s-needs-the-archive"></a>
 
-The next stage depends on it: a converter that maps 23 936 documents to 23 936
-PDFs has to put each one where the last run put it, or every re-run rewrites the
-whole corpus. Two builds of the same archive, walked and compared byte for byte.
+### Воспроизводимость – около 15 с, нужен архив
+
+Следующий этап зависит от него: конвертер, который отображает 23 936 документы в 23 936
+PDF-файлы, должен поместить каждый туда, куда положил его последний запуск, или каждый
+повторный запуск переписывает весь корпус. Две сборки одного и того же архива, шли и
+сравнивали байт за байтом.
 
 ```sh
 cd cli
 cargo run --locked --release --example determinism -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 ```
 
-Observed on 2026-09-18: 23 940 files each time, 0 present in one build and not
-the other, 0 with the same path and different bytes. (It read 23 938 from
-2026-08-23 until the packaged font and the text of its terms went in on
-2026-09-17, and 24 601 before 2026-09-06, from a run made while the package
-still carried a page per CTH folder; those went on 2026-08-23.) `tests/reliability.rs` holds the same
-property against a synthetic archive, so a regression is caught without the
-71 MiB.
+На 2026-09-18: 23 940 файлы каждый раз, 0 присутствует в одной сборке, а не в другой, 0 с тем
+же путем и разными байтами. (Он читал 23 938 из 2026-08-23, пока упакованный шрифт и текст его
+терминов не вошли в 2026-09-17, и 24 601 до 2026-09-06, из прогона, сделанного, в то время как
+пакет все еще нес страницу в папке CTH; те пошли 2026-08-23.] `tests/reliability.rs` имеет
+то же свойство против синтетического архива, поэтому регрессия ловится без 71 MiB.
 
-### Supply chain
+<a id="supply-chain"></a>
+
+### Проверка зависимостей
 
 ```sh
 cd cli
@@ -418,35 +442,37 @@ cargo deny check
 cargo machete
 ```
 
-### The compiler version
+<a id="the-compiler-version"></a>
 
-There is one, it is in `rust-toolchain.toml`, and rustup installs it before
-anything is built. Neither manifest declares a `rust-version` any more.
+### Версия компилятора
 
-They did until 2026-08-25, and the field was doing nothing here: it steers
-dependency resolution only under the MSRV-aware resolver, which is the default
-from edition 2024 onward, and both crates are edition 2021. Neither is published
-to crates.io either, so the promise had no audience — and one of the two was
-false. `src-tauri` claimed 1.77.2, a version whose Cargo cannot parse the locked
-tree at all, since a dependency needs edition 2024; `darling` and the `icu_*`
-crates put the real floor at 1.88. Nothing noticed for months, because nothing
-ever compiled with it.
+Есть один, он в `rust-toolchain.toml`, и rustup устанавливает его до того, как что-либо
+будет построено. Ни один из манифестов не объявляет `rust-version` больше.
 
-A dependency that needs a newer compiler still says so through its own
-`rust-version`, which is exactly how that floor was measured:
+Они делали это до 2026-08-25, и поле ничего не делало здесь: оно управляет разрешением
+зависимостей только под MSRV-сознающим разрешающим устройством, которое по умолчанию от
+издания 2024 и далее, и оба крейта являются изданием 2021. Ни один из них не опубликован в
+crates.io, так что обещание не имело аудитории – и один из них был ложным. `src-tauri`
+утверждал 1.77.2, версия, чей Cargo не может разобрать заблокированное дерево вообще,
+поскольку издание 2024; `darling` и крейты `icu_*` ставят реальный минимальную версию 1.88.
+
+Зависимость, которая нуждается в более новом компиляторе, по-прежнему говорит об этом через
+свой собственный `rust-version`, именно так измерялся этот пол:
 
 ```sh
 cargo +1.88 check --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-If either crate is ever published, declare a minimum then — and measure it the
-same way rather than writing down a number.
+Если какой-либо крейт когда-либо будет опубликован, объявите минимум и измерьте его таким же
+образом, а не записывайте число.
 
-### Frontend — about 2 s, needs `pnpm`
+<a id="frontend--about-2-s-needs-pnpm"></a>
 
-A second suite, in a second language, for the part of the program that is not
-Rust: the desktop window, and — since 2026-08-23 — the client script the
-exported inventory carries.
+### Фронтенд – около 2 с, нужен `pnpm`
+
+Второй набор, на втором языке, для той части программы, которая не является Rust: окно
+рабочего стола, и – поскольку 2026-08-23 – клиентский скрипт, который несет экспортируемый
+опись.
 
 ```sh
 cd frontend
@@ -456,162 +482,210 @@ pnpm format:check
 pnpm test:unit      # 278
 ```
 
-`vitest` runs two projects, 18 files. **`component`** is jsdom: the 45 tests of
-`src/inventory/filter.test.ts`, which drive the search box and the fold controls
-against a document built out of the artifacts the crate compiles in —
-`document.html` and the row fragments beside it, filled the way `html.rs` fills
-them, so the fixture cannot drift from the page — and the 80 tests
-of `src/App.test.ts`, which render the window against a mocked `invoke`. The
-second file arrived on 2026-08-30 with the screen it tests: before that the
-window held a prototype nobody intended to keep, so a jsdom test of its markup
-would have been rewritten as often as the markup, and there was none. What it holds is what the screen
-promises — both counts, the path they were asked for, the error text in place of
-the counts when the command refuses, and the click counter — while
-`e2e/smoke.e2e.ts` holds the same button in the real WKWebView, which is the one
-thing jsdom cannot answer for.
-**`node`** holds the tests that read the repository rather than a DOM, 153 in
-16 files (counted on 2026-10-25 at `6ff7dfb`; 142 at `0ae213c` before the five tests of the kept references and the six of the page of v3.0.0 and its draft labels, `05f8431`; 136 before the six tests of the GHSA-m5mm guard, 82 in 15 before the three documentation tests of readme-ru):
+`vitest` реализует два проекта, 18 Файлы. **`component`** Дж. С.: это jsdom: 45 испытания
+`src/inventory/filter.test.ts`, которые управляют окном поиска и элементами управления сгибом
+против документа, построенного из артефактов, которые крейт компилирует в – `document.html` и
+обломки рядов, лежащие рядом с ним, заполняют путь, `html.rs` Они заполняют их, так что
+светильник не может дрейфовать со страницы – и 80 испытания `src/App.test.ts`, которые
+выставляют окно на фоне издевательств `invoke`Второй файл поступил 2026-08-30 с экраном,
+который он тестирует: до этого в окне был прототип, который никто не собирался хранить,
+поэтому тест на jsdom его разметки был бы переписан так же часто, как разметка, и его не было.
+Что он держит, так это то, что обещает экран – оба счета, путь, который они были запрошены,
+текст ошибки вместо подсчетов, когда команда отказывается, и счетчик кликов – в то время как
+`e2e/smoke.e2e.ts` Удерживает одну и ту же кнопку в реальном WKWebView, на что не может
+ответить jsdom. **`node`** Проводит тесты, которые читают репозиторий, а не DOM, 153 в 16
+Файлы (считанные 2026-10-25 в `6ff7dfb`; 142 в `0ae213c` перед пятью испытаниями
+сохраненных ссылок и шестью страницами v3.0.0 и его наклейки, `05f8431`; 136 перед шестью
+испытаниями GHSA-m5mm сторожа, 82 в 15 перед тремя документационными испытаниями readme-ru:
 
-| test | what it holds |
+| испытание | Что держится |
 |---|---|
-| `tests/font-stack.test.ts` | the cuneiform stack in `src/inventory/canonical.css` and `src/app.css` name the same faces, in the same order |
-| `tests/readme-links.test.ts` | every link in the nine documents resolves – the seven of before and, since 2026-10-20, `cli/releases/README.md` and `frontend/README.md` |
-| `tests/release-version.test.ts` | the release the README calls current is the version `cli/Cargo.toml` declares — CI holds the tag to the manifest, this holds the sentence a reader acts on; the paragraph is found by its link to `/releases/latest`, not by its words, since 2026-10-20 |
-| `tests/docs-typography.test.ts` | the four README files and every `.github/release-notes/vX.Y.Z.md` keep the Russian typography of CLAUDE.md outside code – no em dash, no `ё`, no comma before a dash, a non-breaking space before `%` and after `№` – and are Cyrillic at all; every reference release has its page file |
-| `tests/one-frontend-stack.test.ts` | React is in no manifest, no lock file, no source file and no artifact — and the stack is Svelte without SvelteKit |
-| `tsconfig.e2e.json` | the E2E contour — `e2e/*.e2e.ts` and `wdio.conf.ts` — which no project covered until 2026-08-25. It found both a `wdio.conf.ts` annotated with `Options.Testrunner` (a standalone-session type with no `capabilities` key) and an import of `@wdio/types` that was never declared as a dependency and survived only because it is type-only |
-| `tests/spec-guard.test.ts` | the decisions [`PROJECT-SPEC.ru.md`](PROJECT-SPEC.ru.md) fixed — the pnpm pin, the `safari16` floor, the identifier and bundle targets, matching window and document titles, the window's permissions compared as a whole list (`core:event:allow-listen`, `core:event:allow-unlisten` and `dialog:allow-open`) with `{ open }` from the dialog as the page's only plugin import, and the four gates that keep the E2E contour out of a release |
-| `tests/cth-title-style.test.ts` | the catalogue's title in a group heading: one line on screen, whole on hover, wrapped on a narrow screen, whole on paper |
-| `tests/inventory-artifact.test.ts` | everything in `cli/src/generated/` — the script and the three stylesheet sections — is byte-for-byte what `frontend/src/inventory/` now builds, builds the same twice, and carries none of the bundler's leavings |
-| `tests/failure-texts.test.ts` | every failure code `app::Failure::of` can send has a Russian sentence in the window, the failures the shell raises itself are Russian too, and all of them keep the project's typography — the guard that stops a new core code reaching the reader in English |
-| `tests/ipc-shape.test.ts` | the sample `src-tauri/stats-sample.json` is what Rust serialises, and empty places arrive as `null` rather than as missing fields |
-| `tests/column-order.test.ts` | the column the narrow screen hides by its number in `screen.css` is the editor's column of `COLUMNS` in `cli/src/html.rs` |
-| `tests/audit-exception.test.ts` | pnpm has no advisory exceptions. Tests reject affected glob/minimatch versions, verify the scoped glob 14 override through both installed callers, exercise cancellation and complex patterns, preserve archiver expansion and every E2E spec, and check both production bundles for tooling. The serialize-javascript and undici floors remain enforced |
-| `tests/picomatch-security.test.ts` | nine checks cover both local picomatch patches (2.3.2 and 4.0.7), installed file digests, the active dependency graph, ordinary matching and known regressions |
-| `tests/audit-runner.test.ts` | both audit commands run the picomatch checks before passing the project policy and lockfile to pnpm. A guard error or signal stops the audit. Strict mode propagates the registry result. Bounded mode reports a registry timeout |
-| `tests/third-party-notices.test.ts` | `THIRD-PARTY-NOTICES.md` names every package of the three lock files once, and nothing else |
-| `tests/reference-images.test.ts` | the gate of tree cleanliness on the reference images in `cli/releases/`, run on inputs of its own |
-| `tests/e2e-isolation.test.ts` | the E2E contour's guard against the real `~/Library`, shown on a `Library` and a temporary directory of its own |
-| `tests/loopback-record.test.ts` | the tests that go to loopback are the ones *Tests that go to loopback* lists, with its numbers |
+| `tests/font-stack.test.ts` | `src/inventory/canonical.css` и `src/app.css` – названия одинаковых лиц в одном и том же порядке. |
+| `tests/readme-links.test.ts` | Каждая ссылка в девяти документах разрешает – семь до и после 2026-10-20, `cli/releases/README.md` и `frontend/README.md`. |
+| `tests/release-version.test.ts` | релиз, который README называет текущим, – это версия `cli/Cargo.toml` заявляет – CI держит тег к манифесту, это держит предложение, на которое действует читатель; абзац найден по его ссылке на `/releases/latest`, а не по его словам, поскольку 2026-10-20 |
+| `tests/docs-typography.test.ts` | Четыре файла README и каждый `.github/release-notes/vX.Y.Z.md` сохраняют русскую типографику CLAUDE.md за пределами кода – нет em dash, нет `ё`, нет запятой перед тире, неразрывное пространство перед `%` и после `№` – и являются кириллическими вообще; каждый релиз ссылки имеет свой файл страницы. |
+| `tests/one-frontend-stack.test.ts` | React не находится ни в манифесте, ни в файле блокировки, ни в исходном файле, ни в артефакте – и стек Svelte без SvelteKit. |
+| `tsconfig.e2e.json` | Контур E2E – `e2e/*.e2e.ts` и `wdio.conf.ts` – который ни один проект не охватывал до 2026-08-25. Он обнаружил как `wdio.conf.ts`, аннотированный `Options.Testrunner` (тип автономной сессии без ключа `capabilities`), так и импорт `@wdio/types`, который никогда не объявлялся зависимостью и выжил только потому, что он тип-только |
+| `tests/spec-guard.test.ts` | Решения [`PROJECT-SPEC.ru.md`](PROJECT-SPEC.ru.md) фиксированные – pnpm-пин, `safari16` пол, идентификатор и цели пакета, согласование названий окон и документов, разрешения окна по сравнению с целым списком (`core:event:allow-listen`, `core:event:allow-unlisten` и `dialog:allow-open`) с `{ open }` из диалога в качестве единственного импорта плагина страницы и четырьмя воротами, которые удерживают контур E2E от выпуска. |
+| `tests/cth-title-style.test.ts` | Название каталога в групповом заголовке: одна строка на экране, целиком на виселице, завернутая на узкий экран, целиком на бумаге |
+| `tests/inventory-artifact.test.ts` | Все в `cli/src/generated/` – сценарий и три раздела таблицы стилей – это байт за байтом то, что `frontend/src/inventory/` теперь строит, строит одно и то же дважды и не несет ни одного из оставлений пакета. |
+| `tests/failure-texts.test.ts` | Каждый код сбоя `app::Failure::of` В окне можно отправить русскую фразу, неудачи, которые поднимает сама оболочка, тоже русские, и все они сохраняют типографику проекта – стражу, которая останавливает новый основной код, доходящий до читателя на английском языке. |
+| `tests/ipc-shape.test.ts` | Образец `src-tauri/stats-sample.json` – это то, что сериализует Руст, и пустые места прибывают как `null`, а не как недостающие поля. |
+| `tests/column-order.test.ts` | Колонка, которую узкий экран скрывает своим номером в `screen.css`, является столбцом редактора `COLUMNS` в `cli/src/html.rs`. |
+| `tests/audit-exception.test.ts` | pnpm не имеет никаких консультативных исключений. Тесты отклоняют затронутые версии glob/minimatch, проверяют переопределение масштабируемого шара 14 через оба установленных абонента, отмену упражнений и сложные шаблоны, сохраняют расширение архива и каждый спецификация E2E и проверяют оба производственных пакета для инструментов. Полы сериализованного JavaScript и undici остаются в силе. |
+| `tests/picomatch-security.test.ts` | девять проверок охватывают как локальные picomatch-патчи (2.3.2, так и 4.0.7), установленные файловые дайджесты, график активной зависимости, обычное сопоставление и известные регрессии |
+| `tests/audit-runner.test.ts` | Обе команды аудита выполняют picomatch-проверки перед прохождением политики проекта и блокировки до pnpm. Ошибка защиты или сигнал останавливает аудит. Строгий режим распространяет результат реестра. Ограниченный режим сообщает о тайм-ауте реестра |
+| `tests/third-party-notices.test.ts` | `THIRD-PARTY-NOTICES.md` именует каждый пакет из трех файлов блокировки один раз, и ничего больше |
+| `tests/reference-images.test.ts` | Ворота чистоты дерева на референсных изображениях в `cli/releases/`, запускаются на входах собственных |
+| `tests/e2e-isolation.test.ts` | Контур E2E защищает от реального `~/Library`, показанного на `Library` и временном каталоге его собственного. |
+| `tests/loopback-record.test.ts` | Тесты, которые идут в loopback – это те, которые идут в список loopback с его номерами. |
 
-The last of those is what makes committed build products safe. The script and
-the stylesheet sections are built by Vite and compiled into the binary with
-`include_str!`, and they are committed rather than produced by `build.rs` for
-one reason: **`cargo build` must never need Node.** The whole of `cli/` still builds and tests on a machine
-with no `pnpm` on it; what needs Node is the check that the artifact is current.
+Последний из них делает продукты сборки безопасными. Сценарий и разделы таблиц стилей
+построены Vite и скомпилированы в двоичный код с `include_str!`, и они совершены, а не
+произведены `build.rs` по одной причине: ** `cargo build` никогда не должен нуждаться в Узле.
+** Вся `cli/` все еще строит и тестирует на машине без `pnpm` на нем; Узл нужен для проверки
+того, что артефакт является текущим.
 
-### PDF acceptance
+<a id="pdf-acceptance"></a>
 
-*Corrected 2026-10-19:* the converter exists since 2026-09-30 and every build
-runs it since 2026-10-18. Its acceptance is `tests/pdf_module.rs` and
-`tests/export_pdf.rs` below, the instruments of `tests/pdf_acceptance.rs`, and
-the release gate's example `pdf_gate`, which checks every criterion of
-`PDF-ACCEPTANCE.md` on every PDF of the package (`PROJECT-SPEC.ru.md` 6.8).
-**No placeholder tests were written for it** before it existed: an `#[ignore]` that never runs is
-not coverage, and a fake converter built to satisfy a test is worse than no
-test.
+### Приемка PDF
+
+* Исправлен 2026-10-19:* Преобразователь существует с 2026-09-30, и каждая сборка запускает
+его с 2026-10-18. Его принятие `tests/pdf_module.rs` и `tests/export_pdf.rs` ниже, инструменты
+`tests/pdf_acceptance.rs` и пример выхода `pdf_gate`, который проверяет каждый критерий
+`PDF-ACCEPTANCE.md` на каждом PDF-файле пакета [`PROJECT-SPEC.ru.md` 6.8]. ** Ни один тест
+заполнителя не был написан для него ** до его существования: `#[ignore]`, который никогда не
+запускается, не покрывается, а поддельный преобразователь, построенный для удовлетворения
+теста, хуже, чем отсутствие теста.
 
 ---
 
-## What the tests are grouped into
+<a id="what-the-tests-are-grouped-into"></a>
 
-| binary | tests | what it holds |
+## Группы тестов
+
+| двоичный | испытания | Что держится |
 |---|---|---|
-| library and `bin/aruna` | 504 | parsing, scanning, naming, ordering, the catalogue, MD5, the export's pure halves, the presentation model, the embedded stylesheet, the progress wording, and which failures get advice |
-| `tests/integration.rs` | 6 | archive to HTML, malformed input, the corpus if present |
-| `tests/cli_process.rs` | 23 | the binary as a child process, cache versus network, and the two words it answers on the command line |
-| `tests/cache_lifecycle.rs` | 10 | the cache against a local HTTP server: redirects, loops, failures, and the release advisory |
-| `tests/export_integration.rs` | 11 | the export against an archive shaped like the corpus |
-| `tests/export_hostile.rs` | 18 | archives written to break the export, and destinations that refuse it |
-| `tests/export_recovery.rs` | 9 | building again over what a killed run left behind, including a staging directory whose owner is gone |
-| `tests/package_pages.rs` | 13 | the inventory against the package it describes, and that no CTH folder has a page |
-| `tests/cancellation.rs` | 11 | stopping a run, that it leaves the reader's package alone, and that a run stopped half way is followed by a complete one in the same process |
-| `tests/cache_concurrency.rs` | 4 | several runs competing for one cache: the race, the sweep, the sockets |
-| `tests/catalog_contract.rs` | 12 | the shape of the JSON catalog, held steady now that its former reader is gone |
-| `tests/progress_flow.rs` | 9 | which stages a run reports, in what order, with what numbers |
-| `tests/reliability.rs` | 4 | two builds byte-identical, no descriptors accumulated, nothing left beside the package |
-| `tests/xml_contract.rs` | 12 | the fixture set: immutability, the permit list, field extraction |
-| `tests/xml_hostile.rs` | 10 | XXE, entity expansion, external DTD, XInclude, resource exhaustion — through the export and, since 2026-09-13, through the document model |
-| `tests/authenticity.rs` | 4 | the published package against the archive, as multisets of file contents: nothing lost, invented, altered or written twice; and, since 2026-09-22, that the manifest names the entry the content gate turned away. The whole-corpus one is `#[ignore]` — `--run-ignored ignored-only` — and holds that entry to exactly `KUB 37.25.xml`; and, since 2026-10-13, behind `#[ignore]` as well, that each of the 23 936 documents names in `source_entry` an entry of the archive, byte for byte, whose bytes give its `source_sha256`, and no two name one |
-| `tests/window_seams.rs` | 8 | the seams a window will drive: the build on a thread of its own stopped from the caller's, that the library neither prints nor ends the process, and that the destination is the caller's to name |
-| `tests/corpus.rs` | 6 | the whole archive: non-distortion, no writes, the malformed count, and that nothing the gates admit comes out of decoding damaged |
-| `tests/document_model.rs` | 6 | the document model against `xsltproc`, node for node: the valid fixtures, a 52-document sample of the archive, and the whole corpus behind `#[ignore]`; the whole corpus read twice and refused exactly where the manifest says; and, since 2026-09-25, UTF-16 in both byte orders, Latin-1 bytes and a prolog cut in three places refused, never read and never a panic |
-| `tests/fonts.rs` | 4 | the one font this repository carries, held to the bytes it arrived as, the terms beside it, and that no source file reaches for a system font directory |
-| `tests/pdf_acceptance.rs` | 2 | the instruments a PDF is held to, written before there was a PDF: `sips` turns a hand-written one-page PDF into pixels |
-| `tests/quick_xml_guard.rs` | 3 | the guard of the `quick-xml` 0.38.4 exception: no template names a bibliography or a way to read files, no source names the citation crates, and markup in a document is set as text by `aruna::pdf` with only the template and the data asked for |
-| `tests/pdf_module.rs` | 11 | the PDF of one document on synthetic samples – a label, a repeated cluster, the credit, `text:tab`, a comment – each put to every check of the gate; no date and the same bytes twice; the tag tree against the model with its four negative controls; snapshots of structure (insta); the reader's teeth; and the same constructs on six corpus documents behind `#[ignore]` |
-| `tests/export_pdf.rs` | 8 | the PDF phase of the export: a PDF in the folder of every document but the refused one, and the package naming each – the manifest by path or reason, the inventory by one link on the name, at the PDF or at the XML – a broken invariant stops the build, a run stopped in the phase publishes nothing, two builds are one package, the tick ends on the whole |
-| `tests/verify_two_declarations.rs` | 1 | what `verify::compare` answers for a source with two `<?xml?>` declarations, held as it is today so a restructuring cannot change it unnoticed |
-| `tests/tls_trust_guard.rs` | 5 | the guard of TLS trust, without a date, since 2026-10-24: no exception about the TLS path in `.cargo/audit.toml` or `deny.toml`, the floors in Cargo.lock (`rustls` 0.23.46, `rustls-webpki` 0.103.16, `webpki-roots` 1.x 1.0.10), the 0.26 shim with no roots of its own, no manifest naming reqwest, hyper, curl or native-tls, and each check failing on made-up inputs |
+| Библиотека и `bin/aruna` | 504 | разбор, сканирование, наименование, заказ, каталог, MD5, чистые половины экспорта, модель презентации, встроенный таблица стилей, формулировка прогресса и какие неудачи получают советы |
+| `tests/integration.rs` | 6 | Архив в HTML, неправильный вход, корпус, если присутствует |
+| `tests/cli_process.rs` | 23 | двоичный как процесс ребенка, кеш против сети, и два слова, на которые он отвечает в командной строке |
+| `tests/cache_lifecycle.rs` | 10 | кеш против локального HTTP-сервера: перенаправления, циклы, сбои и рекомендации по выпуску |
+| `tests/export_integration.rs` | 11 | Экспорт против архива в форме корпуса |
+| `tests/export_hostile.rs` | 18 | Архивы, написанные для того, чтобы сломать экспорт, и пункты назначения, которые от него отказываются |
+| `tests/export_recovery.rs` | 9 | Снова строится над тем, что осталось после убитого бега, включая постановочную директорию, владелец которой ушел. |
+| `tests/package_pages.rs` | 13 | опись против пакета, который он описывает, и что ни одна папка CTH не имеет страницы |
+| `tests/cancellation.rs` | 11 | остановка пробежки, то, что она оставляет пакет читателя в покое, и что за пробегом, остановленным на полпути, следует полный в том же процессе. |
+| `tests/cache_concurrency.rs` | 4 | несколько забегов, конкурирующих за один кеш: гонка, подметание, розетки |
+| `tests/catalog_contract.rs` | 12 | Форма каталога JSON, который сохранился в неизменном виде, теперь, когда его бывший читатель исчез. |
+| `tests/progress_flow.rs` | 9 | какие этапы выполняет отчет, в каком порядке, с какими цифрами |
+| `tests/reliability.rs` | 4 | две сборки байт-идентичные, никаких дескрипторов не накопилось, ничего не осталось рядом с пакетом |
+| `tests/xml_contract.rs` | 12 | комплект крепления: неизменность, список разрешений, извлечение полей |
+| `tests/xml_hostile.rs` | 10 | XXE, расширение организации, внешний DTD, XInclude, исчерпание ресурсов – через экспорт и, начиная с 2026-09-13, через модель документа |
+| `tests/authenticity.rs` | 4 | Опубликованный пакет против архива, как множество файлового содержимого: ничего не потеряно, не изобретено, не изменено и не написано дважды; и, поскольку 2026-09-22, что манифест называет запись, врата содержимого отвернулись. Весь корпус один `#[ignore]` – `--run-ignored ignored-only` – и держит эту запись точно `KUB 37.25.xml`; и, поскольку 2026-10-13, позади `#[ignore]`, а также, что каждый из 23 936 документов имена в `source_entry` запись архива, байт за байтом, чьи байты дают его `source_sha256`, и нет двух имен один. |
+| `tests/window_seams.rs` | 8 | Швы, которые будет вести окно: построение на собственной нити остановлено от вызывающего, что библиотека не печатает и не завершает процесс, и что назначение – это имя вызывающего. |
+| `tests/corpus.rs` | 6 | весь архив: неискажение, никаких записей, несовершенный подсчет, и то, что врата не признают, выходит из декодирования поврежденных |
+| `tests/document_model.rs` | 6 | модель документа против `xsltproc`, узел для узла: действительные приспособления, 52-образец документа архива и весь корпус позади `#[ignore]`; весь корпус читал дважды и отказывался именно там, где говорится в манифесте; и, поскольку 2026-09-25, UTF-16 в обоих байтовых порядках, латинские-1 байты и пролог-разрез в трех местах отказались, никогда не читали и никогда не паниковали |
+| `tests/fonts.rs` | 4 | один шрифт, который этот репозиторий несет, удерживается на байтах, которые он получил, как, условия рядом с ним, и что ни один исходный файл не достигает для системного каталога шрифтов |
+| `tests/pdf_acceptance.rs` | 2 | Инструменты, на которые держится PDF, написанные до того, как появился PDF: `sips` превращает рукописный одностраничный PDF в пиксели |
+| `tests/quick_xml_guard.rs` | 3 | Охрана исключения `quick-xml` 0.38.4: ни один шаблон не называет библиографию или способ чтения файлов, ни один источник не называет цитируемые крейты, и разметка в документе устанавливается в виде текста `aruna::pdf` только шаблоном и данными, запрошенными |
+| `tests/pdf_module.rs` | 11 | PDF одного документа на синтетических образцах – этикетка, повторяющийся кластер, кредит, `text:tab`, комментарий – каждый ставится на каждую проверку ворот; нет даты и тех же байтов дважды; дерево тегов против модели с ее четырьмя отрицательными элементами управления; снимки структуры (инста); зубы читателя; и те же конструкции на шести корпусных документах позади `#[ignore]` |
+| `tests/export_pdf.rs` | 8 | PDF фаза экспорта: PDF в папке каждого документа, но отказали один, и пакет, называя каждый – манифест по пути или причине, опись по одной ссылке на имя, в PDF или в XML – сломанный инвариант останавливает сборку, запуск остановился в фазе ничего не публикует, две сборки – один пакет, клещ заканчивается в целом |
+| `tests/verify_two_declarations.rs` | 1 | Что `verify::compare` отвечает за источник с двумя `<?xml?>` декларациями, удерживается как есть сегодня, так что реструктуризация не может изменить его незамеченным |
+| `tests/tls_trust_guard.rs` | 5 | Для защиты TLS-траста, без даты, так как 2026-10-24: никаких исключений о пути TLS в `.cargo/audit.toml` или `deny.toml`, полы в Cargo.lock `rustls` 0.23.46, `rustls-webpki` 0.103.16, `webpki-roots` 1.x 1.0.10, 0.26 шим без собственных корней, без явного наименования reqwest, гипер, скручивание или родные-tls, и каждая проверка не в состоянии на выдуманных входах |
 
-Counted on 2026-10-25 at `6ff7dfb`, with `cargo nextest list --run-ignored all`: the same 714 and 46, 760, and 750 without `--run-ignored`. Counted on 2026-10-24 after the task «tls-trust», with `cargo nextest list --run-ignored all`: 714 in the `aruna` crate and 46 in `aruna-desktop`, which is 760; without `--run-ignored` the run is 750. That is 759 − 4 + 5: the four of the guard of the webpki exceptions went with them, and the five of the permanent guard of TLS trust came in. Counted on 2026-10-21 after the task «rustls-0.23.46», with `cargo nextest list --run-ignored all`: 713 in the `aruna` crate and 46 in `aruna-desktop`, which is 759; without `--run-ignored` the run is 749. The four fewer are the guard of the `rustls` 0.23.45 exceptions, removed with them when `rustls` 0.23.46 came in. Counted on 2026-10-21 at `a24dd54`, with `cargo nextest list --run-ignored all`: 717 in the `aruna` crate and 46 in `aruna-desktop`, which is 763; without `--run-ignored` the run is 753. The four since 2026-10-19 are the guard of the webpki exceptions. Counted on 2026-10-19 at `f8d7f06`, with `cargo nextest list --run-ignored all`: 713 in the `aruna` crate, as above, and 46 in `aruna-desktop`, which is 759; without `--run-ignored` the run is 749, 708 and 41. The 22 since 2026-10-15 came with the third part of the PDF transfer, part3-1 to part3-4, and the tasks between; each is recorded in the specification's history (7.8). Counted on 2026-10-15 at `7f0ae50`, with `cargo nextest list --run-ignored all`: 692 in the `aruna` crate, as above, and 45 in `aruna-desktop`, which is 737; without `--run-ignored` the run is 727, 687 and 40. What each task between added is recorded in the specification's history (7.8); the numbers here are taken from the list, not reconstructed from it. Counted on 2026-09-30, after the second part of the PDF transfer: 655 in the `aruna` crate and 40 in `aruna-desktop`, which is 695; without `--run-ignored` 687. The 55 since 2.6.2 came with the PDF: the module and its samples, the phase of the export, the console's two PDF variables (the switch among them removed on 2026-10-18), the `quick-xml` guard, and one in the shell for the PDF phase the window does not show yet. Counted on 2026-09-29, at the release gate of 2.6.2, with `cargo nextest list --run-ignored all`: 601 in the `aruna` crate, as above, and 39 in `aruna-desktop`, which is 640. Without `--run-ignored` the run is 633: the seven heavy ones stay behind `#[ignore]` and need the archive. The one since 2026-09-26 came with `d18e1dd` – a run that waits through many holders of the publish lock takes the lock itself; 639 and 632 before it. The one since the release of 2.6.1 came with `69c2a9c` – a symlinked file inside the package refused rather than read as a document; 638 and 631 before it. The three since that afternoon came with `a0f929c` – the code points of a folder collision in Unicode form, told in the console and on the window; 635 and 628 before them. The two since 2026-09-25 came after the release gate of 2.6.1 – a question behind a silent proxy ending by its own deadline (`4550fee`) and a deadline under the TLS handshake named as one (`42529e6`); 633 and 626 before them. The thirty-three since 2026-09-24 came with the polish block for 2.6.1, `eef9f4e` to `ed8f48d` – a console that survives a closed stream and refuses in Russian, the published copy checked before the reader's goes, the proxy from the environment, the publish lock on `flock` and its race, a link under the package's name, long names cut to fit and names or group folders the disk takes for one, a cancel from the window on a small archive, the manifest's names reaching the window, and the model refusing what is not its to read; 600 and 594 before them. The nine since 2026-09-23 came with `ede953a` – a named pipe where the publish lock or a staging marker belongs, the window's font-error sentences, the model's boundary guard, and the new `pdf_acceptance.rs`; 591 and 585 before them. The previous count, 555 and 549 on 2026-09-19, had gone stale by the acceptance audit of 21.09, which ran 560 and 554; since then came the catalogue's titles in the group headings, the package-name boundary of the shell's reading commands, and the manifest's list of entries that are not manuscripts; on 2026-09-23 three download tests (the read timeout in force, a cancel reaching a silent server, a cut body reported as the network's) and two for the declared XML version, 586 and 580 before them.
+На счету 2026-10-25 в `6ff7dfb`, с `cargo nextest list --run-ignored all`: Тот же самый 714 и
+46, 760 и 750 без `--run-ignored`На счету 2026-10-24 после выполнения задания «tls-trust», с
+`cargo nextest list --run-ignored all`: 714 в `aruna` крейт и 46 в `aruna-desktop`, который
+является 760; без `--run-ignored` Бег – это 750 Это так. 759 − 4 + 5: четыре охранника вебпки
+исключения пошли с ними, и пять постоянных охранников TLS доверия пришли. 2026-10-21 После
+выполнения задания «Ржавчина-0.23.46 с) `cargo nextest list --run-ignored all`: 713 в `aruna`
+крейт и 46 в `aruna-desktop`, который является 759; без `--run-ignored` Бег – это 749 Четверо
+из них – охранники. `rustls` 0.23.45 Исключения снимаются с них, когда `rustls` 0.23.46 Зашел,
+рассчитывал 2026-10-21 в `a24dd54`, с `cargo nextest list --run-ignored all`: 717 в `aruna`
+крейт и 46 в `aruna-desktop`, который является 763; без `--run-ignored` Бег – это 753 С тех пор
+четверо 2026-10-19 Является хранителем исключений webpki. 2026-10-19 в `f8d7f06`, с
+`cargo nextest list --run-ignored all`: 713 в `aruna` Сверху, как и выше, и 46 в
+`aruna-desktop`, который является 759; без `--run-ignored` Бег – это 749, 708 и 41 Вон тот. 22
+с тех пор 2026-10-15 Пришла с третьей частью PDF-перевода, часть 3-1 в части 3-4, а также
+задачи между ними; каждая из них записана в истории спецификации (7.8 На счету 2026-10-15 в
+`7f0ae50`, с `cargo nextest list --run-ignored all`: 692 в `aruna` Сверху, как и выше, и 45 в
+`aruna-desktop`, который является 737; без `--run-ignored` Бег – это 727, 687 и 40 Что каждая
+задача между добавленными записывается в истории спецификации (см.7.8); цифры здесь взяты из
+списка, а не реконструированы из него. 2026-09-30, после второй части передачи PDF: 655 в
+`aruna` крейт и 40 в `aruna-desktop`, который является 695; без `--run-ignored` 687 Вон тот. 55
+с тех пор 2.6.2 поставляется с PDF: модулем и его образцами, фазой экспорта, консолью двух
+переменных PDF (переключатель между ними удален 2026-10-18), `quick-xml` Охрана, и один в
+оболочке для фазы PDF окно пока не показывает. 2026-09-29 Врата освобождения The Release Gate
+of 2.6.2, с `cargo nextest list --run-ignored all`: 601 в `aruna` Сверху, как и выше, и 39 в
+`aruna-desktop`, который является 640 Без `--run-ignored` Бег – это 633 Семь тяжелых остались
+позади `#[ignore]` И нужен архив. С тех пор 2026-09-26 приходить с `d18e1dd` – забег, который
+ждет через многих держателей издательского замка, забирает сам замок; 639 и 632 Тот, что с
+момента освобождения 2.6.1 приходить с `69c2a9c` – симлинкированный файл внутри пакета
+отказался, вместо того, чтобы читать его как документ; 638 и 631 Три с того дня пришли с
+`a0f929c` – кодовые точки столкновения папки в форме Unicode, рассказанные в консоли и на
+окне; 635 и 628 После того, как они оба 2026-09-25 После освобождения врата 2.6.1 – вопрос,
+стоящий за молчаливым прокси-завершением к собственному сроку (`4550fee`) и крайний срок в
+рамках рукопожатия TLS, названный как один (`42529e6`); 633 и 626 Тридцать три с тех пор, как
+2026-09-24 Польская глыба для 2.6.1, `eef9f4e` то `ed8f48d` – консоль, которая выживает в
+закрытом потоке и отказывается на русском языке, опубликованная копия проверяется перед уходом
+читателя, прокси из окружения, публикация блокировки на `flock` и его раса, ссылка под именем
+пакета, длинные имена, вырезанные в соответствии, и имена или групповые папки, которые диск
+принимает за одну, отмена из окна на небольшом архиве, имена манифеста, достигающие окна, и
+модель, отказывающаяся от того, что не следует читать; 600 и 594 Девять из них, с тех пор как
+2026-09-23 приходить с `ede953a` – названная труба, где находится блокировка публикации или
+промежуточный маркер, предложения об ошибках шрифта окна, пограничный щит модели и новый
+`pdf_acceptance.rs`; 591 и 585 До них, по предыдущему счету, 555 и 549 2026-09-19,
+застопорился в результате проверки акцепта 21.09 Который бежал 560 и 554; с тех пор появились
+названия каталога в заголовках групп, граница имени пакета команд чтения оболочки и список
+записей манифеста, которые не являются рукописями; 2026-09-23 три теста на загрузку
+(действительный тайм-аут, отмена, достигающая молчаливого сервера, вырезанное тело, сообщенное
+как сеть) и два для объявленной версии XML; 586 и 580 перед ними.
 
-## Coverage floors
+<a id="coverage-floors"></a>
 
-Since 2026-09-22 coverage has floors, and a run under one fails.
+## Пороги покрытия
+
+Поскольку 2026-09-22 покрытие имеет полы, а пробег под одним из них не удается.
 
 ```sh
 pnpm coverage                      # root: scripts/coverage.sh, cargo llvm-cov per crate
 cd frontend && pnpm test:coverage  # Vitest with thresholds
 ```
 
-| part | measured 2026-09-22 | floor |
+| часть | Измеряется 2026-09-22 | этаж |
 |---|---|---|
-| core, `-p aruna` | regions 95.91 %, functions 97.13 %, lines 95.61 % | 95 / 96 / 95 |
-| shell, `-p aruna-desktop` | regions 65.39 %, functions 62.63 %, lines 66.52 % | 64 / 62 / 65 |
-| frontend | statements 82.48 %, branches 75.22 %, functions 59.57 %, lines 81.03 % | 81 / 74 / 58 / 80 |
+| Ядро, `-p aruna` | области 95.91 %, функции 97.13 %, линии 95.61 % | 95 / 96 / 95 |
+| Оболочка, `-p aruna-desktop` | области 65.39 %, функции 62.63 %, линии 66.52 % | 64 / 62 / 65 |
+| фронтенд | вычисления 82.48 %, ветви 75.22 %, функции 59.57 %, линии 81.03 % | 81 / 74 / 58 / 80 |
 
-The floors bind the ordinary run, **without** the heavy `#[ignore]` tests: that
-run needs no archive and gives the same numbers on any machine, while the heavy
-one lifted the shell to 79.95 % of regions when last measured, on 2026-09-19. Each crate is measured alone, so
-the core's 18 767 regions cannot hide the shell's 1 303. The floors are a
-ratchet, not a target: raise them when the numbers rise, and a change that falls
-under one says why in its commit rather than lowering it.
+Полы связывают обычный пробег, **без** тяжелых `#[ignore]` тестов: этот пробег не нуждается
+в архиве и дает те же номера на любой машине, в то время как тяжелый поднимает оболочку до
+79.95 % областей, когда последний измерен, 2026-09-19. Каждый крейт измеряется в одиночку,
+поэтому области ядра 18 767 не могут скрыть оболочку 1 303. Полы являются рэтчетом, а не
+мишенью: поднимите их, когда цифры растут, и изменение, которое попадает под один, говорит,
+почему в его обязательстве, а не понижая его.
 
-Measured again on 2026-09-25, after `cargo llvm-cov clean --workspace`: core
-95.80 / 97.00 / 95.67 %, shell 76.14 / 73.17 / 75.91 % (regions / functions /
-lines).
+Измеряется снова 2026-09-25, после `cargo llvm-cov clean --workspace`: ядро 95.80 / 97.00 /
+95.67 %, оболочка 76.14 / 73.17 / 75.91 % (области / функции / линии).
 
-**A heavy test in the shell costs coverage it does not earn – a trap met on
-2026-09-24 and defused the same day.** The body of a test under `#[ignore]` in
-`src-tauri/src/lib.rs` is counted in the shell's denominator, and the ordinary
-`pnpm coverage` never runs it. On 2026-09-24 the shell stood 0.63 points over
-its functions floor (62.63 against 62), and the reliability run of that day
-measured what one such test of about a hundred lines does: 60.13 / 56.36 /
-61.81, under all three floors. The probe it wanted to add was kept as a patch
-for that reason. `110f3fc` then proved the cancel from the window in the
-ordinary suite, on an archive the test builds itself, and lifted the shell to
-73.74 / 70.48 / 74.23; the probe landed with `9b15172` as an ordinary test with
-a heavy twin. **The rule stays:** a heavy shell test comes with an ordinary
-one that runs its code, or with a decision on how it enters the coverage run –
-not alone.
+**Тяжелое испытание в оболочке стоит покрытия, которое она не зарабатывает – ловушка,
+встречающаяся 2026-09-24 и обезврежен в тот же день.** Тело тестируемого под `#[ignore]` в
+`src-tauri/src/lib.rs` подсчитывается в знаменателе оболочки, а обыкновенный `pnpm coverage`
+Никогда не бегать. 2026-09-24 Скорлупа стояла 0.63 пункты, относящиеся к полу его функций
+(62.63 против 62), и продолжительность этого дня измеряла то, что делает один такой тест,
+состоящий из примерно ста линий: 60.13 / 56.36 / 61.81 Зонд, который он хотел добавить,
+хранился как пластырь по этой причине. `110f3fc` Затем доказали отмену из окна в обычной
+сюите, на архиве тест строит сам себя, и подняли оболочку на 73.74 / 70.48 / 74.23; зонд
+приземлился с `9b15172` Как обычный тест с тяжелым близнецом. **Правило остается:** Тяжелый
+тест оболочки поставляется с обычным, который запускает свой код, или с решением о том, как он
+входит в полосу покрытия – не один.
 
-Fixtures are described in `cli/fixtures/xml/MANIFEST.md` with a SHA-256 for each.
+Фиксации описаны в `cli/fixtures/xml/MANIFEST.md` С помощью SHA-256 Для каждого.
 
-`tests/support/` is compiled into several of these binaries rather than being a
-binary itself: a strict reader for the one JSON document this crate writes, a
-local origin that answers more than one client at a time, and the archives the
-newer tests are built from.
+`tests/support/` Он компилируется в несколько из этих исполняемых файлов, а не в саму двоичную
+систему: строгий читатель для одного документа JSON, который пишет этот крейт, местное
+происхождение, которое отвечает более чем одному клиенту за раз, и архивы, из которых
+построены новые тесты.
 
-Two binaries need something the crate does not: `corpus` and `document_model`
-need the 71 MiB archive, and `document_model` also needs `xsltproc`, which ships
-with macOS and is a package on Linux. They skip when either is absent, and
-`ARUNA_REQUIRE_FIXTURE=1` turns that skip into a failure — which is what a CI job that has just downloaded
-the archive should set, so the job cannot go back to passing without doing the
-work.
+Двум двоичным файлам нужно что-то, чего нет в крейте: `corpus` и `document_model` нужен 71
+архив MiB, а `document_model` также нужен `xsltproc`, который поставляется с macOS и является
+пакетом на Linux. Они пропускают, когда либо отсутствует, и `ARUNA_REQUIRE_FIXTURE=1`
+превращает этот пропуск в сбой – это то, что должна установить работа CI, которая только что
+загрузила архив, поэтому работа не может вернуться к прохождению без выполнения работы.
 
-There used to be a second, `catalog_roundtrip`, which needed Node and had
-`ARUNA_REQUIRE_NODE=1` for the same purpose. It was removed with the React site
-on 2026-08-23: it staged a tree out of `scripts/` and `src/lib/` and read the
-result back with the browser's own reader, and all three are gone. No test in
-this crate needs Node any more.
+Раньше был второй, `catalog_roundtrip`, который нуждался в Узле и имел `ARUNA_REQUIRE_NODE=1`
+для той же цели. Он был удален с сайта React 2026-08-23: он поставил дерево из `scripts/` и
+`src/lib/` и прочитал результат обратно с помощью собственного считывателя браузера, и все три
+исчезли. Ни один тест в этом крейте больше не нуждается в Узле.
 
 ---
 
-## Measurement tools
+<a id="measurement-tools"></a>
 
-These are examples rather than tests: they measure, and a measurement that fails
-a threshold on a busy laptop is a false alarm, not a defect.
+## Инструменты измерения
+
+Это примеры, а не тесты: они измеряют, а измерение, которое не соответствует порогу на занятом
+ноутбуке, является ложной тревогой, а не дефектом.
 
 ```sh
 cd cli
@@ -625,139 +699,143 @@ cargo run --locked --release --example determinism   -- fixtures/…zip   # two 
 cargo run --locked --release --example font_coverage -- fixtures/…zip   # every cmap on the machine
 ```
 
-`font_coverage` is the one of these that can fail meaningfully rather than
-merely be slow, and the only one with a non-zero exit code: it checks that every
-face `docs/FONTS.md` specifies is actually installed, and reports any code point
-the corpus uses that nothing on the machine can draw.
+`font_coverage` является одним из них, который может выйти из строя осмысленно, а не просто
+быть медленным, и единственный с ненулевым кодом выхода: он проверяет, что каждое лицо
+`docs/FONTS.md` указывает на самом деле установлен, и сообщает о любой точке кода, которую
+использует корпус, что ничто на машине не может рисовать.
 
 ```
 BY THE REPOSITORY’S FILES     639 of 645      ← expected on a correct machine
 ```
 
-Below 639 means a face is missing and the program names which. That makes it the
-check to run when setting up another machine, and the reason it is *not* in the
-automated set: its answer depends on what is installed, and a number that is
-right here and wrong on the next Mac is not something a test should assert. What
-is asserted automatically is the stack itself —
+Ниже 639 Это означает, что отсутствует лицо и имена программ. Это делает его чеком для запуска
+при настройке другой машины, и причина, по которой он *не* в автоматизированном наборе: его
+ответ зависит от того, что установлено, и число, которое правильно здесь и неправильно на
+следующем Mac, не является чем-то, что должен утверждать тест.
 `style.rs::the_font_stack_names_what_the_corpus_needs`.
 
-Baselines are in `PERFORMANCE.md`.
+Базовые линии находятся в `PERFORMANCE.md`.
 
 ---
 
-## Rules these tests keep
+<a id="rules-these-tests-keep"></a>
 
-- No test writes to the corpus, to `~/Downloads`, or to any user file. `HOME` is
-  overridden for the ones that would.
-- No test reaches a production service. The only network is a local server bound
-  to port 0, so concurrent runs cannot collide. That was not true until
-  2026-08-23: the download path asks Zenodo which edition of the corpus is
-  current, so every test driving `obtain_archive` at a local server made a live
-  request the local server never saw — ten seconds each on a day the API was
-  slow. The lookup is now a parameter (`aruna::ReleaseLookup`), and the tests
-  pass `support::obtain_archive`, which answers it instead of asking.
-- **Under a sandbox that denies the network, the tests that go to loopback can
-  fail without a defect of theirs.** Which they are, how many, and what the
-  offline runs measured: *Tests that go to loopback*, below.
-- No `sleep` is used for synchronisation.
-- No random seed is unfixed: the fuzz harnesses use a constant seed and print it.
-- Temporary directories are removed by `Drop`, including on failure.
-- The heavy fixtures are generated inside the test that needs them, not
-  committed: their size is the point and the repository is not the place for it.
+## Правила тестирования
 
-### Tests that go to loopback
+- Ни один тест не пишет в корпус, чтобы `~/Downloads`или в любой пользовательский файл. `HOME`
+  И это для тех, кто это сделает.
+- Ни один тест не достигает производственной службы. Единственная сеть – это локальный сервер,
+  связанный с портом 0, поэтому одновременные запуски не могут столкнуться. Это было не так до
+  2026-08-23: путь загрузки спрашивает Zenodo, какая версия корпуса является текущей, поэтому
+  каждый тест, приводящий `obtain_archive` на локальном сервере, делал живой запрос, который
+  локальный сервер никогда не видел – десять секунд каждый в день API был медленным. Поиск
+  теперь является параметром (`aruna::ReleaseLookup`), и тесты проходят
+  `support::obtain_archive`, который отвечает на него вместо того, чтобы спрашивать.
+- ** Под песочницей, которая отрицает сеть, тесты, которые идут в обратную связь, могут
+  потерпеть неудачу без их дефекта.** Что они, сколько и что измеряется в автономном режиме: *
+  Тесты, которые идут в обратную связь *, ниже.
+- `sleep` не используется для синхронизации.
+- Ни одно случайное семя не является нефиксированным: инструменты фаззинга используют фиксированное
+  семя и печатают его.
+- Временные каталоги удаляются `Drop`, в том числе при сбое.
+- Тяжелые приспособления генерируются внутри теста, который нуждается в них, а не выполняется:
+  их размер является точкой, а хранилище не местом для него.
 
-The ordinary suite has 44 tests that open a socket on 127.0.0.1. They use a
-local HTTP server, a local proxy, or a closed port to exercise connection
-failure. All run in the `aruna` crate. At `7f0ae50` on 2026-10-15, 43 of
-the 727 ordinary tests used loopback.
+<a id="tests-that-go-to-loopback"></a>
 
-`frontend/tests/loopback-record.test.ts` holds the two tables below to the
-sources, and fails naming the tests that are missing from them, the ones they
-name that the sources do not give, and a number that is not the length of its
-table. It looks where they were found, in `cli/src`, `cli/tests` and
-`src-tauri/src`, by the same signals: a test opens a socket when its body calls
-`TcpListener::bind`, `TcpStream::connect` or `UdpSocket::bind`, or reaches a
-function that does – of its own file, or of `tests/support/mod.rs` for a binary
-that declares `mod support` – directly, through another such function, or
-through the type such a function belongs to (`FakeServer`, `Origin`). A test
-that only writes a loopback address down is found too, and which table it goes
-in is a person's call, made by reading it: four of them send the download to a
-closed port and are in the first table, five never open a socket and are in the
-second. Moving a test from one table to the other is the one mistake the guard
-cannot see.
+### Тесты с локальными адресами
 
-**44 tests open a socket on loopback.**
+В обычном наборе 44 теста открывают сокет на 127.0.0.1. Они используют
+локальный HTTP-сервер, прокси или закрытый порт, чтобы проверить сбой
+соединения. Все запускаются в крейте `aruna`. На коммите `7f0ae50`
+15.10.2026 их было 43 из 727 обычных тестов.
 
-| binary | test | file | opens | through |
+`frontend/tests/loopback-record.test.ts` сверяет обе таблицы с исходным
+кодом. Он находит недостающие и лишние строки, проверяет заявленные числа
+и ищет в `cli/src`, `cli/tests` и `src-tauri/src` вызовы
+`TcpListener::bind`, `TcpStream::connect` и `UdpSocket::bind` в тестах,
+вспомогательных функциях и методах типов (`FakeServer`, `Origin`).
+Для тестового исполняемого файла с `mod support` проверяются также
+вызовы из `tests/support/mod.rs`.
+
+Тест учитывает и упоминания локальных адресов. Четыре таких теста пытаются
+подключиться к закрытому порту и внесены в первую таблицу. Пять обходятся
+без сокета и перечислены во второй. Правильность распределения таких
+тестов между таблицами нужно проверять при ревью.
+
+**Тестов с сокетом на локальном интерфейсе – 44.**
+
+| Исполняемый файл | Тест | Файл | Действие | Через |
 |---|---|---|---|---|
-| `aruna::bin/aruna` | `console::tests::a_proxy_refusal_is_named_as_one` | `cli/src/console.rs` | listens as a proxy; `ureq` connects; the test joins the thread that waits in `accept` | the test body |
-| `aruna` | `download::tests::the_user_agent_carries_the_version_from_the_manifest` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::truncated_body_is_rejected` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::transient_failure_is_retried` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::checksum_mismatch_is_reported_without_downloading_again` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_question_behind_a_silent_proxy_ends_by_its_deadline` | `cli/src/download.rs` | listens as a proxy; the question connects | the test body |
-| `aruna` | `download::tests::a_proxy_named_in_the_environment_carries_the_request` | `cli/src/download.rs` | listens as a proxy; the question connects | the test body |
-| `aruna` | `download::tests::server_unavailable_is_retried` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::not_found_is_reported_once_and_as_a_status` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::matching_checksum_is_accepted` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::an_answer_that_is_not_text_is_refused` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_response_with_no_stated_length_still_arrives_whole` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_refused_download_leaves_nothing_behind` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_flood_is_refused_by_size` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_cut_inside_a_character_is_still_a_refusal` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::the_metadata_cap_is_a_refusal_and_not_a_prefix` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::an_endless_answer_is_given_up_on_by_its_deadline` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_server_that_dribbles_for_ever_is_given_up_on` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_server_that_never_answers_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_server_that_goes_silent_mid_body_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent_mid_body` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_proxy_the_crate_cannot_speak_is_bypassed_and_the_request_goes_direct` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_body_cut_by_the_server_is_a_network_failure_not_a_disk_one` | `cli/src/download.rs` | listens; the code under test connects | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::network_error_on_unreachable_host` | `cli/src/download.rs` | the download connects to `127.0.0.1:1`, where nothing listens | `download_file` |
-| `aruna` | `download::tests::failed_download_leaves_no_files_behind` | `cli/src/download.rs` | the download connects to `127.0.0.1:1`, where nothing listens | `download_file` |
-| `aruna` | `download::tests::failed_download_preserves_previous_file` | `cli/src/download.rs` | the download connects to `127.0.0.1:1`, where nothing listens | `download_file` |
-| `aruna` | `tests::an_unusable_proxy_is_said_before_the_download` | `cli/src/lib.rs` | the download connects to `127.0.0.1:9`, where nothing listens | `download_archive` |
-| `aruna::cache_concurrency` | `cancelling_a_streaming_download_leaves_the_cache_empty_and_allows_a_retry` | `cli/tests/cache_concurrency.rs` | cancels on the first partial download tick, fetches the archive on retry, then reads it from cache | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `runs_racing_for_one_archive_all_get_a_whole_one` | `cli/tests/cache_concurrency.rs` | listens; the runs connect; `Drop` connects to wake `accept` and joins its thread | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `a_second_wave_is_served_entirely_from_the_cache` | `cli/tests/cache_concurrency.rs` | listens; the runs connect; `Drop` connects to wake `accept` and joins its thread | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `repeated_downloads_do_not_accumulate_connections_or_descriptors` | `cli/tests/cache_concurrency.rs` | listens; the runs connect; `Drop` connects to wake `accept` and joins its thread | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_concurrency` | `a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | `cli/tests/cache_concurrency.rs` | listens; the runs connect; `Drop` connects to wake `accept` and joins its thread | `Origin`, `cli/tests/support/mod.rs` |
-| `aruna::cache_lifecycle` | `a_cold_run_downloads_and_a_warm_one_does_not` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `an_archive_that_hashes_wrong_is_refused_and_not_cached` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `a_republished_archive_replaces_the_edition_it_supersedes` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `an_unwritable_cache_directory_falls_back_to_a_run_of_its_own` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `an_unreachable_source_fails_without_leaving_anything_behind` | `cli/tests/cache_lifecycle.rs` | binds a port and lets it go; the download connects to it | the test body |
-| `aruna::cache_lifecycle` | `a_failed_download_leaves_no_scratch_directory_behind` | `cli/tests/cache_lifecycle.rs` | binds a port and lets it go; the download connects to it | the test body |
-| `aruna::cache_lifecycle` | `a_redirect_is_followed_and_the_result_still_has_to_hash_right` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `a_redirect_loop_gives_up_instead_of_going_round_for_ever` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `a_newer_edition_is_announced_and_the_pinned_archive_still_arrives` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
-| `aruna::cache_lifecycle` | `a_file_where_the_cache_directory_belongs_does_not_fail_the_run` | `cli/tests/cache_lifecycle.rs` | listens; the download connects; `Drop` connects to wake `accept` | `Origin` of the file |
+| `aruna::bin/aruna` | `console::tests::a_proxy_refusal_is_named_as_one` | `cli/src/console.rs` | Прослушивает как прокси; `ureq` соединяется; тест присоединяется к потоку, который ждет в `accept` | тело теста |
+| `aruna` | `download::tests::the_user_agent_carries_the_version_from_the_manifest` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::truncated_body_is_rejected` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::transient_failure_is_retried` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::checksum_mismatch_is_reported_without_downloading_again` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_question_behind_a_silent_proxy_ends_by_its_deadline` | `cli/src/download.rs` | Слушает как прокси; вопрос соединяет | тело теста |
+| `aruna` | `download::tests::a_proxy_named_in_the_environment_carries_the_request` | `cli/src/download.rs` | Слушает как прокси; вопрос соединяет | тело теста |
+| `aruna` | `download::tests::server_unavailable_is_retried` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::not_found_is_reported_once_and_as_a_status` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::matching_checksum_is_accepted` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::an_answer_that_is_not_text_is_refused` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_response_with_no_stated_length_still_arrives_whole` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_refused_download_leaves_nothing_behind` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_flood_is_refused_by_size` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_cut_inside_a_character_is_still_a_refusal` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::the_metadata_cap_is_a_refusal_and_not_a_prefix` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::an_endless_answer_is_given_up_on_by_its_deadline` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_server_that_dribbles_for_ever_is_given_up_on` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_server_that_never_answers_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_server_that_goes_silent_mid_body_is_given_up_on_within_the_read_timeout` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_cancel_reaches_a_download_whose_server_went_silent_mid_body` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_proxy_the_crate_cannot_speak_is_bypassed_and_the_request_goes_direct` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::a_body_cut_by_the_server_is_a_network_failure_not_a_disk_one` | `cli/src/download.rs` | Прослушивает; тестируемый код подключается | `FakeServer`, `cli/src/download.rs` |
+| `aruna` | `download::tests::network_error_on_unreachable_host` | `cli/src/download.rs` | Загрузка подключается к `127.0.0.1:1`, где ничего не слышно | `download_file` |
+| `aruna` | `download::tests::failed_download_leaves_no_files_behind` | `cli/src/download.rs` | Загрузка подключается к `127.0.0.1:1`, где ничего не слышно | `download_file` |
+| `aruna` | `download::tests::failed_download_preserves_previous_file` | `cli/src/download.rs` | Загрузка подключается к `127.0.0.1:1`, где ничего не слышно | `download_file` |
+| `aruna` | `tests::an_unusable_proxy_is_said_before_the_download` | `cli/src/lib.rs` | Загрузка подключается к `127.0.0.1:9`, где ничего не слышно | `download_archive` |
+| `aruna::cache_concurrency` | `cancelling_a_streaming_download_leaves_the_cache_empty_and_allows_a_retry` | `cli/tests/cache_concurrency.rs` | отменяет на первом частичном скачивании галочку, извлекает архив на повторную запись, затем читает его из кеша | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `runs_racing_for_one_archive_all_get_a_whole_one` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `a_second_wave_is_served_entirely_from_the_cache` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `repeated_downloads_do_not_accumulate_connections_or_descriptors` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_concurrency` | `a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | `cli/tests/cache_concurrency.rs` | Прослушивает; прогоны соединяются; `Drop` подключается к пробуждению `accept` и присоединяется к его потоку | `Origin`, `cli/tests/support/mod.rs` |
+| `aruna::cache_lifecycle` | `a_cold_run_downloads_and_a_warm_one_does_not` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `an_archive_that_hashes_wrong_is_refused_and_not_cached` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `a_republished_archive_replaces_the_edition_it_supersedes` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `an_unwritable_cache_directory_falls_back_to_a_run_of_its_own` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `an_unreachable_source_fails_without_leaving_anything_behind` | `cli/tests/cache_lifecycle.rs` | связывает порт и отпускает его; загрузка подключается к нему | тело теста |
+| `aruna::cache_lifecycle` | `a_failed_download_leaves_no_scratch_directory_behind` | `cli/tests/cache_lifecycle.rs` | связывает порт и отпускает его; загрузка подключается к нему | тело теста |
+| `aruna::cache_lifecycle` | `a_redirect_is_followed_and_the_result_still_has_to_hash_right` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `a_redirect_loop_gives_up_instead_of_going_round_for_ever` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `a_newer_edition_is_announced_and_the_pinned_archive_still_arrives` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
+| `aruna::cache_lifecycle` | `a_file_where_the_cache_directory_belongs_does_not_fail_the_run` | `cli/tests/cache_lifecycle.rs` | Прослушивает; загрузка подключается; `Drop` подключается к пробуждению `accept` | `Origin` файла |
 
-**5 tests write a loopback address down and open no socket.**
+**Тестов с локальным адресом без открытия сокета – 5.**
 
-| binary | test | file | the address is | – |
+| двоичный | испытание | файл | Адрес является | – |
 |---|---|---|---|---|
-| `aruna` | `cache::tests::the_name_is_always_a_single_path_component` | `cli/src/cache.rs` | a URL the cache file is named after | – |
-| `aruna` | `cache::tests::a_plain_url_is_named_after_its_file` | `cli/src/cache.rs` | a URL the cache file is named after | – |
-| `aruna` | `download::tests::the_proxy_is_chosen_as_curl_chooses_it` | `cli/src/download.rs` | proxy settings, parsed and never used | – |
-| `aruna` | `download::tests::a_proxy_that_cannot_be_used_is_named` | `cli/src/download.rs` | proxy settings, parsed and never used | – |
-| `aruna::cli_process` | `a_local_archive_run_makes_no_network_request` | `cli/tests/cli_process.rs` | proxy variables a run that reads a local archive must not use | – |
+| `aruna` | `cache::tests::the_name_is_always_a_single_path_component` | `cli/src/cache.rs` | URL-адрес файла кеша назван в честь | – |
+| `aruna` | `cache::tests::a_plain_url_is_named_after_its_file` | `cli/src/cache.rs` | URL-адрес файла кеша назван в честь | – |
+| `aruna` | `download::tests::the_proxy_is_chosen_as_curl_chooses_it` | `cli/src/download.rs` | Прокси-настройки, парсированные и никогда не используемые | – |
+| `aruna` | `download::tests::a_proxy_that_cannot_be_used_is_named` | `cli/src/download.rs` | Прокси-настройки, парсированные и никогда не используемые | – |
+| `aruna::cli_process` | `a_local_archive_run_makes_no_network_request` | `cli/tests/cli_process.rs` | Прокси-варианты – запуск, который читает локальный архив, не должен использоваться. | – |
 
-#### What the no-network profile does to them
+<a id="what-the-no-network-profile-does-to-them"></a>
 
-The offline runs of the acceptance use the profile `scripts/nonet.sb` (in this
-repository since 2026-10-16; before that a copy lay beside each task's report)
-and run the ordinary set from the repository root as
+#### Влияние профиля без сети
+
+Офлайн-запуски приемки используют профиль `scripts/nonet.sb` (в этом репозитории с 2026-10-16;
+перед этим копия лежит рядом с отчетом каждой задачи) и запускают обычный набор из корня
+репозитория как
 
 ```
 sandbox-exec -f scripts/nonet.sb cargo nextest run --locked --offline --workspace --no-tests=pass --no-fail-fast
 ```
 
-The profile is four rules; the block below is the text of `scripts/nonet.sb`
-as it stands:
+Профиль состоит из четырех правил; блок ниже представляет собой текст `scripts/nonet.sb` в его
+нынешнем виде:
 
 ```
 (version 1)
@@ -767,111 +845,106 @@ as it stands:
 (allow network-outbound (remote unix-socket))
 ```
 
-Loopback is allowed by its text, and refused in practice now and then: on
-2026-10-11, 8 of 72 000 `connect` calls to a listener on 127.0.0.1 failed with
-`EPERM` (and one with `ETIMEDOUT`) under it, against 0 of 60 000 with no
-sandbox and 0 of 30 000 under a profile that allows everything (task
-pre-3.0.0-hardening). Nothing reaches the sandbox's log, and the machine runs
-two network filters (Cisco AnyConnect's socket filter and LuLu), so where the
-refusal is made is not known; that it comes with the profile is.
+Loopback допускается его текстом и отказывает на практике время от времени: 2026-10-11, 8
+72 000 `connect` звонки слушателю на 127.0.0.1 не удалось с `EPERM` (и один с `ETIMEDOUT`) под
+ним, против 0 60 000 без песочницы и 0 30 000 под профилем, который позволяет все (задача
+пред-3.0.0-затвердение). Ничто не достигает журнала песочницы, и машина запускает два сетевых
+фильтра (Cisco AnyConnect's socket filter и LuLu), так что где отказ сделан, неизвестно; что
+он поставляется с профилем.
 
-How many tests it turns red is not a constant, and is recorded as measured:
+Сколько анализов он делает красным, не является константой и записывается как измеренное:
 
-| date, tree | run | not passed |
+| дата, дерево | бегать | не пройден |
 |---|---|---|
-| 2026-10-11, pre-3.0.0-hardening | offline runs of the acceptance | `download::tests::a_proxy_named_in_the_environment_carries_the_request`, `cache_lifecycle::a_redirect_is_followed_and_the_result_still_has_to_hash_right`; in the full offline run `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` hung past 120 s |
-| 2026-10-14, `0481b5e` | ordinary set | FAIL `cache_lifecycle::a_redirect_loop_gives_up_instead_of_going_round_for_ever` – "the loop was walked 7 times, so it is being retried"; TIMEOUT `console::tests::a_proxy_refusal_is_named_as_one` |
-| 2026-10-15, `534e095` and the tree of the first group of updates for 3.0.0 that became `7f0ae50` | ordinary set, once on each | none on `534e095`; FAIL `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` – `Operation not permitted (os error 1)` – on the updated tree |
-| 2026-10-15, `7f0ae50` | ordinary set, first of two in a row; host 80 % idle, 221 s | 6 FAIL, 2 TIMEOUT – below |
-| 2026-10-15, `7f0ae50` | ordinary set, second of the two; host 88 % idle, 76 s | none: 727 of 727 |
-| 2026-10-15, `f0da0f6` | ordinary set, one run | 726 of 727: FAIL `download::tests::an_answer_that_is_not_text_is_refused` – `Operation not permitted (os error 1)` on 127.0.0.1 |
+| 2026-10-11, предварительно 3.0.0 затвердевание | Оффлайн-пробеги акцепта | `download::tests::a_proxy_named_in_the_environment_carries_the_request`, `cache_lifecycle::a_redirect_is_followed_and_the_result_still_has_to_hash_right`; в полном автономном режиме `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` висел мимо 120 s |
+| 2026-10-14, `0481b5e` | Обычный набор | FAIL `cache_lifecycle::a_redirect_loop_gives_up_instead_of_going_round_for_ever` – «петля была пройдена 7 раз, поэтому она подвергается повторному испытанию»; TIMEOUT `console::tests::a_proxy_refusal_is_named_as_one` |
+| 2026-10-15, `534e095` и дерево первой группы обновлений для 3.0.0, которое стало `7f0ae50` | Обычный набор, один раз на каждом | Неверный (неверный) `534e095`; неверный `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` – `Operation not permitted (os error 1)` – на обновленном дереве |
+| 2026-10-15, `7f0ae50` | Обычный набор, первый из двух подряд; хост 80 % простаивает, 221s | 6 Неудача, 2 ТИМЕУТ – ниже |
+| 2026-10-15, `7f0ae50` | Обычный набор, второй из двух; хост 88 % холост, 76 s | Нет. 727 из 727 |
+| 2026-10-15, `f0da0f6` | Обычный сет, один забег | 726 из 727. Ошибка Неудача `download::tests::an_answer_that_is_not_text_is_refused` – `Operation not permitted (os error 1)` на 127.0.0.1 |
 
-The first of the two runs of 2026-10-15, test by test:
+Первый из двух циклов 2026-10-15, тест за тестом:
 
-| test | outcome | what it said |
+| испытание | результат | что он сказал |
 |---|---|---|
-| `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | FAIL, 11.1 s | status 500 came back as a network error: `Connect error: Operation not permitted (os error 1)` |
-| `download::tests::transient_failure_is_retried` | FAIL, 66.4 s | "should have taken exactly two attempts", 3 against 2 |
-| `download::tests::server_unavailable_is_retried` | FAIL, 67.7 s | 3 attempts against 2 |
-| `cache_lifecycle::a_cold_run_downloads_and_a_warm_one_does_not` | FAIL, 44.9 s | "the second run went back to the network instead of using the cache", 2 against 1 |
-| `cache_concurrency::runs_racing_for_one_archive_all_get_a_whole_one` | FAIL, 65.1 s | "six racing runs made 12 requests; that is more than one each" |
-| `cache_concurrency::a_second_wave_is_served_entirely_from_the_cache` | FAIL, 72.7 s | "the cold run made 3 requests", against 1 |
-| `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | TIMEOUT, 120 s | ended by nextest |
-| `console::tests::a_proxy_refusal_is_named_as_one` | TIMEOUT, 120 s | ended by nextest |
+| `download::tests::asking_a_question_fails_as_an_error_rather_than_a_surprise` | Неудачи, 11.1s | Статус 500 вернулся как сетевая ошибка: `Connect error: Operation not permitted (os error 1)` |
+| `download::tests::transient_failure_is_retried` | Неудачи, 66.4s | «Должен был сделать ровно две попытки» 3 против 2. |
+| `download::tests::server_unavailable_is_retried` | Неудачи, 67.7s | 3 Попытки против 2 |
+| `cache_lifecycle::a_cold_run_downloads_and_a_warm_one_does_not` | Неудачи, 44.9s | «Второй прогон вернулся в сеть вместо использования кеша», 2 против 1. |
+| `cache_concurrency::runs_racing_for_one_archive_all_get_a_whole_one` | Неудачи, 65.1s | «Шесть гоночных заездов сделали запросы 12, то есть более одного каждого». |
+| `cache_concurrency::a_second_wave_is_served_entirely_from_the_cache` | Неудачи, 72.7s | «Холодный забег делал запросы 3», против 1 |
+| `cache_concurrency::a_stale_part_file_is_swept_and_a_fresh_one_is_left_alone` | ТИМЕУТ, 120s | Заканчивается следующим |
+| `console::tests::a_proxy_refusal_is_named_as_one` | ТИМЕУТ, 120s | Заканчивается следующим |
 
-Every test that has gone red under the profile, eleven in all, is in the first
-table above. The difference between the two runs of the day is a fact and is
-left as one: the binaries were the same (the build before them compiled
-nothing), the first ran on a busier host, and why it met eight refusals and the
-second none was not found.
+Каждый тест, прошедший красный под профиль, всего одиннадцать, находится в первой таблице
+выше. Разница между двумя пробегами дня является фактом и остается как один: двоичные файлы
+были одинаковыми (постройка перед ними ничего не составляла), первый пробежал на более занятом
+хосте, и почему он встретил восемь отказов, а второй ни одного не нашел.
 
-Read by the code, a refusal shows in three ways:
+Прочитанный кодом отказ показывает тремя способами:
 
-- **One request too many – FAIL on a count.** The download takes a connection
-  that does not go through for a passing fault of the network and tries again;
-  that is its job. The local server counts connections, and on this machine it
-  accepts one before the client's `connect` is let go (`download.rs`, the note
-  on `PAST_DEADLINE`), so a connection held and then given up on is counted
-  and the retry is counted again. Tests that assert how many requests arrived
-  see one more than they expect – the two retry tests, the cache tests, and the
-  redirect loop of 2026-10-14, which walked its chain seven times against six –
-  and the waits before the retries are what made those runs 45–73 s long.
-- **The refusal is the error – FAIL with `EPERM` in its text.** Where the path
-  under test does not retry, the refusal comes back as what the test sees:
-  `asking_a_question…` expected the server's status 500 and got
-  `Operation not permitted (os error 1)`.
-- **A wait for a connection that never comes – TIMEOUT.** Two tests wait on a
-  connection of their own. `a_proxy_refusal_is_named_as_one` starts a proxy
-  thread that blocks in `accept` and joins it once `ureq` is done; when the
-  client's `connect` is refused the thread is never woken, the join waits, and
-  nextest ends the test at 120 s. The `Origin` of `tests/support/mod.rs` is
-  stopped by `Drop`, which connects once to wake its own `accept` and then
-  joins the thread; when that connection is refused the join waits the same
-  way – `a_stale_part_file…`. (The comment there reads a failed wake-up as "it
-  is already gone"; under this profile it is not.)
+- **Один запрос слишком много – отказ на счет.** Загрузка берет соединение, которое не
+  проходит для пропускания ошибки сети и пытается снова; это его работа. Местный сервер
+  подсчитывает соединения, и на этой машине он принимает одно до того, как клиент `connect`
+  отпустит (`download.rs`, заметка на `PAST_DEADLINE`), поэтому соединение удерживается, а
+  затем отдается на счет и повторная запись снова подсчитывается. Тесты, которые утверждают,
+  сколько запросов прибыло, видят один больше, чем они ожидают – два повторных теста, тесты
+  кеша и цикл перенаправления 2026-10-14, который прошел свою цепочку семь раз против шести –
+  и ожидания перед повторными запросами – это то, что заставило эти запуски 45–73 долго.
+- **Отказ – это ошибка – FAIL с `EPERM` в его тексте.** Если тестируемый путь не повторяется,
+  отказ возвращается как то, что видит тест: `asking_a_question…` ожидал статуса сервера 500 и
+  получил `Operation not permitted (os error 1)`.
+- **A дождитесь соединения, которое никогда не приходит – TIMEOUT.** Два теста ждут
+  подключения самостоятельно. `a_proxy_refusal_is_named_as_one` запускает прокси-поток,
+  который блокируется в `accept` и присоединяется к нему после `ureq`; когда клиенту `connect`
+  отказано, поток никогда не пробуждается, присоединение ждет, а следующий завершает тест на
+  120 s. `Origin` `tests/support/mod.rs` останавливается `Drop`, который один раз
+  подключается, чтобы разбудить свой собственный `accept`, а затем присоединяется к потоку;
+  когда это соединение отказано, присоединение ждет тем же способом – `a_stale_part_file…`.
+  (комментарий там читает неудачное пробуждение как «это уже прошло»; под этим профилем это не
+  так.)
 
-None of this is a defect of the tests or of the code: a refused loopback
-connection is the environment's, and every one of these tests is green in an
-ordinary run and on CI. They are not changed for it, **and the answer is
-neither a retry nor leaving them out** – retries are absent from
-`.config/nextest.toml` on purpose, and excluding a test from the run or
-skipping it by environment is barred (owner's decision, 2026-10-15). A red
-offline run is read against this section: a test that went red and is in the
-first table is this; one that is not is a finding.
+Ничто из этого не является дефектом тестов или кода: отказ в обратном цикле является
+соединением среды, и каждый из этих тестов является зеленым в обычном прогоне и на CI. Они не
+изменены для него, **и ответ не является ни повтором, ни оставлением их** – повторы
+отсутствуют в `.config/nextest.toml` нарочно, и исключение теста из прогона или пропуск его
+средой запрещено (решение владельца, 2026-10-15).
 
 ---
 
-## Environment limits worth knowing
+<a id="environment-limits-worth-knowing"></a>
 
-- The `wasm/search` crate was removed with the React site on 2026-08-23, and
-  with it the toolchain-pinning quirk that used to be recorded here: `clippy`
-  and `rustfmt` had to be invoked from the repository root because that crate
-  pinned a minimal toolchain of its own. There is one Rust toolchain in this
-  repository again.
-- `cargo test --doc` reports 0 tests: the crate has no doc examples.
-- No PDF tool (`qpdf`, `pdfinfo`, `pdftotext`, `pdffonts`, `mutool`) is
-  installed. Nothing needs one yet, and `docs/PDF-ACCEPTANCE.md` stopped naming
-  them on 2026-09-08: with Homebrew unused and a Java runtime barred, a
-  requirement whose only instrument cannot be had is a requirement nobody
-  checks.
-- `xmllint` and `xsltproc` are in `/usr/bin`, signed `com.apple.*`, and are the
-  two macOS programs `docs/PDF-ACCEPTANCE.md` names for the XML side of that
-  acceptance — canonical comparison and an independent extraction. `sips`, for
-  rasterising a page, is the third. All three ship with the system, and all
-  three are for examples and tests; nothing on the working path calls any of
-  them. The first two run on the same libxml2 2.9.13, so together they are one
-  opinion, not two (`docs/PDF-ACCEPTANCE.md`, measured 2026-09-22).
+## Ограничения окружения
 
-## Edition metadata failures
+- Каталог `wasm/search` был удален с сайта React 2026-08-23, и с ним причуда, которая
+  раньше записывалась здесь: `clippy` и `rustfmt` должны были быть вызваны из корня
+  репозитория, потому что этот крейт прикрепил минимальную собственную инструментальную
+  цепочку.
+- `cargo test --doc` сообщает 0 тесты: в крейте нет примеров doc.
+- В PDF-инструменте (`qpdf`, `pdfinfo`, `pdftotext`, `pdffonts`, `mutool`) пока ничего не
+  установлено, и `docs/PDF-ACCEPTANCE.md` перестал называть их 2026-09-08: с неиспользованной
+  программой Homebrew и закрытой средой выполнения Java требование, единственный инструмент
+  которого не может быть выполнен, является требованием, которое никто не проверяет.
+- `xmllint` и `xsltproc` находятся в `/usr/bin`, подписаны `com.apple.*`, и являются двумя
+  именами программ macOS `docs/PDF-ACCEPTANCE.md` для XML-стороны этого принятия –
+  каноническое сравнение и независимое извлечение. `sips` для растеризации страницы является
+  третьим. Все три корабля с системой, и все три для примеров и тестов; ничто на рабочем пути
+  не вызывает ни одного из них. Первые два работают на одном и том же libxml2 2.9.13, поэтому
+  вместе они являются одним мнением, а не двумя (`docs/PDF-ACCEPTANCE.md`, измерен
+  2026-09-22).
 
-`editions::tests` checks unusable latest-record responses (HTML, truncated JSON,
-missing current-edition marker and oversized metadata), a single retry, cancellation
-between attempts, verified-cache reuse and rejection of damaged cached bytes.
-Conflict and Older remain hard errors; failures while downloading the archive
-do not enter the metadata fallback. Reader discovery also refuses a corrupted
-newer manifest rather than opening an older sibling.
+<a id="edition-metadata-failures"></a>
 
-Run `INSTA_UPDATE=no cargo nextest run --locked -p aruna --lib -E 'test(editions::tests)'`.
-The desktop test `location_reports_a_broken_edition_without_falling_back_to_downloads`
-checks the Russian error returned to the window for a selected library, without
-substituting the Downloads destination. No live Zenodo service is required.
+## Ошибки метаданных издания
+
+`editions::tests` проверяет неиспользуемые ответы на последние записи (HTML, усеченный JSON,
+отсутствие маркера текущего издания и негабаритных метаданных), один повтор, отмену между
+попытками, повторное использование верифицированного кеша и отказ от поврежденных байтов.
+Конфликт и старое остаются жесткими ошибками; сбои при загрузке архива не входят в запас
+метаданных. Открытие Reader также отказывается от поврежденного нового манифеста, а не от
+открытия старшего брата.
+
+Запуск `INSTA_UPDATE=no cargo nextest run --locked -p aruna --lib -E 'test(editions::tests)'`.
+Тест рабочего стола `location_reports_a_broken_edition_without_falling_back_to_downloads`
+проверяет российскую ошибку, возвращаемую в окно для выбранной библиотеки, без замены пункта
+назначения Downloads. Не требуется никакого живого сервиса Zenodo.

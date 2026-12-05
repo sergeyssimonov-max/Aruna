@@ -25,517 +25,486 @@ cd cli
 cargo run --locked --release --example font_coverage -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 ```
 
-That program reads the `cmap` table of every font installed on the machine and
-compares it against every code point the archive actually contains. It takes the
-declared stack out of the built canonical section rather than carrying its own
-copy, so the specification below and the documents cannot drift apart.
+Программа читает таблицы `cmap` всех установленных шрифтов и сопоставляет
+их с кодовыми точками корпуса. Перечень гарнитур берется из собранного общего
+раздела стилей. Отдельная копия списка не нужна.
 
-## Coverage
+<a id="coverage"></a>
 
-648 distinct code points, of which **645 need a glyph** and 382 are above the
-Basic Multiligual Plane. Measured 2026-09-11.
+## Покрытие знаков
 
-**Two denominators, and which one a sentence takes.** A statement about the
-corpus — how many distinct code points it uses — says **648**. A statement about
-coverage — how many are drawn — says **639 of 645**. The three control
-characters `U+0009`, `U+000A` and `U+000D` cannot be covered by any font, and
-keeping them in the denominator of a coverage figure means carrying three
-permanently uncoverable code points on top of the six real ones: `U+E83A` and
-the five private-use signs `U+100001`, `U+100003`, `U+100005`, `U+100006`,
-`U+100009`. Owner’s decision 2026-09-20. Other documents cite this paragraph
-instead of restating the arithmetic, and dated records of the past keep
-whatever they were written with.
+11.09.2026 в корпусе насчитали 648 разных кодовых точек. Для 645 из них
+нужны глифы, 382 находятся за пределами основной многоязычной плоскости.
 
-| | |
-|---|---|
-| **drawn by a file of this repository** | **639 / 645** |
-| also drawn by one of the four faces the shared stack names | 632 / 645 |
-| drawn only by a font this machine happens to have | 0 |
-| drawn by no font that draws characters | 5 |
-| drawn only by a face this project refuses to name | 1 |
+Для размера набора используется число 648. Для покрытия шрифтами –
+639 из 645. Три управляющих символа `U+0009`, `U+000A` и `U+000D`
+не передают видимых знаков. Учет этих символов в знаменателе добавил бы
+три заведомо непокрываемых позиции к шести отсутствующим глифам.
+Это `U+E83A` и пять кодовых точек из области частного использования
+`U+100001`, `U+100003`, `U+100005`, `U+100006`, `U+100009`.
+Знаменатель уточнен по решению владельца от 20.09.2026. Прежние записи
+сохраняют числа на дату замера.
 
-The six left over — the five and the one — are the whole of the remaining
-problem and have a section of their own at the end. Everything else is settled.
+| Источник глифа | Число кодовых точек |
+|---|---:|
+| **Любой шрифт из репозитория** | **639 / 645** |
+| Одна из четырех гарнитур общего стека | 632 / 645 |
+| Только установленный на данной машине шрифт | 0 |
+| Ни один шрифт, способный отображать знаки | 5 |
+| Только гарнитура, которую проект исключил из стека | 1 |
 
-**The number that matters is the first row, and it changed meaning on
-2026-09-11.** Until that day three of the faces came from macOS, and what the
-audit reported was what *this desk* could draw. Every face is now a file in
-`cli/resources/fonts/`, the audit counts those files and nothing else, and the
-row therefore answers the question the whole exercise is for: what will another
-machine draw.
+Шесть непокрытых позиций разобраны в конце документа. Первая строка таблицы
+с 11.09.2026 описывает воспроизводимое покрытие. До этой даты три гарнитуры
+брались из macOS, и результат зависел от машины. Теперь аудит первой строки
+учитывает только файлы из `cli/resources/fonts/`.
 
-**Three code points left both sides of the ratio, and none of them is a
-character.** The corpus contains `U+0009`, `U+000A` and `U+000D` — tab, newline
-and carriage return. No font of this stack maps them and none should: they are
-instructions to a layout engine, not glyphs. They counted as covered until
-2026-09-11 because the stack resolved `system-ui` to macOS's own files, several
-of which — `Geneva.ttf` among them — map them to a blank. So the old **642 of
-648** and this **639 of 645** describe the same corpus: three non-characters
-left the numerator and the denominator together, and **the six that cannot be
-drawn are the same six as before.**
+`U+0009`, `U+000A` и `U+000D` задают табуляцию, перевод строки и возврат
+каретки. Оформлением этих символов управляет движок верстки. До 11.09.2026
+они считались покрытыми, поскольку `system-ui` подбирал системные шрифты
+macOS, например `Geneva.ttf`, где для них мог быть предусмотрен пустой глиф.
+Оценки 642 из 648 и 639 из 645 описывают один корпус. Из числителя
+и знаменателя одновременно исключены три управляющих символа.
+Список шести знаков без глифов сохранился.
 
-### The residual: seven characters that ride on the main face
+<a id="the-residual-seven-characters-that-ride-on-the-main-face"></a>
 
-**Seven characters are covered by the repository and by none of the four faces
-the shared stack names.** They belong to the main face, which is `Noto Serif` in
-PDF and the system face in HTML — so in the exported page those seven are drawn
-by whatever the reader's system provides. It follows from the owner's decision
-of 2026-08-30 not to embed a web font in a package of 24 000 files, and it is
-recorded here rather than left to be discovered.
+### Семь оставшихся знаков из основной гарнитуры
 
-Counted over the corpus archive on 2026-09-11:
+**Семь символов покрыты репозиторием и ни одним из четырех гарнитур общих имен стека.** Они
+принадлежат к основному лицу, которое `Noto Serif` в PDF и системной гарнитуре в HTML – так что на
+экспортируемой странице эти семь рисуются тем, что предоставляет система читателя. Это следует
+из решения владельца 2026-08-30 не вставлять веб-шрифт в пакет 24 000 файлов, и он
+записывается здесь, а не оставляется для обнаружения.
 
-| | occurrences | documents | of the corpus |
+Подсчитано по архиву корпуса 2026-09-11:
+
+| | возникновение | документы | корпуса |
 |---|---:|---:|---:|
-| `U+02FD` modifier letter shelf | **13 260** | **1 991** | **8.3 %** |
-| `U+2093` subscript small x | 339 | 133 | 0.6 % |
-| `U+2E22` top left half bracket | 36 | 26 | 0.1 % |
-| `U+2E23` top right half bracket | 35 | 25 | 0.1 % |
-| `U+2E17` double oblique hyphen | 6 | 1 | 0.004 % |
-| `U+0341` combining acute tone mark | 2 | 1 | 0.004 % |
-| `U+206F` nominal digit shapes | 2 | 1 | 0.004 % |
+| `U+02FD` модификатор – поднятая полка | **13 260** | **1 991** | **8.3 %** |
+| `U+2093` нижний индекс x | 339 | 133 | 0.6 % |
+| `U+2E22` верхняя левая половина скобки | 36 | 26 | 0.1 % |
+| `U+2E23` Верхняя правая половина скобки | 35 | 25 | 0.1 % |
+| `U+2E17` Двойной косой дефис | 6 | 1 | 0.004 % |
+| `U+0341` комбинирование острой тональной отметки | 2 | 1 | 0.004 % |
+| `U+206F` Номинальные формы цифр | 2 | 1 | 0.004 % |
 
-**One of the seven is the whole of the problem, and it is not one of the ones
-the project worried about.** `U+02FD` is in 1 991 documents — one in twelve of
-the corpus — and occurs 13 260 times. That is **more often than any cuneiform
-sign this document has ever discussed**: `U+100009`, the most frequent of the
-five nothing draws, occurs 2 715 times in 976 documents, and `U+100000`, the
-sign the repository carries a whole font for, occurs 927 times in 370.
+**Одна из семи – это вся проблема, и это не одна из тех, о которых беспокоит проект.**
+`U+02FD` находится в документах 1 991 – один из двенадцати корпуса – и встречается 13 260 раз.
+То есть **чаще, чем любой клинописный знак, который этот документ когда-либо обсуждал**:
+`U+100009`, самый частый из пяти ничего не рисует, встречается 2 715 раз в документах 976, и
+`U+100000`, знак, для которого репозиторий несет целый шрифт, встречается 927 раз в 370.
 
-The tempting sentence about it is that `U+02FD` is an ordinary modifier letter,
-present in most text faces, so in practice it will almost certainly render.
-**Measured on this machine, that sentence is false.** Of the 358 font files
-macOS 13 ships, 23 carry `U+02FD` — and the interface font is not among them.
-`system-ui` on macOS resolves to San Francisco, `SFNS.ttf` and its siblings, and
-San Francisco does not have this character. It reaches the page only because the
-browser walks past the main face into some other installed font — Geneva,
-Monaco, one of the Arials. Which one, the reader never learns and nobody chose.
+Заманчивое предложение об этом заключается в том, что `U+02FD` – это обычная
+буква-модификатор, присутствующая в большинстве текстовых лиц, поэтому на практике она почти
+наверняка будет отображаться. **Измеренное на этой машине предложение является ложным.** Из
+файлов шрифта 358 корабли macOS 13, 23 несут `U+02FD` – и интерфейсного шрифта среди них нет.
+`system-ui` на macOS решает Сан-Франциско, `SFNS.ttf` и его соседние узлы, и Сан-Франциско
+не имеет этого знака. Он доходит до страницы только потому, что браузер проходит мимо
+основной гарнитуры в какой-то другой установленный шрифт – Женева, Монако, один из Ариалов.
+Который читатель никогда не узнает и никто не выбрал.
 
-"Almost certainly renders" is exactly the formulation this project abandoned on
-2026-08-22, when the audit showed that three fifths of the corpus was being
-drawn by substitutions nobody had selected. It is not a better sentence for
-being about one character instead of 389.
+"Почти наверняка средств вывода" – это именно та формулировка, от которой отказался этот проект
+2026-08-22, когда аудит показал, что три пятых корпуса рисовались заменами, которые никто не
+выбирал. Это не лучшее предложение для того, чтобы быть о одном персонаже вместо 389.
 
-**The other six are rare, and the half brackets are the thinnest thread of all.**
-Together they account for 420 occurrences across 187 documents — against the
-13 260 of the first. By frequency the half brackets `U+2E22`/`U+2E23` were
-feared out of proportion: 71 occurrences in 51 documents. By availability they
-are the opposite of safe — **exactly one file in the whole of macOS 13 carries
-either of them, `Geneva.ttf`**, a face from the bitmap era that survives for
-compatibility. One deletion upstream and the half brackets of this corpus stop
-rendering on every Mac.
+**Остальные шесть редки, а половинные скобки – самая тонкая нить из всех.** Вместе они
+учитывают 420 появления в 187 документах – против 13 260 первого. По частоте полускобки
+`U+2E22`/`U+2E23` опасались несоразмерности: 71 появления в 51 документах. По доступности они
+противоположны безопасным – ** точно один файл во всей macOS 13 несет любой из них,
+`Geneva.ttf` **, лицо из эры растровых карт, которое выживает для совместимости. Одно удаление
+вверх по течению и половина скобок этого корпуса прекращают отрисовка на каждом Mac.
 
-The rest are drawn by something on this system: `U+0341` by 60 files, `U+2093`
-by 22 — and it is the one character of the seven that San Francisco does carry —
-`U+2E17` by 18, `U+206F` by 12.
+Остальное рисуется чем-то в этой системе: `U+0341` файлами 60, `U+2093` 22 – и это
+единственный персонаж из семи, которые Сан-Франциско несет – `U+2E17` 18, `U+206F` 12.
 
-### What can be proved about each output, and what cannot
+<a id="what-can-be-proved-about-each-output-and-what-cannot"></a>
 
-This is the part worth stating plainly, because it is a property of the shape of
-the decision rather than of any font.
+### Как проверить каждый вид вывода
 
-**In PDF the question is closed by measurement.** The face is embedded: the file
-travels with the document, it carries its own `cmap`, and asking whether a
-character will be drawn is asking what is in a file that is right there. The
-answer is the same on every machine that opens it, forever, and
-`cli/examples/font_coverage` gives it today.
+Это та часть, о которой стоит сказать прямо, потому что это свойство формы решения, а не
+какого-либо шрифта.
 
-**In HTML there is no such question to ask.** The main face is the reader's
-system face, chosen by their operating system and its version, and the fallback
-chain after it is chosen by their browser. Nothing in this repository can
-measure it, no test can hold it, and no audit run here says anything about the
-machine the page is read on. **A hole in the exported page becomes known only if
-a reader writes to say they see a box.**
+**В PDF вопрос закрыт измерением.** Лицо встроено: файл перемещается с документом, он несет
+свой собственный `cmap`, и вопрос о том, будет ли нарисован персонаж, заключается в том,
+спрашивает ли персонаж, что находится в файле, который находится прямо там. Ответ одинаков на
+каждой машине, которая открывает его, навсегда, и `cli/examples/font_coverage` дает его
+сегодня.
 
-That asymmetry is not an argument against the decision of 2026-08-30. Its ground
-has not moved: the package holds some 24 000 files and a web font would add
-weight to every one of them. What has moved is the price. The decision was made
-about the appearance of running prose — a serif here, the system's face there,
-a difference a reader would call typography. It now also covers characters of
-the scholarly notation: a half bracket is not a matter of taste, and an editor
-who sees `⸢` as an empty box has lost a distinction the transliteration is
-making. The decision stands; what it costs is written down.
+**В HTML нет такого вопроса.** Основным лицом является лицо системы читателя, выбранное их
+операционной системой и ее версией, и цепочка резервного копирования после того, как она
+выбрана их браузером. Ничто в этом репозитории не может измерить его, ни один тест не может
+его провести, и ни один аудит здесь ничего не говорит о машине, на которой читается страница.
+** Отверстие в экспортируемой странице становится известным только в том случае, если читатель
+пишет, чтобы сказать, что он видит коробку.**
 
-`docs/PROJECT-SPEC.ru.md` §7.3 carries this as an open position with a condition
-that measurement can close: whether the seven are covered by the system fonts of
-the platforms the inventory actually reaches. macOS is measured above and all
-seven are drawable there; Windows and the common distributions are not, and
-until they are the answer is partial.
+Эта асимметрия не является аргументом против решения 2026-08-30. Его основа не сдвинулась:
+пакет содержит некоторые 24 000 файлы и веб-шрифт добавит веса каждому из них. Что сдвинулось,
+так это цена. Решение было принято о появлении запущенной прозы – засечка здесь, лицо системы
+там, разница, которую читатель назвал бы типографикой. Теперь она также охватывает символы
+научной нотации: половина скобки не является вопросом вкуса, и редактор, который видит `⸢` как
+пустой квадрат, потерял различие, которое делает транслитерация. Решение стоит; что это стоит
+записано.
 
-**How much of the corpus each touches**, counted over the 23 936 documents the
-package holds (2026-08-24):
+`docs/PROJECT-SPEC.ru.md` § 7.3 несет это как открытое положение с условием, что измерение
+может закрыть: охватываются ли семь системными шрифтами платформ, которых фактически достигает
+опись. macOS измеряется выше, и все семь можно там рисовать; Windows и общие дистрибутивы
+не являются, и пока они не являются ответом является частичным.
 
-| | documents |
+**Сколько из корпуса каждый касался**, подсчитано по документам 23 936, которые содержит
+пакет (2026-08-24):
+
+| | документы |
 |---|---|
-| carry cuneiform proper, U+12000–U+1247F | 23 581 |
-| carry one of the five no font draws | **990** — and 976 of those are U+100009 alone |
-| carry U+100000, which only an installed `UllikummiA` draws | 370 |
-| carry U+E83A, which only a face this stack refuses would draw | 1 |
+| Для этого нужно использовать клинописную форму U+12000-U+1247F. | 23 581 |
+| Несите один из пяти шрифтов без рисунков | **990** – и 976 только они U+100009 |
+| нести U+100000 который устанавливается только `UllikummiA` розыгрыш | 370 |
+| Носить U+E83A, который только лицо, которое этот стек отказывается рисовать | 1 |
 
-**Rendered rather than inferred, 2026-08-24.** The `cmap` audit says a glyph
-exists; it does not say a browser picks it. Both were checked in Chrome against
-a document of the real corpus: cuneiform renders identically with the declared
-stack and with no font declared at all — macOS falls back to Noto Sans
-Cuneiform, which is a system face — so the package's XML documents display
-correctly even though they carry no stylesheet. The five uncovered points
-render as LastResort's striped box, exactly as the audit predicts.
+**Представлено, а не выведено, 2026-08-24.** Аудит `cmap` говорит, что глиф существует; он не
+говорит, что браузер выбирает его. Оба были проверены в Chrome на документ реального корпуса:
+клинописные изображения отображаются одинаково с объявленным стеком и без объявленного шрифта
+вообще – macOS возвращается к Noto Sans Cuneiform, который является системным лицом – поэтому
+XML-документы пакета отображаются правильно, даже если они не несут таблицы стилей. Пять
+обнаруженных точек отображаются как полосатая коробка LastResort, точно так же, как
+прогнозирует аудит.
 
-The wording of the last row is deliberate. On macOS those six are not blank:
-`LastResort.otf` puts a placeholder box in their place, which is a marker
-meaning *nothing can render this* rather than a rendering. The audit keeps that
-apart from coverage and says so for each gap — see *What a reader sees instead*
-below.
+На macOS эти шесть не являются пустыми: `LastResort.otf` помещает на их место ячейку с
+заполнителем, которая является маркером, означающим * ничто не может отображать это *, а не
+отрисовка. Аудит сохраняет это помимо покрытия и говорит так для каждого пробела – см. * То,
+что читатель видит вместо * ниже.
 
-## The four faces of the shared stack, and why each is there
+<a id="the-four-faces-of-the-shared-stack-and-why-each-is-there"></a>
 
-These four are the stack both outputs share. The main face is not among them —
-it is the one thing HTML and PDF are allowed to differ in, and it has a section
-of its own below.
+## Четыре гарнитуры общего стека и их назначение
 
-**None of the four comes from the operating system any more.** Until 2026-09-11
-three of them did — the cuneiform, the editorial marks and, before it was
-replaced, `Arial` — and `docs/XML-CONTRACT.md` names that arrangement as the
-reason this work exists: "it looks right here" is not evidence about anybody
-else's machine. All four are files of this checkout now, and the audit counts
-nothing else.
+Эти четыре являются стеком, который разделяет оба выхода. Основной грани нет среди них – это
+единственное, в чем HTML и PDF могут отличаться, и у него есть свой собственный раздел ниже.
 
-The stack is declared in **two** places, and both must name the same four faces:
+**Ни одна из четырех не исходит от операционной системы.** Пока 2026-09-11 три из них не
+сделали – клинопись, редакционные отметки и, прежде чем она была заменена, `Arial` – и
+`docs/XML-CONTRACT.md` имена, которые расположение как причина этой работы существует: «он
+выглядит прямо здесь» не является свидетельством о чьей-либо другой машине.
 
-| where | what it covers |
+Стек объявлен в **two** местах, и оба должны называть одни и те же четыре лица:
+
+| где | Что покрывает |
 |---|---|
-| `frontend/src/inventory/canonical.css` | the exported HTML — the source of truth, carrying the full reasoning and the measurements |
-| `frontend/src/app.css` | the application window, as the `--corpus` custom property |
+| `frontend/src/inventory/canonical.css` | экспортируемый HTML – источник истины, несущий в себе все рассуждения и измерения |
+| `frontend/src/app.css` | Окно приложения, как свойство `--corpus` |
 
-`--corpus` is composed into all three of the frontend's stacks — `--sans`,
-`--heading` and `--mono` — because every font declaration in that application
-goes through those variables and cuneiform can appear under any of them. It sits
-before the generic family in each, so a machine without the faces degrades to
-fallback rather than refusing to render.
+`--corpus` состоит из всех трех стеков интерфейса – `--sans`, `--heading` и `--mono` – потому
+что каждая декларация шрифта в этом приложении проходит через эти переменные, и клинопись
+может появиться под любой из них. Он сидит перед общим семейством в каждом, поэтому машина без
+лиц ухудшается до запасного варианта, а не отказывается от визуализации.
 
-> The mirror moved on 2026-08-23. It used to live in `desktop/src/app.css`,
-> which was deleted with `desktop/`; for the length of that day the new
-> application declared no cuneiform faces at all and its window would have shown
-> platform substitutions. Restored the same day.
+> Зеркало двигалось дальше 2026-08-23. Раньше оно жило в `desktop/src/app.css`, который был
+> удален с `desktop/`; на протяжении того дня новое приложение вообще не объявляло клинописных
+> лиц, и его окно показывало замены платформы. Восстановлено в тот же день.
 
-`cli/examples/font_coverage.rs` is what verifies a machine actually has the
-faces. In the order a browser consults them:
+`cli/examples/font_coverage.rs` – это то, что проверяет, действительно ли у машины есть лица.
+В порядке, в котором браузер консультируется с ними:
 
 ### Noto Sans Cuneiform
 
 | | |
 |---|---|
-| covers | 376 signs — every standard cuneiform character in the corpus, across 19 021 documents |
-| CSS family | `Noto Sans Cuneiform` |
-| file | `NotoSansCuneiform-Regular.ttf`, version 2.001 |
-| where | **not a system font any more** — `cli/resources/fonts/`, since 2026-09-11 |
+| покрытие | Знаки 376 – каждый стандартный клинописный символ в корпусе, в документах 19 021 |
+| Семейство CSS | `Noto Sans Cuneiform` |
+| файл | `NotoSansCuneiform-Regular.ttf`, версия 2.001 |
+| где | **больше не системный шрифт** – `cli/resources/fonts/`, поскольку 2026-09-11 |
 | SHA-256 | `aad6f345a2f3150aeb51706ecf1d6f62eec299ee215cb77e76f0c33e1419bba2` |
-| copyright | The Noto Project Authors, 2022 |
-| licence | SIL Open Font License 1.1, text beside the file in `cli/resources/fonts/OFL-NotoSansCuneiform.txt` |
-| `fsType` | `0x0000` — Installable: embeddable in a PDF without condition |
-| origin | monthly release `noto-monthly-release-2026.05.01`; the licence text from `notofonts/cuneiform` |
+| авторское право | Авторы проекта Noto 2022 |
+| лицензия | SIL Open Font License 1.1, текст рядом с файлом в `cli/resources/fonts/OFL-NotoSansCuneiform.txt` |
+| `fsType` | `0x0000` – Установка: встраиваемый в PDF без условий |
+| происхождение | ежемесячный выпуск `noto-monthly-release-2026.05.01`; текст лицензии `notofonts/cuneiform` |
 
-**Version 2.001 from the release, not the 2.000 macOS carries, and the choice
-was measured rather than assumed.** Both files were read and compared against
-the corpus on 2026-09-11: each covers 378 of its code points, of which 376 are
-cuneiform, and **the two sets are identical — no code point is in one and not
-the other.** So the choice costs nothing in coverage and buys two things. The
-release version is traceable to a tag, like the other three Noto files here, and
-it does not change when the operating system updates: `2.000;GOOG;noto-source:20181019`
-is what this Mac happens to ship in 2026, and the next `softwareupdate` is free
-to make it something else without telling anyone.
+**Версия 2.001 из релиза, а не 2.000 macOS несет, и выбор был измерен, а не предположен.** Оба
+файла были прочитаны и сопоставлены с корпусом 2026-09-11: каждый покрывает 378 своих точек
+кода, из которых 376 клинописен, а ** два набора идентичны – ни одна кодовая точка не находится в
+одном, а не в другом.** Таким образом, выбор ничего не стоит в покрытии и покупает две вещи.
+Версия релиза прослеживается до тега, как и остальные три файла Noto здесь, и он не меняется,
+когда обновляется операционная система: `2.000;GOOG;noto-source:20181019` – это то, что этот
+Mac поставляется в 2026, а следующий `softwareupdate` свободен сделать это что-то еще, никому
+не сказав.
 
-Named first among the cuneiform faces deliberately. It is what these documents
-render with today, so naming it changes nothing about how they look; putting the
-Hittitological face first instead would change the appearance of 19 021
-documents, which is a decision about the corpus rather than part of fixing
-coverage.
+Названы первыми среди клинописных лиц намеренно. Именно так эти документы выглядят сегодня,
+поэтому их название ничего не меняет в том, как они выглядят; поставив хеттологическое лицо на
+первое место, вместо этого изменился бы внешний вид документов 19 021, что является решением о
+корпусе, а не частью фиксации покрытия.
 
 ### UllikummiA
 
 | | |
 |---|---|
-| covers | 1 sign — `U+100000`, in 927 places across 913 lines |
-| CSS family | `UllikummiA` |
-| file | `UllikummiA.ttf`, version 1.003 |
-| where | **not a system font** — it ships in this repository, `cli/resources/fonts/UllikummiA.ttf`, since 2026-09-09 |
-| author | Sylvie Vanséveren, 2007; the font's own `name` table says "All rights reserved" and carries no licence field |
-| licence | Hethitologie-Portal Mainz terms, quoted verbatim in `cli/resources/fonts/UllikummiA-TERMS.txt`: **may not** be modified, distributed in modified form, or distributed commercially; **may** be used for academic and research purposes, in scientific publications and in websites for scholarly purposes, with a credit |
-| `fsType` | `0x0008` — Editable: the font permits embedding in a document, and permits subsetting |
+| покрытие | Знак 1 – `U+100000`, в 927 местах по 913 линиям |
+| Семейство CSS | `UllikummiA` |
+| файл | `UllikummiA.ttf`, версия 1.003 |
+| где | **не системный шрифт** – он поставляется в этом хранилище `cli/resources/fonts/UllikummiA.ttf`, поскольку 2026-09-09 |
+| автор | Sylvie Vanséveren, 2007; в таблице шрифта `name` написано «Все права защищены» и нет поля лицензии |
+| лицензия | Термины Hethitologie-Portal Mainz, цитируемые дословно `cli/resources/fonts/UllikummiA-TERMS.txt`: **не может не** модифицироваться, распространяться в измененной форме или распространяться коммерчески; **может быть** использоваться в академических и исследовательских целях, в научных публикациях и на веб-сайтах для научных целей, с кредитом |
+| `fsType` | `0x0008` – Редактируемый: шрифт разрешает встраиваться в документ и разрешает подмножество |
 
-`U+100000` is a cuneiform sign with no Unicode code point. Vanséveren allocated
-it in the Supplementary Private Use Area and documented it in the Hittite Sign
-List that accompanies the fonts, where it appears in the table beside ordinary
-`U+12xxx` signs. **No other font on this machine draws it** — not Semiramis, not
-Noto, not any of the 366 faces macOS ships.
+`U+100000` является клинописным знаком без кодовые точки Unicode. Vanséveren выделил его в
+дополнительной зоне частного использования и задокументировал его в списке хеттских знаков,
+который сопровождает шрифты, где он появляется в таблице рядом с обычными знаками `U+12xxx`.
+**Ни один другой шрифт на этой машине не рисует его** – ни Semiramis, ни Noto, ни один из
+366 не сталкивается с кораблями macOS.
 
-The two questions that matter for the PDF stage are answered rather than
-deferred. The written terms permit use "in scientific publications", and the
-font's own `fsType` bit — the machine-readable statement PDF tools read — is
-`0x0008`, Editable Embedding, which permits embedding *and* subsetting. A
-scholarly, non-commercial PDF that embeds a subset of this face is within both.
+На два вопроса, которые имеют значение для этапа PDF, отвечают, а не откладываются. Письменные
+термины разрешают использовать «в научных публикациях», а собственный бит шрифта `fsType` -
+машиночитаемый файл PDF для чтения – это `0x0008`, редактируемое встраивание, которое
+позволяет встраивать * и * подмножество. Научный, некоммерческий PDF, который встраивает
+подмножество этого лица, находится в обоих.
 
-`UllikummiB` and `UllikummiC` are part of the same package and are **not**
-needed: neither covers a single code point this corpus uses that `UllikummiA`
-does not.
+`UllikummiB` и `UllikummiC` являются частью одного и того же пакета и **не являются**
+необходимыми: ни один код не охватывает точку, которую этот корпус использует, что
+`UllikummiA` не требуется.
 
 ### STIX Two Math
 
 | | |
 |---|---|
-| covers | 7 signs — `U+24F5`–`U+24F8`, the double-circled digits used as editorial marks, `U+27E8`/`U+27E9`, the angle brackets, and `U+2592` `▒`, the medium shade, 597 012 times in 23 021 of the documents a PDF is made from |
-| CSS family | `STIX Two Math` |
-| file | `STIXTwoMath-Regular.otf`, version 2.13 b171 |
-| where | **not a system font any more** — `cli/resources/fonts/`, since 2026-09-11 |
+| покрытие | 7 знаки – `U+24F5` – `U+24F8`, двукружные цифры, используемые в качестве редакционных знаков, `U+27E8` / `U+27E9`, угловые скобки и `U+2592` `▒`, средний оттенок, 597 012 раз в 23 021 документов PDF сделан из |
+| Семейство CSS | `STIX Two Math` |
+| файл | `STIXTwoMath-Regular.otf`, версия 2.13 b171 |
+| где | **больше не системный шрифт** – `cli/resources/fonts/`, поскольку 2026-09-11 |
 | SHA-256 | `3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c` |
-| copyright | The STIX Fonts Project Authors, 2001–2021; *STIX Fonts* is a trademark of the IEEE |
-| licence | SIL Open Font License 1.1, text beside the file in `cli/resources/fonts/OFL-STIXTwo.txt` |
-| `fsType` | `0x0000` — Installable |
-| origin | release `v2.13b171` of the STIX project |
+| авторское право | STIX Fonts Project Authors, 2001–2021; *STIX Fonts* является товарным знаком IEEE |
+| лицензия | SIL Open Font License 1.1, текст рядом с файлом в `cli/resources/fonts/OFL-STIXTwo.txt` |
+| `fsType` | `0x0000` – Установка |
+| происхождение | Релиз `v2.13b171` проекта STIX |
 
-**The release file and the system file are the same bytes.** Both were hashed on
-2026-09-11 and both are
-`3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c`: macOS ships
-the project's own file without rebuilding it. So moving this face into the tree
-changes nothing about what is drawn, and everything about what the claim rests
-on — a file with a release tag beside it rather than a file that arrives with an
-operating system and leaves with it.
+**Файл релиза и системный файл – это одни и те же байты.** Оба были хешированы 2026-09-11,
+и оба являются `3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c`: macOS
+отправляет собственный файл проекта, не перестраивая его. Таким образом, перемещение этого
+лица в дерево ничего не меняет в том, что нарисовано, и все в том, на чем лежит претензия -
+файл с тегом релиза рядом с ним, а не файл, который поступает с операционной системой и уходит
+с ней.
 
-**The seventh sign, `▒`, was missing from this table until 2026-09-27.** The
-table said six. The PDF trial of 2026-09-26 read the `ToUnicode` maps of the
-embedded fonts and found `U+2592` drawn by this face: `Noto Serif` does not have
-it, and in the stack's order STIX Two Math is the first file that does. It is
-far from rare — **597 012 occurrences in 23 021 of the 23 713 documents** the PDF
-stage converts. The coverage figures above do not move: `U+2592` was always
-among the 639, counted as drawn by this file; only the description of the file
-was short.
+**Седьмой знак, `▒`Не хватало этого стола, пока 2026-09-27.** В таблице написано шесть. Суд
+над PDF 2026-09-26 читать `ToUnicode` Карты встроенных шрифтов и найденных `U+2592` Нарисовано
+этим лицом: `Noto Serif` У него его нет, и в стековом порядке STIX Two Math является первым
+файлом, который это делает. **597 012 события в 23 021 из 23 713 документы** На этапе PDF
+преобразуется. Вышеприведенные показатели охвата не перемещаются: `U+2592` всегда был среди
+639, подсчитанное как нарисованное этим файлом; только описание файла было коротким.
 
-*What macOS 13 draws it with in HTML, measured 2026-09-27* the same way as the
-seven characters of the main face on 2026-09-11 — every font file of the system
-read by its `cmap`, `LastResort.otf` kept apart; the method gives back the 23
-files carrying `U+02FD`, the number recorded then. **32 of 358** system files
-carry `U+2592`. San Francisco (`SFNS.ttf`) is not one of them, and neither is
-`Noto Sans Cuneiform` or `UllikummiA`; `STIXTwoMath.otf` is — the system copy,
-byte-identical to this one. So the shared stack resolves `▒` to STIX Two Math in
-HTML exactly as in PDF: the sign is in the stack, not left to fallback. One
-qualification, and it is a measurement too: the inventory itself carries **no**
-`▒` at all. Every occurrence is inside the documents, which the package mirrors
-byte for byte with no stylesheet, so a browser opening a document draws it with
-its own fallback, which a `cmap` cannot decide.
+Что такое macOS 13 рисует его в HTML, измеряется 2026-09-27* Так же, как и семь знаков
+основной гарнитуры 2026-09-11 – каждый файл шрифта системы, прочитанный его `cmap`,
+`LastResort.otf` раздельно; метод возвращает 23 Файлы, несущие `U+02FD`Номер, записанный
+тогда. **32 из 358** системные файлы несут `U+2592`Сан-Франциско`SFNS.ttf`) не является одним
+из них и не является `Noto Sans Cuneiform` или `UllikummiA`; `STIXTwoMath.otf` – системная
+копия, байт-идентичный этому. Так что общий стек решает `▒` STIX Two Math в HTML точно так же,
+как и в PDF: знак находится в стеке, а не в резерве. Одна квалификация, и это тоже измерение:
+сам опись несет **нет** `▒` Всякое происшествие происходит внутри документов, которые
+пакет отражает байт за байтом без таблицы стилей, поэтому браузер, открывающий документ,
+рисует его со своим собственным запасом, который `cmap` Не могу решить.
 
 ### Noto Serif Hebrew
 
 | | |
 |---|---|
-| covers | 1 sign — `U+05C3`, Hebrew punctuation sof pasuq, in at most 26 documents |
-| CSS family | `Noto Serif Hebrew` |
-| file | `NotoSerifHebrew-Regular.ttf`, version 2.004 |
-| where | **not a system font** — it ships in this repository, `cli/resources/fonts/`, since 2026-09-10 |
+| покрытие | 1 знак – `U+05C3`, еврейская пунктуация sof pasuq, в большинстве документов 26 |
+| Семейство CSS | `Noto Serif Hebrew` |
+| файл | `NotoSerifHebrew-Regular.ttf`, версия 2.004 |
+| где | **не системный шрифт** – он поставляется в этом хранилище `cli/resources/fonts/`, поскольку 2026-09-10 |
 | SHA-256 | `dfd5a6aefe97a99f68fe43388342913d50bb9fbf6d3afc4d2c7725661bc4a2b1` |
-| copyright | The Noto Project Authors, 2022 |
-| licence | SIL Open Font License 1.1, text beside the file in `cli/resources/fonts/OFL-NotoSerifHebrew.txt` |
-| `fsType` | `0x0000` — Installable: embeddable in a PDF without condition |
-| origin | monthly release `noto-monthly-release-2026.05.01`; the licence text from `notofonts/hebrew`, the repository the font's own rights field names |
+| авторское право | Авторы проекта Noto 2022 |
+| лицензия | SIL Open Font License 1.1, текст рядом с файлом в `cli/resources/fonts/OFL-NotoSerifHebrew.txt` |
+| `fsType` | `0x0000` – Установка: встраиваемый в PDF без условий |
+| происхождение | Ежемесячный выпуск `noto-monthly-release-2026.05.01`; текст лицензии `notofonts/hebrew`, репозиторий собственных прав шрифта |
 
-A narrow file — 146 code points — and that is the whole of what is wanted from
-it. Checked in its own `cmap` rather than assumed: `U+05C3` is there, and so are
-all 27 letters of the alphabet, so a Hebrew word appearing in editorial prose
-one day would render rather than half-render.
+Узкий файл – 146 кодовые точки – и это все, что от него требуется. Проверено в его собственном
+`cmap`, а не предполагаемом: `U+05C3` есть, и так же все 27 буквы алфавита, поэтому еврейское
+слово, появляющееся в редакционной прозе в один день, будет отображаться, а не полу-рендер.
 
-**It replaced `Arial` on 2026-09-10, and `Arial` is gone rather than demoted.**
-Arial drew the same single sign and its `fsType` did permit embedding, but it is
-a commercial face: embedding it in a PDF this project distributes needs a
-licence from its owner, and one code point out of 648 does not buy that
-conversation. The replacement is in the same family as the main face below, is
-under OFL, and carries `fsType` 0. The decision is the owner's, 2026-08-30, and
-it is recorded in `docs/PROJECT-SPEC.ru.md` §3.9; the code caught up on
+**Он заменил `Arial` 2026-09-10, а `Arial` ушел, а не понижен.** Arial нарисовал тот же
+единственный знак, и его `fsType` действительно разрешил встраивание, но это коммерческое
+лицо: встраивание его в PDF-файл, который этот проект распространяет, требует лицензии от
+своего владельца, и один кодовая точка 648 не покупает этот разговор. Замена находится в том
+же семействе, что и основная гарнитура ниже, находится под OFL и несет `fsType` 0. Решение
+принадлежит владельцу 2026-08-30, и оно записано в `docs/PROJECT-SPEC.ru.md` § 3.9; код догнал
 2026-09-10.
 
-### Noto Serif — the main face, and only for PDF
+<a id="noto-serif--the-main-face-and-only-for-pdf"></a>
+
+### Noto Serif – основная гарнитура для PDF
 
 | | |
 |---|---|
-| covers | the running text: Cyrillic and the Latin diacritics of the transliteration |
-| CSS family | `Noto Serif` |
-| files | `NotoSerif-Regular.ttf`, `NotoSerif-Italic.ttf`, `NotoSerif-Bold.ttf`, all version 2.015 |
-| where | **not a system font** — `cli/resources/fonts/`, since 2026-09-10 |
-| SHA-256 | Regular `19e72cd8d595fae5bd74a5206f5d938512e1183d4fed7abb1ec1be1d7efa5f88` · Italic `749e80e313ef711f9373c6cce17c72297ef05490b3dcda7967d1d5d90bf1183f` · Bold `96656aa5cec8f1d6fd0e804c1fad397e1a1cfa082e6642124e0bda68cd8363ce` |
-| copyright | The Noto Project Authors, 2022 |
-| licence | SIL Open Font License 1.1, text in `cli/resources/fonts/OFL-NotoSerif.txt` |
-| `fsType` | `0x0000` — Installable, all three |
-| origin | monthly release `noto-monthly-release-2026.05.01`; the licence text from `notofonts/latin-greek-cyrillic` |
+| покрытие | Кириллица и латинские диакритики транслитерации |
+| Семейство CSS | `Noto Serif` |
+| файлы | `NotoSerif-Regular.ttf`, `NotoSerif-Italic.ttf`, `NotoSerif-Bold.ttf`, все версии 2.015 |
+| где | **не системный шрифт** – `cli/resources/fonts/`, так как 2026-09-10 |
+| SHA-256 | Обычный `19e72cd8d595fae5bd74a5206f5d938512e1183d4fed7abb1ec1be1d7efa5f88` · Курсивный `749e80e313ef711f9373c6cce17c72297ef05490b3dcda7967d1d5d90bf1183f` · Смелый `96656aa5cec8f1d6fd0e804c1fad397e1a1cfa082e6642124e0bda68cd8363ce` |
+| авторское право | Авторы проекта Noto 2022 |
+| лицензия | SIL Open Font License 1.1, текст в `cli/resources/fonts/OFL-NotoSerif.txt` |
+| `fsType` | `0x0000` – Установка, все три |
+| происхождение | ежемесячный выпуск `noto-monthly-release-2026.05.01`; текст лицензии `notofonts/latin-greek-cyrillic` |
 
-**This face is not in the stack above, and its absence there is a decision, not
-an omission.** The stack above is the one both outputs share. The main face is
-the one they are allowed to differ in: in HTML it is the system face —
-`system-ui` and its platform aliases — and in PDF it is `Noto Serif`. Embedding
-a web font into a package of some 24 000 files was refused by the owner on
-2026-08-30, because it would add weight to every one of them for an appearance
-most machines already give.
+**Это лицо не находится в стеке выше, и его отсутствие есть решение, а не упущение.** Стек
+выше является одним из обоих выходов доля. Основное лицо является то, что им разрешено
+различаться: в HTML это системная гарнитура – `system-ui` и его псевдонимы платформы – и в PDF это
+`Noto Serif`. Включение веб-шрифта в пакет некоторых 24 000 файлов было отказано владельцем на
+2026-08-30, потому что это добавит вес каждому из них для внешнего вида большинство машин уже
+дают.
 
-So the answer to "where is the PDF's main face declared, if not in the
-stylesheet" is: in `docs/PROJECT-SPEC.ru.md` §3.9, which states it, and in this
-table, which names the files, their sums and their licence. Not in
-`canonical.css`, and the test in `cli/src/style.rs` says so in as many words so
-that a reader of the code cannot conclude it was forgotten.
+Таким образом, ответ на вопрос «где находится главное лицо PDF, если не в таблице стилей»: в
+`docs/PROJECT-SPEC.ru.md` § 3.9, в котором это указано, и в этой таблице, в которой называются
+файлы, их суммы и их лицензия. Не в `canonical.css`, а тест в `cli/src/style.rs` говорит так
+много слов, чтобы читатель кода не мог заключить, что он был забыт.
 
-Chosen for a reason rather than a taste: `Noto Serif` is related to
-`Noto Sans Cuneiform`, already in the stack, so the step from ordinary text into
-cuneiform does not jump in weight or x-height, and its coverage of Cyrillic and
-extended Latin diacritics is complete. Three cuts ship because a scholarly page
-needs italic for sigla and bold for headings; nothing else of the family is
-here.
+Выбрано не по вкусу, а по причине: `Noto Serif` относится к `Noto Sans Cuneiform`, уже в
+стеке, поэтому шаг от обычного текста к клинописи не перескакивает в весе или x-высоте, а его
+охват кириллицей и расширенными латинскими диакритиками завершен. Три среза корабля, потому
+что научная страница нуждается в курсиве для сигла и смелом для заголовков; ничего другого из
+семейства здесь нет.
 
-## The seven files this repository carries
+<a id="the-seven-files-this-repository-carries"></a>
 
-Everything in `cli/resources/fonts/`, with what verifies it. **Since 2026-09-11
-the stack takes nothing from the operating system**: every face below is a file
-of this checkout, and `cli/src/style.rs::the_font_stack_names_what_the_corpus_needs`
-fails the build if any of them is absent or if the stack names a family no file
-here answers to.
+## Семь файлов шрифтов в репозитории
 
-| file | version | SHA-256 | licence, text beside it | `fsType` |
+Все в `cli/resources/fonts/`, с тем, что проверяет его. ** Поскольку 2026-09-11 стек ничего не
+берет из операционной системы **: каждое лицо ниже является файлом этой проверки, и
+`cli/src/style.rs::the_font_stack_names_what_the_corpus_needs` терпит неудачу в сборке, если
+какой-либо из них отсутствует или если стек называет семью, на которую не отвечает файл.
+
+| файл | версия | SHA-256 | Лицензия, текст рядом с ней | `fsType` |
 |---|---|---|---|---|
-| `UllikummiA.ttf` | 1.003 | `2ca4357d66d7cde6b0785be22f4c3ed3427289fdb0330eceabe89da24c4041cf` | Hethitologie-Portal Mainz terms, `UllikummiA-TERMS.txt` | **`0x0008`** — Editable: embedding and subsetting permitted |
-| `NotoSansCuneiform-Regular.ttf` | 2.001 | `aad6f345a2f3150aeb51706ecf1d6f62eec299ee215cb77e76f0c33e1419bba2` | OFL 1.1, `OFL-NotoSansCuneiform.txt` | `0x0000` |
-| `STIXTwoMath-Regular.otf` | 2.13 b171 | `3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c` | OFL 1.1, `OFL-STIXTwo.txt` | `0x0000` |
-| `NotoSerif-Regular.ttf` | 2.015 | `19e72cd8d595fae5bd74a5206f5d938512e1183d4fed7abb1ec1be1d7efa5f88` | OFL 1.1, `OFL-NotoSerif.txt` | `0x0000` |
-| `NotoSerif-Italic.ttf` | 2.015 | `749e80e313ef711f9373c6cce17c72297ef05490b3dcda7967d1d5d90bf1183f` | OFL 1.1, `OFL-NotoSerif.txt` | `0x0000` |
-| `NotoSerif-Bold.ttf` | 2.015 | `96656aa5cec8f1d6fd0e804c1fad397e1a1cfa082e6642124e0bda68cd8363ce` | OFL 1.1, `OFL-NotoSerif.txt` | `0x0000` |
-| `NotoSerifHebrew-Regular.ttf` | 2.004 | `dfd5a6aefe97a99f68fe43388342913d50bb9fbf6d3afc4d2c7725661bc4a2b1` | OFL 1.1, `OFL-NotoSerifHebrew.txt` | `0x0000` |
+| `UllikummiA.ttf` | 1.003 | `2ca4357d66d7cde6b0785be22f4c3ed3427289fdb0330eceabe89da24c4041cf` | Hethitologie-Portal Mainz terms, `UllikummiA-TERMS.txt` | **`0x0008`** – Редактируемый: встраивание и поднастройка разрешены |
+| `NotoSansCuneiform-Regular.ttf` | 2.001 | `aad6f345a2f3150aeb51706ecf1d6f62eec299ee215cb77e76f0c33e1419bba2` | 1.1, `OFL-NotoSansCuneiform.txt` | `0x0000` |
+| `STIXTwoMath-Regular.otf` | 2.13 b171 | `3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c` | 1.1, `OFL-STIXTwo.txt` | `0x0000` |
+| `NotoSerif-Regular.ttf` | 2.015 | `19e72cd8d595fae5bd74a5206f5d938512e1183d4fed7abb1ec1be1d7efa5f88` | 1.1, `OFL-NotoSerif.txt` | `0x0000` |
+| `NotoSerif-Italic.ttf` | 2.015 | `749e80e313ef711f9373c6cce17c72297ef05490b3dcda7967d1d5d90bf1183f` | 1.1, `OFL-NotoSerif.txt` | `0x0000` |
+| `NotoSerif-Bold.ttf` | 2.015 | `96656aa5cec8f1d6fd0e804c1fad397e1a1cfa082e6642124e0bda68cd8363ce` | 1.1, `OFL-NotoSerif.txt` | `0x0000` |
+| `NotoSerifHebrew-Regular.ttf` | 2.004 | `dfd5a6aefe97a99f68fe43388342913d50bb9fbf6d3afc4d2c7725661bc4a2b1` | 1.1, `OFL-NotoSerifHebrew.txt` | `0x0000` |
 
-**One of the seven permits embedding conditionally and six without condition.**
-`UllikummiA` carries `0x0008`, Editable Embedding — embedding *and* subsetting
-are permitted, which is what a PDF needs, and the written terms beside it permit
-scholarly use with a credit. The four Noto files carry `0x0000`, Installable,
-which permits everything. Read out of each file's own `OS/2` table on
-2026-09-10, not taken from a catalogue.
+**Одно из семи разрешений на встраивание условно и шесть без условия.** `UllikummiA` несет
+`0x0008`, Редактируемое встраивание – встраивание * и * поднастройка разрешены, что и
+требуется PDF, а письменные условия рядом с ним позволяют научное использование с кредитом.
+Четыре файла Noto несут `0x0000`, Установка, которая позволяет все. Читайте из собственной
+таблицы `OS/2` каждого файла 2026-09-10, не взят из каталога.
 
-## How the files travel, and where they are checked
+<a id="how-the-files-travel-and-where-they-are-checked"></a>
 
-Settled 2026-09-17, when the premise changed: **the inventory and the PDF are
-built on the reader's machine, not here.** The application is installed on a
-clean Mac, downloads the corpus itself and writes both outputs there. A font
-this corpus needs therefore has to arrive with the application, because nothing
-on that machine will fetch it — and this program never goes looking for one.
+## Доставка и проверка файлов
 
-**Into the application.** `tauri.conf.json` declares
-`"resources": { "../cli/resources/fonts/": "fonts/" }`, so all twelve files —
-seven fonts, five licence texts — are copied into the bundle. On macOS that is
-`Aruna.app/Contents/Resources/fonts/`, measured 2026-09-17 on a build of 2.5.8:
-twelve files, 4 352 KiB, and the bundle grew from 9.2 MB to 14 MB. The path is
-named once in code, `aruna_desktop_lib::FONT_RESOURCES`, so the two halves of
-that decision cannot drift.
+Настроенный 2026-09-17, когда предпосылка изменилась: ** опись и PDF построены на машине
+читателя, а не здесь.** Приложение установлено на чистом Mac, загружает сам корпус и
+записывает оба вывода там. Шрифт, необходимый этому корпусу, поэтому должен поступать с
+приложением, потому что ничто на этой машине не принесет его – и эта программа никогда не
+будет искать его.
 
-macOS ships `Noto Sans Cuneiform` and `STIX Two Math` itself, byte-identical to
-the release files (measured 2026-09-12), and they travel anyway: a PDF embeds a
-font *file*, and cannot embed a face by name.
+**В приложение.** `tauri.conf.json` заявляет
+`"resources": { "../cli/resources/fonts/": "fonts/" }`, поэтому все двенадцать файлов – семь
+шрифтов, пять текстов лицензий – копируются в пакет. На macOS, которая является
+`Aruna.app/Contents/Resources/fonts/`, измеряется 2026-09-17 на сборке 2.5.8: двенадцать
+файлов, 4 352 KiB, и пакет вырос с 9.2 MB до 14 MB. Путь назван один раз в коде,
+`aruna_desktop_lib::FONT_RESOURCES`, поэтому две половины этого решения не могут дрейфовать.
 
-**Into the package.** The package carries exactly one font, `UllikummiA.ttf`,
-beside the inventory, with `UllikummiA-TERMS.txt` next to it. Everything else in
-the stack is drawn from the reader's system, where on macOS it is present — and
-`Noto Sans Cuneiform` with `STIX Two Math` together weigh 1.6 MB that would buy
-nothing. The page loads the one file it cannot do without by a relative path,
-`@font-face { src: url('./UllikummiA.ttf') }`, never by a family name in the
-system and never by a URL.
+macOS поставляется `Noto Sans Cuneiform` и `STIX Two Math` сама по себе, байт-идентично файлам
+выпуска (измеряется 2026-09-12), и они путешествуют в любом случае: PDF встраивает шрифт *файл
+* и не может вставлять лицо по имени.
 
-Measured 2026-09-17 on the corpus, twice with the same answer; the package
-digest was measured again on 2026-09-18, when the manifest stopped denying the
-font it ships — that edit moved one file and no other, and `diff -rq` between the
-two packages names `manifest.json` and nothing else:
+**В пакет.** Пакет несет ровно один шрифт, `UllikummiA.ttf`, рядом с описью, с
+`UllikummiA-TERMS.txt` рядом с ним. Все остальное в стеке взято из системы читателя, где на
+macOS он присутствует – и `Noto Sans Cuneiform` с `STIX Two Math` вместе весят 1.6 МБ, которые
+ничего не купят. Страница загружает один файл, без которого она не может обойтись
+относительным путем, `@font-face { src: url('./UllikummiA.ttf') }`, никогда не по фамилии в
+системе и никогда по URL.
+
+Измеряется 2026-09-17 на корпусе, дважды с одним и тем же ответом; дайджест пакета измеряется
+снова 2026-09-18, когда манифест перестает отрицать шрифт, который он поставляет – что
+редактирование перемещает один файл и никакой другой, и `diff -rq` между двумя названиями
+пакетов `manifest.json` и ничего больше:
 
 | | |
 |---|---|
-| files in the package | 23 940 — 23 936 documents, the inventory, the manifest, the font, the terms |
-| documents | 23 936, digest `7cfcdce4…35d0` — **unmoved** |
-| package digest | `87c854bfefe1475f800fa6399dd49d1e113b31cc603825832c8fca41fe1e7d49` — 2026-09-18 |
-| package digest before the manifest was corrected | `1d2e0b4aa90eba507a1b7265ec1d657ef96a42c305afdb14db2d36c38e1cff13` — 2026-09-17 |
-| the addition | 507 020 bytes — 503 160 the font, 3 860 the terms |
-| its share of the package | 0.143 % of 354 691 339 bytes |
+| Файлы в упаковке | 23 940 – 23 936 документы, опись, манифест, шрифт, условия |
+| документы | 23 936, дайджест `7cfcdce4…35d0` – **unmoved** |
+| упаковка | `87c854bfefe1475f800fa6399dd49d1e113b31cc603825832c8fca41fe1e7d49` — 2026-09-18 |
+| упаковка переваривается до того, как манифест был исправлен | `1d2e0b4aa90eba507a1b7265ec1d657ef96a42c305afdb14db2d36c38e1cff13` — 2026-09-17 |
+| Добавление | 507 020 байты – 503 160 шрифт, 3 860 термины |
+| свою долю в пакете | 0.143 % от 354 691 339 байтов |
 
-**Where integrity is checked: both ends, and they are different questions.**
+**Где проверяется целостность: оба конца, и это разные вопросы.**
 
-At build time, `cli/tests/fonts.rs` and `aruna::fonts` hold the tree against the
-SHA-256 table above — that catches a font edited, re-saved or subsetted in this
-repository before it can ship, which for `UllikummiA` is a licence matter and
-not a hygiene one.
+Во время сборки `cli/tests/fonts.rs` и `aruna::fonts` держат дерево против таблицы SHA-256
+выше – это улавливает отредактированный, повторно сохраненный или подназначенный шрифт в этом
+хранилище, прежде чем он сможет отгрузить, что для `UllikummiA` является вопросом лицензии, а
+не гигиены.
 
-At start-up, the application verifies the directory inside the bundle it was
-installed from. That is the check the table cannot do: a file replaced after the
-build, truncated by a copy, or damaged on the reader's disk is invisible here
-and visible there. Three refusals, because three repairs: a file that is not
-there says the install is incomplete, a file of the wrong length says how short
-it is, and a file of the right length and the wrong digest says it has been
-replaced. **No font is ever substituted for another** — in a PDF the wrong face
-draws the wrong sign, and nothing downstream would notice.
+При запуске приложение проверяет директорию внутри пакета, из которого оно было установлено.
+То есть проверку таблица не может сделать: файл, замененный после сборки, усеченный копией или
+поврежденный на диске читателя, невидим здесь и виден там. Три отказа, потому что три ремонта:
+файл, которого нет, говорит, что установка неполная, файл неправильной длины говорит,
+насколько он короткий, а файл правильной длины и неправильного дайджеста говорит, что он был
+заменен. **Ни один шрифт никогда не заменяет другой** – в PDF неправильное лицо рисует
+неправильный знак, и ничего ниже по течению не заметит.
 
-**The credit is in the output, not only here.** The Mainz terms ask the user of
-the font to mention a credit, and until 2026-09-17 it stood in `README.md`, in
-this file and in `UllikummiA-TERMS.txt` — that is, in the repository, which the
-reader of a package never sees. The inventory now carries it on the page, word
-for word as the terms give it:
+**Кредит находится на выходе, не только здесь.** Термины Mainz просят пользователя шрифта
+упомянуть о кредите, и до 2026-09-17 он стоял в `README.md`, в этом файле и в
+`UllikummiA-TERMS.txt` – то есть в хранилище, которое читатель пакета никогда не видит.
 
 > Fonts created by Sylvie Vanséveren, available on the Hethitologie Portal Mainz
 
-It is one constant, `aruna::fonts::CREDIT`, held against the terms file by a
-test and put on the page by the exporter, so the page and the licence cannot
-say different things. The requirement is written into
-`docs/PDF-ACCEPTANCE.md` so the first PDF is not the one that forgets it, and
-*since 2026-09-30* every PDF that embeds `UllikummiA` carries it, as settled
-below.
+Это одна константа, `aruna::fonts::CREDIT`, удерживаемая против файла условий тестом и
+помещаемая на страницу экспортером, поэтому страница и лицензия не могут говорить разные вещи.
+Требование записывается в `docs/PDF-ACCEPTANCE.md`, поэтому первый PDF-файл не тот, который
+его забывает, и * поскольку 2026-09-30 * каждый PDF-файл, который встраивает `UllikummiA`,
+несет его, как указано ниже.
 
-**Where it goes in a PDF — the owner's decision of 2026-09-27.** A footnote on
-the first page of every PDF file that uses `UllikummiA` — once per file, not on
-every page where the sign occurs — carrying the same words as the inventory,
-`aruna::fonts::CREDIT`, verbatim. A file uses the font when a subset of it is
-embedded. A PDF without `UllikummiA` carries no credit line, and no other font
-gets one in any PDF. Until that day the owner's rule was that no PDF carries a
-font credit at all; the decision gives that rule one exception.
+**Куда он идет в PDF – решение владельца 2026-09-27.** Сноска на первой странице каждого
+PDF-файла, который использует `UllikummiA` – один раз на файл, а не на каждой странице, где
+происходит знак – нести те же слова, что опись, `aruna::fonts::CREDIT`, дословно. Файл
+использует шрифт, когда подмножество его встроено. PDF без `UllikummiA` не несет кредитной
+линии, и ни один другой шрифт не получает его в любом PDF. До этого дня правило владельца было
+то, что PDF не несет кредит шрифта вообще; решение дает этому правилу одно исключение.
 
-## Deliberately not named
+<a id="deliberately-not-named"></a>
 
-**`Hiragino Sans GB`** would close one more code point, `U+E83A`, and must not be
-used for it. It "covers" that number only in the sense that its own private-use
-area holds an unrelated Chinese glyph there. Naming it would make a foreign sign
-the official rendering of a TLHdig character — a plausible-looking wrong answer,
-which is worse than the placeholder box it would replace, and which no check
-would ever report. `cli/src/style.rs::the_font_stack_names_what_the_corpus_needs`
-refuses it.
+## Шрифты, исключенные из стека
 
-**`UllikummiB`, `UllikummiC`, `Semiramis Unicode 3`** are absent because they add
-nothing: measured against this corpus, they cover no code point the four faces
-above do not. The owner's measurement of 2026-09-27 asked the narrower question
-again for the first two: `UllikummiB` and `UllikummiC` cover **none** of the six
-code points below.
+**`Hiragino Sans GB`** закроет еще одну точку кода, `U+E83A`, и не должен использоваться для
+этого. Он «покрывает» это число только в том смысле, что его собственная область частного
+использования содержит несвязанный китайский глиф. Называя его, он сделает иностранный знак
+официальным изображением символа TLHdig – правдоподобно выглядящий неправильный ответ, который
+хуже, чем коробка заполнителя, которую он заменит, и который никакая проверка никогда не
+сообщит. `cli/src/style.rs::the_font_stack_names_what_the_corpus_needs` отказывается от него.
 
-## Installing — reproducing this environment on another machine
+**`UllikummiB`, `UllikummiC`, `Semiramis Unicode 3`** отсутствуют, потому что они ничего не
+добавляют: измеренные по этому корпусу, они не покрывают кодовую точку, которую не покрывают
+четыре лица выше. Измерение владельца 2026-09-27 снова задало более узкий вопрос для первых
+двух: `UllikummiB` и `UllikummiC` покрывают **, но не** из шести кодовых точек ниже.
 
-**Nothing has to be installed, and that is the point of 2026-09-11.** All seven
-files come with the checkout, the audit reads them from `cli/resources/fonts/`,
-and a clone on a machine that has never heard of Hittitology reports the same
-639 of 645 as this one. Before that day three faces came from macOS and the
-audit's answer was a property of the desk it ran on.
+<a id="installing--reproducing-this-environment-on-another-machine"></a>
 
-Installing remains useful for exactly one thing, and it is worth keeping the two
-apart:
+## Воспроизведение окружения на другой машине
+
+**Ничего не должно быть установлено, и это точка 2026-09-11.** Все семь файлов поставляются с
+кассой, аудит считывает их из `cli/resources/fonts/`, и клон на машине, который никогда не
+слышал о Hittitology, сообщает о том же 639 из 645, что и этот. До этого дня три лица пришли из
+macOS, и ответ аудита был зависел от конкретной машины, на котором он работал.
+
+Установка остается полезной именно для одной вещи, и стоит держать их порознь:
 
 ```sh
-# only to read the exported HTML in a browser on this machine
+# Для чтения экспортированной описи в браузере этой машины
 cp cli/resources/fonts/UllikummiA.ttf              ~/Library/Fonts/
 cp cli/resources/fonts/NotoSansCuneiform-Regular.ttf ~/Library/Fonts/
 cp cli/resources/fonts/STIXTwoMath-Regular.otf     ~/Library/Fonts/
 cp cli/resources/fonts/NotoSerifHebrew-Regular.ttf ~/Library/Fonts/
 ```
 
-A browser resolves a CSS family against the fonts the system offers it; it has
-no idea this repository exists. So the four faces of the shared stack have to be
-installed for the exported page to look on this machine the way the stack says
-it should — and that is a statement about reading the page here, not about the
-package being complete. The three `NotoSerif-*.ttf` are deliberately not on that
-list: they are the main face of the PDF stage, nothing in the HTML path consults
-them, and installing them would suggest they belong to the shared stack.
+Браузер разрешает семейство CSS против шрифтов, которые предлагает система; он понятия не
+имеет, что этот репозиторий существует. Таким образом, четыре грани общего стека должны быть
+установлены для экспортируемой страницы, чтобы посмотреть на эту машину так, как стек говорит,
+что он должен – и это заявление о чтении страницы здесь, а не о том, что пакет завершен. Три
+`NotoSerif-*.ttf` намеренно не включены в этот список: они являются основным лицом этапа PDF,
+ничто в пути HTML не консультирует их, и установка их предполагает, что они принадлежат общему
+стеку.
 
-The upstream route below is not an install path either; it is the cross-check —
-how to confirm that what this repository carries is what the portal publishes.
+Маршрут вверх по течению ниже также не является путем установки; это перекрестная проверка –
+как подтвердить, что этот репозиторий несет то, что публикует портал.
 
 ```sh
 curl -LO https://hethport.net/cuneifont/download/Ullikummi.zip
@@ -545,9 +514,9 @@ unzip Ullikummi.zip
 shasum -a 256 UllikummiA.ttf cli/resources/fonts/UllikummiA.ttf   # must agree
 ```
 
-Verify what you installed:
+Проверьте, что вы установили:
 
-| file | SHA-256 |
+| файл | SHA-256 |
 |---|---|
 | `Ullikummi.zip` | `28f8bb7ebc572009760066373edbf730c5bbcc2e974ec85109a6a44e5a2e55c7` |
 | `UllikummiA.ttf` | `2ca4357d66d7cde6b0785be22f4c3ed3427289fdb0330eceabe89da24c4041cf` |
@@ -555,92 +524,86 @@ Verify what you installed:
 | `UllikummiC.ttf` | `ee2ccaa1a1449e1f97af739a301e680fcd555b56b466f8e019488ca5b2c4506e` |
 | `NotoSerifHebrew-Regular.ttf` | `dfd5a6aefe97a99f68fe43388342913d50bb9fbf6d3afc4d2c7725661bc4a2b1` |
 
-Then confirm the machine is correct rather than trusting the copy:
+Тогда подтвердите, что машина правильная, а не доверяйте копии:
 
 ```sh
 cd cli
 cargo run --locked --release --example font_coverage -- fixtures/…zip
-# expect: "BY THE REPOSITORY'S FILES     639 of 645"
+# Ожидается "BY THE REPOSITORY'S FILES     639 of 645"
 ```
 
-Anything below 639 means a file is missing or has changed, and the program names
-which code points went with it. A face the stack names that resolves to a system
-file rather than to one of ours is reported as a failure with a non-zero exit,
-not as a pass: it is the state those files exist to end.
+Все, что ниже 639 означает, что файл отсутствует или изменился, и имена программ, которые
+указывают на код, пошли с ним. Лицо имен стека, которое решается в системный файл, а не в один
+из наших, сообщается как сбой с ненулевым выходом, а не как пропуск: это состояние, в котором
+эти файлы существуют, чтобы закончить.
 
-**`UllikummiA.ttf` is committed to this repository as of 2026-09-09, and the
-sentence that stood here said the opposite.** It read: "the licence permits use,
-not redistribution". That was an overreading of the terms rather than a reading
-of them. The portal's Terms of Use — quoted verbatim in
-`cli/resources/fonts/UllikummiA-TERMS.txt`, read at `hethport.net/cuneifont/` on
-2026-09-09 — prohibit three things: modification, distribution in any modified
-form, and commercial distribution. They grant four: academic purposes, research
-purposes, scientific publications, and websites for scholarly purposes.
-Distribution of the *unmodified* font for a non-commercial scholarly purpose is
-in neither list.
+**`UllikummiA.ttf` посвящен этому репозиторию как 2026-09-09, и предложение, которое стояло
+здесь, сказало обратное.** Это было перечитывание терминов, а не их чтение. Условия
+использования портала – цитируются дословно в `cli/resources/fonts/UllikummiA-TERMS.txt`,
+читаются в `hethport.net/cuneifont/` 2026-09-09 – запрещают три вещи: модификация,
+распространение в любой измененной форме и коммерческое распространение. Они предоставляют
+четыре: академические цели, исследовательские цели, научные публикации и веб-сайты для научных
+целей. Распространение * немодифицированного * шрифта для некоммерческих научных целей не
+находится ни в одном списке.
 
-The owner decided on 2026-09-09 that this copy falls inside the terms: the use
-is academic and scholarly, this repository is non-commercial, the file is
-unmodified — SHA-256 `2ca4357d…41cf`, the same digest as the upstream package
-and as the copy installed on the machine that recorded it — and the required
-credit travels with it, in `README.md`, in the terms file and in this document.
-That is the owner's reading, recorded with its date and reasons, not a legal
-finding and not a permission granted to us in writing. If the author or the
-portal says otherwise, the file goes and the `curl` route below is again the
-only route.
+Владелец решил, что 2026-09-09 эта копия попадает в условия: использование является
+академическим и научным, это хранилище является некоммерческим, файл неизменен – SHA-256
+`2ca4357d…41cf`, тот же дайджест, что и вышестоящий пакет и как копия, установленная на
+машине, которая его записала, – и требуемый кредит перемещается с ним, в `README.md`, в файле
+терминов и в этом документе. Это чтение владельца, записанное с его датой и причинами, а не
+юридический вывод и не разрешение, предоставленное нам в письменной форме. Если автор или
+портал говорит иначе, файл идет, и маршрут `curl` ниже снова является единственным маршрутом.
 
-`cli/tests/fonts.rs` holds the file to its length and digest on every run: the
-terms forbid modifying it, and an edited font would breach them in silence.
+`cli/tests/fonts.rs` удерживает файл до его длины и переваривает на каждом запуске: условия
+запрещают его изменение, и отредактированный шрифт будет нарушать их в тишине.
 
-**The exported inventory no longer tells its reader, and the package carries no
-font.** Until 2026-09-17 the summary block of `TLHdig_Beta_0.3.html` named the
-sign, said that only `UllikummiA` draws it and carried the credit the terms ask
-for. The owner removed that line; the credit travels where it also always was —
-`README.md`, this document and `cli/resources/fonts/UllikummiA-TERMS.txt` — and
-the package, which never carried the font, now says nothing about it either. The
-cost is named rather than softened: a reader who has only the package learns
-nowhere that one sign of the corpus needs a font nobody has by default, and the
-sign renders as a blank box until someone tells them. Where the line stood, the
-reason it was one line and not a stylesheet is unchanged, and it is a
-measurement rather than a preference: the inventory holds **no** occurrence of
-`U+100000` and no cuneiform character at all — checked 2026-09-09 by emitting
-the catalogue of all 23 936 manuscripts and counting — because
-all 927 occurrences live in the `cu` attribute of `<lb>` inside the documents
-themselves. Those the package mirrors byte for byte, and a byte mirror carries
-no stylesheet, so an `@font-face` rule would have styled a sign that is nowhere
-on the page it was added to. The reader installs the font, or does not, and now
-nothing in the package says which it is.
+** Экспортируемый опись больше не сообщает своему читателю, и пакет не несет никакого
+шрифта.** До 2026-09-17 сводный блок `TLHdig_Beta_0.3.html` назвал знак, сказал, что только
+`UllikummiA` рисует его и несет кредит, который запрашивают термины. Владелец удалил эту
+строку; кредит перемещается там, где он также всегда был – `README.md`, этот документ и
+`cli/resources/fonts/UllikummiA-TERMS.txt` – и пакет, который никогда не носил шрифт, теперь
+ничего не говорит об этом. Стоимость называется, а не смягчается: читатель, у которого только
+пакет, нигде не узнает, что один знак корпуса нуждается в шрифте, который никто не имеет по
+умолчанию, и знак отображается как пустой квадрат, пока кто-то не скажет им. Где линия стояла,
+причина, по которой она была одной линией, а не таблицей стилей, неизменна, и это измерение, а
+не предпочтение: опись держит **нет** возникновения `U+100000` и никакого клинописного
+символа вообще – проверен 2026-09-09, издавая каталог всех 23 936 рукописей и подсчета –
+потому что все 927 случаи живут в атрибуте `cu` атрибута `<lb>` внутри самих документов. Те,
+что пакет зеркала байт для байта, и зеркало байта не имеет таблицы стилей, поэтому правило
+`@font-face` будет иметь стиль знак, который нигде на странице он был добавлен. Читатель
+устанавливает шрифт, или нет, и теперь ничего в пакете не говорит, что это.
 
-The other three faces — `UllikummiB`, `UllikummiC`, `Semiramis Unicode 3` — are
-still not here, for the reason given above: they cover nothing this corpus uses.
+Остальные три лица – `UllikummiB`, `UllikummiC`, `Semiramis Unicode 3` – до сих пор не здесь
+по причине, приведенной выше: они ничего не покрывают этим корпусом.
 
-The credit the terms require:
+Условия кредитования требуют:
 
 > Fonts created by Sylvie Vanséveren, available on the Hethitologie Portal Mainz
 
-**Network note.** An earlier check found that `hethport.uni-wuerzburg.de`
-refused the TLS handshake on macOS 13, while the DARIAH mirror at
-`smaw.de.dariah.eu/cuneifont/download/Ullikummi.zip` served a package with
-the same SHA-256 as the installed copy. On 2026-12-05 the old portal address
-returned 404 and the mirror's TLS certificate had expired. The official
-[Ullikummi archive](https://hethport.net/cuneifont/download/Ullikummi.zip)
-was available at `hethport.net`.
+**Доступ к архиву шрифтов.** При прежней проверке `hethport.uni-wuerzburg.de`
+отклонял TLS-соединение на macOS 13. Зеркало DARIAH по адресу
+`smaw.de.dariah.eu/cuneifont/download/Ullikummi.zip` отдавало пакет
+с тем же SHA-256, что и установленная копия. 05.12.2026 старый адрес портала
+возвращал 404, у зеркала истек сертификат TLS. Работал официальный
+[архив Ullikummi](https://hethport.net/cuneifont/download/Ullikummi.zip).
 
-## The six that cannot be resolved here
+<a id="the-six-that-cannot-be-resolved-here"></a>
 
-These are the whole of what is left, and none of them is a defect in this
-program.
+## Шесть знаков без глифов
 
-### Five undocumented cuneiform signs
+Это все, что осталось, и ни один из них не является дефектом в этой программе.
+
+<a id="five-undocumented-cuneiform-signs"></a>
+
+### Пять недокументированных клинописных знаков
 
 `U+100001`, `U+100003`, `U+100005`, `U+100006`, `U+100009`.
 
-They appear inside the `cu=` attribute — the sign-by-sign cuneiform rendering of
-a line — interleaved with ordinary `U+12xxx` signs. So they are cuneiform
-characters that TLHdig encodes privately because Unicode has no code point for
-them.
+Они появляются внутри атрибута `cu=` – клинописного отрисовки линии по знаку – переплетаются
+с обычными знаками `U+12xxx`. Так что они являются клинописными символами, которые TLHdig
+кодирует в частном порядке, потому что у Unicode нет кодовой точки для них.
 
-| | occurrences | lines |
+| | возникновение | линии |
 |---|---|---|
 | `U+100009` | 2 715 | 2 379 |
 | `U+100003` | 13 | 13 |
@@ -648,119 +611,122 @@ them.
 | `U+100001` | 1 | 1 |
 | `U+100005` | 1 | 1 |
 
-**No font draws them.** Not the official Ullikummi package downloaded from the
-portal, not Semiramis, not any of the 366 faces on this machine. And they are
-not in the Hittite Sign List either: that document allocates exactly three
-private-use points — `U+100000`, `U+100007`, `U+10000A` — and the corpus uses
-only the first of them.
+**Ни один шрифт их не рисует.** Не официальный пакет Ullikummi, загруженный с портала, не
+Semiramis, не ни одна из 366 граней на этой машине. И их тоже нет в списке хеттских знаков:
+этот документ выделяет ровно три точки частного использования – `U+100000`, `U+100007`,
+`U+10000A` – и корпус использует только первую из них.
 
-#### What a reader sees instead: LastResort
+<a id="what-a-reader-sees-instead-lastresort"></a>
 
-They do not come out blank. macOS ships `/System/Library/Fonts/LastResort.otf`,
-and it is what draws them — which is also why `fileformat.info` and
-`compart.com` show a box for `U+100009` rather than nothing.
+#### Как читатель видит их в LastResort
 
-It is not coverage, and the distinction is the whole point. Its `cmap` is four
-groups, and one of them maps **`U+E000..U+10FFFF` — 1 056 768 code points — to a
-single glyph**, the same glyph it uses for `U+0000..U+D7FF`. The file is 2 468
-bytes. What it draws is a placeholder meaning *nothing here can render this*.
-Counting it as coverage would report 645 of 645 for any corpus and any font
-stack, and mean nothing at all.
+Они не выходят пустыми. macOS корабли `/System/Library/Fonts/LastResort.otf`, и это то, что
+привлекает их – что также является причиной того, что `fileformat.info` и `compart.com`
+показывают коробку для `U+100009`, а не ничего.
 
-So `font_coverage` reads it, keeps it in a category of its own, and names it
-beside each gap:
+Это не покрытие, и различие – вся точка. Его `cmap` – четыре группы, и одна из них отображает
+**`U+E000..U+10FFFF` – 1 056 768 кодовые точки – на один глиф**, тот же глиф, который он
+использует для `U+0000..U+D7FF`. Файл – 2 468 байты. То, что он рисует, – это заполнитель, что
+означает * ничто здесь не может сделать это *. Считая его, как покрытие сообщало бы 645 из 645
+для любого корпуса и любого стека шрифтов, и ничего не значит.
+
+`font_coverage` читает его, держит его в своей категории и называет его рядом с каждой щелью:
 
 ```
 no font here draws these:
   U+100009  → shown as a placeholder by LastResort.otf
 ```
 
-**This was a defect in the audit and is worth recording as one.** Until
-2026-08-22 the program parsed only `cmap` formats 4 and 12 and dismissed the
-rest with a comment claiming they carried nothing this corpus uses. Format 13 —
-whose purpose in the OpenType specification is precisely last-resort fonts — was
-among them, and `LastResort.otf` is the only file on the system that uses it
-*exclusively*. It was therefore the one font of 366 the audit could not see at
-all. Measured after the fix: every other file carrying a legacy format (0, 2, 6
-or 14) also carries a format 4 or 12 subtable, so nothing else was missed.
+**Это был дефект в аудите и стоит записывать как один.** Пока 2026-08-22 программа не
+проанализировала только `cmap` форматы 4 и 12 и не отклонила остальные с комментарием,
+утверждая, что они не несут ничего, что использует этот корпус. Формат 13 – цель которого в
+спецификации OpenType – это именно шрифты последней инстанции – был среди них, и
+`LastResort.otf` является единственным файлом в системе, который использует его *
+исключительно *. Поэтому это был один шрифт 366, который аудит не мог видеть вообще.
+Измеряется после исправления: каждый другой файл, несущий унаследованный формат [0, 2, 6 или
+14, также несет формат 4 или 12, поэтому больше ничего не было пропущено.
 
-For the PDF stage this matters twice over. A renderer that falls back to
-LastResort produces a PDF with placeholder boxes — honest, and better than a
-blank, but not the sign. A renderer that does *not* have it produces nothing at
-all. Either way the five signs are absent, and the question below is unchanged.
+Для этапа PDF это имеет значение дважды. Рендер, который возвращается в LastResort, создает
+PDF с крейтами для заполнителей – честный и лучше, чем пустой, но не знак. Рендер, который не
+имеет его, вообще ничего не производит. В любом случае пять знаков отсутствуют, и вопрос ниже
+неизменен.
 
-So TLHdig's private-use allocation goes beyond what its font provider has
-published. **This can only be answered by the TLHdig editors**: what these five
-signs are, and which font renders them. Until it is answered a PDF will have a
-hole in 2 379 lines, and no amount of work in this repository will change that.
+Таким образом, распределение частного использования TLHdig выходит за рамки того, что
+опубликовал его поставщик шрифтов. **На это могут ответить только редакторы TLHdig**: что
+это за пять знаков и какой шрифт их отображает. Пока на него не ответят, PDF будет иметь
+отверстие в строках 2 379, и никакая работа в этом хранилище не изменит этого.
 
-#### Decided 2026-09-27: a visible marker, and the code point kept in the text
+<a id="decided-2026-09-27-a-visible-marker-and-the-code-point-kept-in-the-text"></a>
 
-The hole stays; what fills its place is now decided, by the owner, choosing
-"explicit marking" among the three ways the specification left open (font,
-image, marking). Where a code point has no glyph in any face of the stack, the
-PDF draws a **marker**: a frame holding the code point's name in capitals, like
-`U+100009`, set in the main face — a label, not a substitute sign. The real code
-point stays in the PDF's text layer through **ActualText** (ISO 32000, a marked
-`/Span`), and the label's own letters are not part of the extractable text.
+#### Решение от 27.09.2026 о видимой метке и сохранении кодовой точки
 
-*Amended 2026-09-30, to the owner's decision of 2026-09-28.* The paragraph
-above describes the first way of carrying the code point, and it no longer
-holds. The label's letters are drawn as **outlines** of the main face — vector
-paths, not text — and the code point is carried by an **invisible text layer**
-under them (text rendering mode 3, a Type3 face that paints nothing, with a
-`ToUnicode` entry), **not by ActualText**. The reason is a measurement: with
-ActualText only a reader that honours it gave the code point back, while
-`pdf-extract` and PDFKit gave the letters `U+100009`; with the invisible layer
-every reader gave the code point and none of the letters, in all 968
-documents with a marker. ActualText keeps one role only, a cluster Typst
-writes twice. The contract is `PDF-ACCEPTANCE.md` §7, amendment of 2026-09-29.
+Отверстие остается; то, что заполняет его место, теперь решается владельцем, выбирая «явную
+маркировку» среди трех способов, оставленных открытой спецификацией (шрифт, изображение,
+маркировка). Там, где кодовая точка не имеет глифа ни в одном лице стека, PDF рисует маркер **
+**: кадр, содержащий имя кодовые точки в заглавных буквах, таких как `U+100009`, установленный в
+главном лице – метка, а не знак замены. Настоящая кодовая точка остается в текстовом слое PDF
+через **ActualText** (ISO 32000, помеченный `/Span`), а собственные буквы метки не являются
+частью извлекаемого текста.
 
-The rule is general. A sign without a glyph is any code point absent from the
-`cmap` of every face in the stack, found from the fonts and never from a list;
-a new one gets a marker by the same rule, and an answer from the editors that
-supplies a face or a standard code point reduces the markers by the same rule.
-No other face is substituted. **No empty box anywhere**: the PDF check refuses
-any blank glyph, with no exception for these six.
+*Измененный 2026-09-30, к решению владельца 2026-09-28. * В пункте выше описан первый способ
+переноса кодовые точки, и она больше не удерживает. Буквы этикетки рисуются как **Outlines**
+основной гарнитуры – векторные пути, а не текст – и кодовая точка переносится ** невидимым текстовым
+слоем ** под ними (режим отрисовки текста 3, лицо Type3, которое ничего не рисует, с записью
+`ToUnicode`), **не ActualText**. Причина – измерение: с ActualText только читатель, который
+чтит, дал точку кода назад, в то время как `pdf-extract` и PDFKit дали буквы `U+100009`; с
+невидимым слоем каждый читатель дал точку кода и ни одна из букв, во всех документах 968 с
+маркером. ActualText сохраняет только одну роль, кластер Typst пишет дважды. Контракт
+`PDF-ACCEPTANCE.md` § 7, поправка 2026-09-29.
 
-Why "an honest blank" was not enough is a measurement, not a preference: in the
-trial of 2026-09-26 the engine drew these as glyph 0 with no `ToUnicode` entry,
-so the code point vanished from the text layer — the extractor lost `U+100009`
-in two documents of ten. What the manifest recorded never reached the reader of
-the PDF.
+Правило общее. Знак без глифа – это любая кодовая точка, отсутствующая в `cmap` каждого лица в
+стеке, найденная из шрифтов и никогда из списка; новый получает маркер по тому же правилу, а
+ответ от редакторов, который предоставляет лицо или стандартную кодовую точку, уменьшает
+маркеры по тому же правилу. **Никакой другой символ не заменяется.** Нигде нет пустой
+коробки: проверка PDF отказывается от любого пустого глифа, без исключения для этих шести.
 
-Rejected by the same decision: accepting the gaps in acceptance, leaving these
-documents out of conversion, drawing a font of our own, and taking
-`UllikummiB` or `UllikummiC`, which draw none of the six. The enquiry of
-2026-08-22 stays open.
+Почему "честной заготовки" оказалось недостаточно – это измерение, а не предпочтение: в
+испытании 2026-09-26 двигатель нарисовал их как глиф 0 без `ToUnicode` записи, поэтому кодовая
+точка исчезла из текстового слоя – экстрактор потерял `U+100009` в двух документах из десяти.
 
-`docs/TLHDIG-ANFRAGE.de.md` is the enquiry to them, in German, carrying the
-counts and the cited passages. **Sent 2026-08-22 to `tlhdig@uni-wuerzburg.de`
-with a copy to the Mainz Impressum; unanswered as of 2026-09-20.** The text is
-frozen as sent. When an answer comes, it belongs here.
+Отвергнутое тем же решением: принятие пробелов в приемке, оставление этих документов вне
+конвертации, начертание собственного шрифта и взятие `UllikummiB` или `UllikummiC`, которые не
+рисуют ни одного из шести. Исследование 2026-08-22 остается открытым.
 
-What must *not* be done: substituting a similar-looking sign, or dropping the
-characters. The source XML is not ours to change, and a wrong sign that renders
-is worse than a missing one that does not.
+[Перевод запроса редакции TLHdig](TLHDIG-ANFRAGE.ru.md) содержит подсчеты и
+цитируемые отрывки. ** Отправлен 2026-08-22 в `tlhdig@uni-wuerzburg.de` с копией в Mainz
+Impressum; без ответа 2026-09-20. ** Текст заморожен по мере отправки. Когда приходит
+ответ, он принадлежит здесь.
 
-### One stray character in editorial prose
+Что должно быть сделано *не*: замена похожего на вид знака или сброс символов. Источник XML не
+наш, чтобы изменить, и неправильный знак, который отображает, хуже, чем отсутствующий, который
+не изменяет.
 
-`U+E83A`, twice, and — unlike the five above — **not in any `cu=` attribute**.
-It sits in a footnote, in German prose about a photograph collation. It is
-almost certainly a leftover from a legacy font encoding rather than a sign
-anybody intended.
+<a id="one-stray-character-in-editorial-prose"></a>
 
-It is left alone for the same reason: it is in the source, and the source is not
-ours to correct. It renders as nothing, which is the honest outcome, and the one
-font that would draw something there would draw the wrong thing. In a PDF, since
-the decision of 2026-09-27, it gets the same marker as the five above.
+### Один посторонний знак в редакторском тексте
 
-## Sources
+`U+E83A`, дважды, и – в отличие от пяти выше – **не в каком-либо `cu=` атрибуте**. Он сидит
+в сноске, в немецкой прозе о коллации фотографий. Это почти наверняка остаток от кодирования
+устаревшего шрифта, а не знак, который кто-либо намеревался.
 
-- [Unicode Fonts for Cuneiform](https://hethport.net/cuneifont/) — Sylvie Vanséveren, Hethitologie-Portal Mainz
-- DARIAH mirror `smaw.de.dariah.eu/cuneifont/` — historical source, TLS certificate expired when checked on 2026-12-05
-- [TLHdig](https://hethport.net/TLHdig/) — the corpus this describes
-- `SignLists/HittiteSignList.pdf`, in the portal's `SignLists.zip` — where the private-use allocation is published
-- [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic) — `Noto Serif` and its OFL text, named in the font's own rights field
-- [notofonts/hebrew](https://github.com/notofonts/hebrew) — `Noto Serif Hebrew` and its OFL text, likewise
-- `noto-monthly-release-2026.05.01` — the release the four files here were taken from
+Он остается один по той же причине: он находится в источнике, и источник не наш, чтобы
+исправить. Он отображает как ничего, что является честным результатом, и один шрифт, который
+нарисовал бы что-то там нарисовал бы неправильную вещь. В PDF, так как решение 2026-09-27, он
+получает тот же маркер, что и пять выше.
+
+<a id="sources"></a>
+
+## Источники
+
+- [Фонты Unicode для Cuneiform](https://hethport.net/cuneifont/) – Сильви Вансеверен,
+  Hethitologie-Portal Mainz
+- Зеркало DARIAH `smaw.de.dariah.eu/cuneifont/` – исторический источник, сертификат TLS истек
+  при проверке 2026-12-05
+- [TLHdig](https://hethport.net/TLHdig/) – корпус, который описывает
+- `SignLists/HittiteSignList.pdf`, в портале `SignLists.zip` – где публикуется распределение
+  частного использования
+- [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic) –
+  `Noto Serif` и его текст OFL, названный в поле прав шрифта
+- [notofonts/hebrew](https://github.com/notofonts/hebrew) – `Noto Serif Hebrew` и его
+  OFL-текст, также
+- `noto-monthly-release-2026.05.01` – релиз, из которого были взяты четыре файла

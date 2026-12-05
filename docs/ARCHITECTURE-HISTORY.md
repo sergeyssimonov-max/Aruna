@@ -1,406 +1,396 @@
 > **Архив разработки – слои Rust и история адаптера Tauri.** Снимок до переработки документации, коммит `d7cfc93`.
 > Описания состояния, команды и планы относятся к моменту написания.
+> [Оригинал снимка](https://github.com/sergeyssimonov-max/Aruna/blob/fdb9df9a35e36fa88fb46a1e578cf12e7119259b/docs/ARCHITECTURE-HISTORY.md).
 > [Действующий документ](ARCHITECTURE.md) · [Указатель](README.md)
 
-# The shape of the Rust side
+<a id="the-shape-of-the-rust-side"></a>
 
-What each module is for, which way the dependencies point, and where the thing
-that does not exist yet — a PDF renderer — attaches without the layers below it
-changing. The Tauri interface used to be named here as the second of two; it was
-attached at `app` on 2026-08-30 and started building the corpus on 2026-09-02,
-and §7 is where it is described.
+# Устройство ядра на Rust
 
-The environment, the frontend stack, the pinned versions and the checks that
-guard them are **not** described here. They are fixed by
-[`PROJECT-SPEC.ru.md`](PROJECT-SPEC.ru.md) (редакция 62, 2026-09-18), which is normative; this
-document is about the Rust that runs underneath it.
+Назначение модулей, направление зависимостей и место подключения модуля
+верстки PDF обсуждались еще до его реализации. Нижние слои должны были
+сохранить свои обязанности. Интерфейс Tauri подключили к `app` 30.08.2026.
+С 02.09.2026 из окна можно было запускать сборку корпуса. Устройство адаптера
+описано в § 7.
+
+Окружение, стек интерфейса, закрепленные версии и их проверки на момент записи
+определяла редакция 62 от 18.09.2026
+[спецификации проекта](PROJECT-SPEC.ru.md). Здесь описана реализация на Rust.
 
 ---
 
-## 1. Two crates, one workspace
+<a id="1-two-crates-one-workspace"></a>
 
-| | |
+## 1. Два крейта в одной рабочей области
+
+| Каталог | Назначение |
 |---|---|
-| `cli/` | package `aruna` — the program; its version is the current release named in the [README](../README.md#выпуски). A library (`aruna`) plus a binary (`aruna`) that is a thin adapter over it. |
-| `src-tauri/` | Package `aruna-desktop`, library `aruna_desktop_lib`. The window locates and opens a library, reads its statistics and asks the core to check for a new edition, build or cancel. `lib.rs` holds startup and plugins, `commands.rs` registers IPC, `dto.rs` describes the messages, `build.rs` owns the running job and `read.rs` reads the published library. |
+| `cli/` | Пакет `aruna`. Версия соответствует выпуску из [README](../README.md#выпуски). В пакет входят библиотека `aruna` и одноименная консольная программа, которая служит ее адаптером. |
+| `src-tauri/` | Пакет `aruna-desktop` с библиотекой `aruna_desktop_lib`. Окно находит и открывает библиотеку, читает статистику, запрашивает проверку нового издания, сборку и отмену. В `lib.rs` находятся запуск и плагины, в `commands.rs` – регистрация IPC, в `dto.rs` – сообщения, в `build.rs` – активное задание, в `read.rs` – чтение опубликованной библиотеки. |
 
-They were independent crates with a `Cargo.lock` each until 2026-08-30, when
-they were joined: the root manifest lists both, **one lock file** sits beside it
-and one `target/` serves both. `src-tauri/` now depends on `cli/` by path and
-calls it through its first command — see §7.
+До 30.08.2026 крейты были независимы и имели свои `Cargo.lock`.
+После объединения оба перечислены в корневом манифесте и используют общие
+файл блокировки и каталог `target/`. Оболочка `src-tauri/` подключает
+`cli/` как зависимость по пути и вызывает ядро через первую команду
+из § 7.
 
-Profiles live in the root manifest and only there. A workspace ignores the
-profile sections of its members, so a copy left in `cli/Cargo.toml` would have
-stopped taking effect without saying so.
+Профили сборки задаются в корневом манифесте. Cargo игнорирует разделы
+профилей в манифестах участников, поэтому копия в `cli/Cargo.toml`
+перестала бы действовать без предупреждения.
 
-Both crates carry `#![forbid(unsafe_code)]` in every library and binary root.
-The compiler holds it; `cargo-geiger` was excluded from this project and is not
-to be reinstalled. What the *dependency* tree contains is `cargo-deny`'s
-subject, and since the crates were joined into one workspace on 2026-08-30 that
-subject has one policy: a single `deny.toml` at the root. The per-crate files
-were removed with the merge — one dependency graph judged by two policies is not
-a stricter arrangement but an incoherent one, and it showed: the run from
-`src-tauri` began failing on `ISC`, a licence the same tree had carried all
-along and the other file had allowed for two weeks.
+В корнях библиотек и исполняемых файлов обоих крейтов действует
+`#![forbid(unsafe_code)]`. Это проверяет компилятор. `cargo-geiger`
+исключен из инструментов проекта. За дерево зависимостей отвечает
+`cargo-deny`. С 30.08.2026 общий граф проверяется по единому корневому
+`deny.toml`. Раздельные правила приводили к разным результатам. Например,
+проверка из `src-tauri` отклоняла лицензию `ISC`, которую второй файл уже
+две недели разрешал для того же дерева.
 
-## 2. The layers, and which module is which
+<a id="2-the-layers-and-which-module-is-which"></a>
 
-Dependencies point one way only: downward in this table. Nothing in an upper
-row is named by a lower one.
+## 2. Слои и модули
 
-| layer | modules | what it may not do |
+Зависимости направлены вниз по таблице. Нижний слой не обращается к верхнему.
+
+| Слой | Модули | За пределами ответственности |
 |---|---|---|
-| **adapter** | `main.rs`, `console` | — |
-| **application** | `app` | parse a command line, choose an exit code, print |
-| **presentation** | `presentation`, `style`, `html`, `export/inventory`, `pdf/{mod,layout,world,label,post,fonts}` | read the filesystem, parse XML |
-| **domain** | `parse`, `document`, `xml_wellformed`, `order`, `paths`, `catalog`, `json`, `cth_titles`, `fonts`, `md5`, `sha256`, `export/{naming,normalize,validate,verify,manifest,counts}` | know a renderer exists |
-| **infrastructure** | `archive`, `cache`, `download`, `zenodo`, `xml_scan`, `export/{mod,staging,lock,pdf}` | decide what the corpus means |
-| **signals** | `progress`, `job`, `error` | depend on any of the above |
+| **Адаптер** | `main.rs`, `console` | – |
+| **Приложение** | `app` | Разбор аргументов консоли, выбор кода выхода и печать |
+| **Представление** | `presentation`, `style`, `html`, `export/inventory`, `pdf/{mod,layout,world,label,post,fonts}` | Чтение файловой системы и разбор XML |
+| **Предметная область** | `parse`, `document`, `xml_wellformed`, `order`, `paths`, `catalog`, `json`, `cth_titles`, `fonts`, `md5`, `sha256`, `export/{naming,normalize,validate,verify,manifest,counts}` | Зависимость от средства верстки |
+| **Инфраструктура** | `archive`, `cache`, `download`, `zenodo`, `xml_scan`, `export/{mod,staging,lock,pdf}` | Толкование данных корпуса |
+| **Сигналы** | `progress`, `job`, `error` | Зависимость от перечисленных выше слоев |
 
-The map as of 2026-10-01, after the clean-up of that day: `export/mod` owns the
-pipeline and is the one part besides `export/staging` (the staging directory,
-its owner's marker, the package held aside, the sweep of abandoned ones) and
-`export/lock` (one publication at a time) that opens a file; `export/pdf` is the
-PDF phase, `pdf/` the renderer it calls – pure, a document in and bytes out,
-with `pdf/post` the one walk over a page's content stream that the product, the
-tests and the gate share. `console` is a module of the binary, not of the
-library: the Russian wording of the console.
+После уборки 01.10.2026 за конвейер отвечал `export/mod`. Файлы открывали
+он, `export/staging` и `export/lock`. Первый из вспомогательных модулей
+управлял временным каталогом, меткой его владельца, отложенным пакетом
+и уборкой брошенных каталогов. Второй допускал одну публикацию за раз.
+`export/pdf` выполнял фазу PDF и вызывал `pdf/`. Модуль верстки принимает
+документ и возвращает байты. Общий для программы, тестов и приемки
+`pdf/post` выполняет один проход по потоку содержимого страницы.
+Русский текст консоли находится в `console`, модуле исполняемого файла.
 
-In the console adapter, `main.rs` selects exit codes, writes to stdout/stderr
-and supplies advice. `console` formats error headlines and causes. The private
-`diagnostics.rs` catalogue supplies named English templates to both the library
-and the binary; `export::validate` uses those keys when formatting its 36
-diagnostics. A macro expands each key to a literal, so Rust's `format!` still
-checks the arguments. The binary compiles the same catalogue into `Phrase`;
-its exhaustive `russian` match requires a translation for every key. No key or
-helper is a public Rust API or part of IPC.
+В консольном адаптере `main.rs` выбирает код выхода, пишет в stdout
+и stderr и предлагает действия при ошибках. `console` оформляет заголовки
+и причины ошибок. Закрытый каталог `diagnostics.rs` содержит именованные
+английские шаблоны для библиотеки и исполняемого файла.
+`export::validate` использует эти ключи для 36 диагностик. Макрос подставляет
+строковый литерал, поэтому `format!` продолжает проверять аргументы.
+Исполняемый файл собирает тот же каталог в `Phrase`. Исчерпывающее
+сопоставление `russian` требует перевода для каждого ключа. Ключи и
+вспомогательные функции остаются внутренними и не входят в IPC.
 
-The error fields remain strings, so the console still recognises their text.
-Translation uses the first matching template in catalogue order, preserves the
-captured data verbatim, and leaves an unknown phrase unchanged. In particular,
-the template for a file belonging to no document precedes the general template
-for a file belonging to another document. Producers outside `export::validate`
-still write English literals and are checked by the existing source guard.
-The library's error types and their `Display` text are not translated; the
-desktop window has its own wording for its audience.
+Поля ошибок остаются строками. Консоль берет первый подходящий шаблон
+в порядке каталога, дословно переносит выделенные значения и оставляет
+неизвестную фразу как есть. Шаблон для файла, который не относится ни к одному
+документу, расположен раньше общего шаблона для файла другого документа.
+Вне `export::validate` сообщения по-прежнему формируются из английских
+литералов, их проверяет тест исходного кода. У типов ошибок библиотеки
+и `Display` остаются прежние формулировки. В окне действует собственный
+текст сообщений.
 
-`progress` and `job` sit beside the stack rather than in it: every layer may
-report through them, and they know nothing about what is being reported.
+`progress` и `job` доступны всем слоям и не зависят от того, какая операция
+создает событие.
 
-## 3. The core is independent, and this is what that means
+<a id="3-the-core-is-independent-and-this-is-what-that-means"></a>
 
-Checked, not asserted:
+## 3. Независимость ядра
 
-- **It prints nothing.** The only `eprintln!` in the library is inside
-  `progress::Stderr`, the sink the binary chooses; `progress::Silent` is what
-  every test passes. A window will pass a third.
-- **It never exits.** No `std::process::exit` outside `main.rs`; the binary is
-  the only thing that turns a `Result` into an `ExitCode`.
-- **It holds no global mutable state.** The one `OnceLock` in the crate is in
-  `Job::unattended`: a cancel flag shared by every unattended run and never set,
-  because nothing is handed out that could set it. It is initialised once and
-  read-only thereafter, which is what makes it not state.
-- **It is not async, and has no thread pool.** The two `std::thread::spawn`
-  calls in the crate are both inside `#[cfg(test)]`. Tauri's async commands do
-  not require an async core — a window runs this on a blocking worker.
-- **It knows nothing of Tauri, Svelte, TypeScript or a WebView**, and names no
-  PDF library.
+- **Вывод.** Единственный `eprintln!` в библиотеке находится в
+  `progress::Stderr`, который выбирает консольная программа. Тесты передают
+  `progress::Silent`. У окна свой приемник событий.
+- **Завершение процесса.** `std::process::exit` не вызывается за пределами
+  `main.rs`. Только консоль преобразует `Result` в `ExitCode`.
+- **Глобальное состояние.** Единственный `OnceLock` находится в
+  `Job::unattended`. В нем хранится флаг отмены, общий для запусков без
+  наблюдения. После инициализации он доступен только для чтения, поскольку
+  код не выдает дескриптор, с помощью которого можно поставить флаг.
+- **Потоки.** Ядро работает синхронно и не создает пул потоков. Оба вызова
+  `std::thread::spawn` находятся под `#[cfg(test)]`. Асинхронные команды
+  Tauri запускают работу ядра как блокирующую задачу.
+- **Зависимости.** На момент записи ядро не зависело от Tauri, Svelte,
+  TypeScript, WebView и библиотеки PDF.
 
-## 4. The pipeline
+<a id="4-the-pipeline"></a>
 
-For normal builds, `editions` checks the TLHdig collection before consulting the archive cache. The selected record, checksum and bibliographic data travel together into the exporter. It hashes the same file handle it parses, writes provenance into the inventory and manifest, checks for an older candidate under the publication lock and re-reads the installed provenance before releasing the previous package. The desktop retains the verified update with its destination while the reader uses the existing inventory. [Edition selection and migration](CORPUS-EDITIONS.md).
+## 4. Конвейер обработки
+
+При обычной сборке `editions` проверяет коллекцию TLHdig, затем обращается
+к кешу архивов. Выбранная запись, контрольная сумма и библиографические
+сведения передаются в экспорт. Для подсчета суммы и разбора используется
+один открытый файл. Источник записывается в опись и манифест. Под блокировкой
+публикации проверяется возраст издания и перечитываются сведения о новом
+пакете, после чего освобождается предыдущий. Оболочка хранит сведения о
+проверенном обновлении вместе с назначением. Читатель может пользоваться
+имеющейся описью. См. [выбор издания и перенос](CORPUS-EDITIONS.md).
 
 ```
-Zenodo / local .zip
-  └─ download · cache · archive          infrastructure: fetch, verify MD5, open
-      ├─ document                         bytes → Document: the XML model, read by the PDF phase
-      └─ xml_scan · parse                 bytes → ManuscriptRecord, gates and limits
-          └─ order                        the one sort the whole program uses
-              └─ presentation             CorpusPresentation: groups, fragments, hrefs
-                  ├─ html + style         the self-contained inventory
-                  ├─ export               folders, normalised documents, PDFs, manifest
-                  └─ pdf                  one document → its PDF, through Typst (§6)
+Zenodo / локальный ZIP
+  └─ download · cache · archive          инфраструктура: загрузить, сверить MD5, открыть
+      ├─ document                         байты → Document, модель XML для фазы PDF
+      └─ xml_scan · parse                 байты → ManuscriptRecord, проверки и пределы
+          └─ order                        общая сортировка
+              └─ presentation             CorpusPresentation: группы, фрагменты, ссылки
+                  ├─ html + style         автономная опись
+                  ├─ export               каталоги, нормализованные документы, PDF, манифест
+                  └─ pdf                  документ → PDF через Typst (§ 6)
 ```
 
-**The binary drives the export branch, and only it, since 2.3.0.**
-`app::build_corpus` resolves the archive and builds the package into the
-reader's Downloads folder; the inventory a reader opens is the one inside it,
-which links at every document.
+**С 2.3.0 консольная программа запускает только экспорт пакета.**
+`app::build_corpus` выбирает архив и собирает пакет в папке загрузок.
+Опись внутри пакета содержит ссылки на документы.
 
-Two releases were spent getting there. Until 2.2.0 the binary drove only the
-first branch — it wrote a table of the corpus and never the corpus itself,
-because the export was reachable from an example and nothing else. 2.2.0 wired
-the second branch in and wrote both, which put two files called
-`TLHdig_Beta_0.3.html` in one folder, and the one without links is the one a
-reader opens first. 2.3.0 gave the standalone one up.
+До 2.2.0 консоль создавала только таблицу корпуса. Экспорт документов был
+доступен через отдельный пример. Версия 2.2.0 добавила экспорт и стала
+создавать две описи `TLHdig_Beta_0.3.html` в одном каталоге. Читатель
+мог первой открыть копию без рабочих ссылок. С 2.3.0 отдельная копия
+больше не создается при обычной сборке.
 
-The library can still produce it: `crate::run` writes the unlinked inventory and
-`tests/integration.rs` exercises it. What is gone is the application scenario
-that had no caller left.
+В библиотеке сохранилась функция `crate::run` для описи без ссылок. Ее
+проверяет `tests/integration.rs`. Из приложения удален сценарий, у которого
+не осталось вызывающей стороны.
 
-`presentation` is the single fan-out point, and that is the property to keep:
-there is no path from XML to a rendered artefact that goes around it. The
-architecture drawing the project works to shows the same shape – one
-presentation model feeding a static HTML branch, ~~a future PDF branch,~~ and a
-future frontend DTO. The PDF branch goes from the document model instead (§6,
-since 2026-09-30).
+`presentation` служит общей моделью для потребителей описи. Исходная схема
+предполагала, что от этой модели будут строиться статический HTML, ~~PDF~~
+и будущий DTO интерфейса. С 30.09.2026 PDF строится из модели документа (§ 6).
 
-## 5. Application services, progress, cancellation, errors
+<a id="5-application-services-progress-cancellation-errors"></a>
 
-`app` holds the user-visible scenarios as typed request/report pairs —
-`CorpusRequest` → `CorpusReport` for the whole run the binary drives, and
-`PackageRequest` → `PackageReport` for the export it is built on — and `app::Failure` carries a partial result: a run that produced something and
-also has something to say about it. Phases are explicit, so a failure names the
-stage it happened in.
+## 5. Сервисы приложения, ход работы, отмена и ошибки
 
-`job::Job` is what every long operation is handed: a `progress::Progress` sink
-and a `job::Cancel` flag. Cancellation is **cooperative** and checked at safe
-points — between documents, never inside an atomic rename — and it travels back
-as `ArunaError::Cancelled { phase }`, which the binary words as a stop rather
-than a failure. `Cancel` is `Send + Sync` and clonable, so the thread that
-cancels is not the thread that works; that is the arrangement a window needs.
+Пользовательские сценарии `app` используют типизированные запросы и отчеты.
+`CorpusRequest` → `CorpusReport` описывает полный запуск консоли,
+`PackageRequest` → `PackageReport` описывает экспорт. Ошибка
+`app::Failure` может нести частичный результат и указывает фазу сбоя.
 
-`error::ArunaError` is a `thiserror` enum, and the variants are the ones a
-caller can act on differently — network, HTTP status, checksum, truncation,
-oversize, collision, distortion, destination, invalid package, incomplete
-package, cancellation, I/O. Variants keep their associated paths, counts and,
-where applicable, typed source errors. Some detail fields (`reason`, `first`,
-`holder`, `invariant`) already contain English strings; they are not a typed
-diagnostic tree. `main.rs` selects the console's wording and advice without
-changing those public variants or their `Display` contract.
+Длительная операция получает `job::Job` с приемником событий
+`progress::Progress` и флагом `job::Cancel`. Проверки отмены выполняются
+в безопасных точках, например между документами. Атомарное переименование
+должно завершиться целиком. Консоль трактует `ArunaError::Cancelled { phase }`
+как остановку. Флаг `Cancel` поддерживает `Send + Sync` и клонирование.
+Поэтому из окна можно запросить отмену в потоке, отдельном от потока работы.
 
-### Manuscript identity during export
+`error::ArunaError` – перечисление на `thiserror`. Вызывающий код может
+различить сбой сети, статус HTTP, неверную контрольную сумму, усечение,
+превышение размера, конфликт имен, искажение содержимого, недопустимое
+назначение, некорректный или неполный пакет, отмену и ошибку ввода-вывода.
+Варианты сохраняют пути, счетчики и при наличии типизированную исходную
+ошибку. Поля `reason`, `first`, `holder`, `invariant` уже содержат английский
+текст. `main.rs` подбирает русские сообщения и советы для консоли,
+сохраняя публичные варианты и их контракт `Display`.
 
-`export::build` sorts the admitted fragments once in display order.
-`export/documents.rs` keeps each record, placement and source entry together.
-The second pass over the same open ZIP looks up the archive name and fills
-that document's two digests. Successful placement gives even entries with
-identical bytes distinct destinations. The PDF phase consumes each row and
-appends it with its PDF result to `PackageDocuments`. This is the only writer of the aligned
-slices used by the public renderers and validator. Staged and published
-validation each read the files from disk. Publication still rechecks the
-destination under the lock and retains the previous package through read-back.
-If an interrupted rollback left `.TLHdig_Beta_0.3.previous` beside the working
-package, a retry leaves that backup in place. It moves the working package to
-a marked, run-specific recovery directory. A rejected retry restores only the
-package it moved. A successful read-back releases the backups. On a filesystem
-without a verified publication lock, a run only releases copies it moved itself.
+<a id="manuscript-identity-during-export"></a>
 
-On opening the window, the shell passes the saved parent directory to
-`export::reader_paths` before considering Downloads. A reader that finds a
-publication lock or a backup checks again under the publisher's lock.
-It validates the manifest, XML digests, inventory links, PDF files and package
-layout on disk. A valid working package stays in place. A missing working name
-can be restored by an atomic no-replace rename. When a retry displaces a package
-into a recovery slot, a hard link to the older backup's manifest records their
-relationship on filesystems that support it. If the newest copy cannot be
-identified, the reader reports the saved paths and leaves the copies in place.
-After successful read-back, an exclusive publisher can leave a completion
-receipt beside the package before removing its backups. It records the
-filesystem identity, names and change times of the working tree and the
-specific backups held by that publication. If interrupted after writing the
-receipt, the reader fully validates the working package once and finishes
-cleanup only when the trees still match. An absent or inconsistent receipt
-keeps the backups available for inspection.
-This protocol addresses process termination. Power-loss durability is a separate
-filesystem property.
+### Идентификация рукописей при экспорте
 
-If restoring the working name fails, the error carries both the publication
-failure and the rollback failure.
+`export::build` один раз сортирует прошедшие отбор фрагменты в порядке
+отображения. `export/documents.rs` связывает запись, место в пакете и
+исходный элемент архива. Второй проход по тому же открытому ZIP находит
+элемент по имени и вычисляет две контрольные суммы документа. Даже
+записи с одинаковыми байтами получают разные целевые пути. Фаза PDF
+добавляет строку и результат конвертации в `PackageDocuments`. Только
+этот этап записывает согласованные срезы для общего вывода и проверки.
 
-## 6. Where the PDF renderer attaches
+Проверки подготовленного и опубликованного пакетов читают файлы с диска.
+При публикации назначение повторно проверяется под блокировкой.
+Предыдущий пакет сохраняется до завершения проверки чтением. Если после
+прерванного отката рядом с рабочим пакетом остался `.TLHdig_Beta_0.3.previous`,
+повторная попытка сохраняет эту копию, а рабочий пакет переносит в помеченный
+каталог восстановления, отдельный для каждого запуска. При отказе
+восстанавливается только пакет, который переместила текущая попытка.
+При успешном чтении резервные копии освобождаются. Без подтвержденной
+блокировки публикации запуск убирает только копии, которые сам переместил.
 
-*Corrected 2026-10-19.* The renderer is in the tree and attaches at the
-document model: `cli/src/pdf/` takes a document read by `document`, lays it out
-and hands Typst the template and the data, and `export` writes the bytes into
-the folder of the document's XML, in a phase after the documents and before the
-inventory and the manifest. Every build runs it since 2026-10-18 (owner's decision
-of that day, for 3.0.0); the inventory, written by `html` from `presentation`, links
-each document's name at its PDF, and at its XML where none was built (owner's
-decision of 2026-10-19). The two paragraphs below are what this section said
-before the converter was written.
+При открытии окна оболочка передает сохраненный родительский каталог
+в `export::reader_paths` до проверки папки загрузок. Если найден файл
+блокировки или резервная копия, повторная проверка идет под блокировкой
+издателя. Читаются манифест, контрольные суммы XML, ссылки описи, PDF
+и структура пакета. Исправный рабочий пакет остается на месте. Если
+рабочее имя отсутствует, резерв можно восстановить атомарным переименованием
+без замены существующего назначения. На совместимых файловых системах
+жесткая ссылка на манифест более старой копии связывает ее с пакетом,
+перемещенным в каталог восстановления при повторной попытке. Если
+последнюю копию нельзя определить, читатель сообщает пути и сохраняет
+варианты для проверки.
 
-~~At `presentation`, the same place HTML attaches – not at `parse`, and not at
-`export`. What the renderer would need beyond `CorpusPresentation` is a print
-model, and whether one is needed is a question for the day someone measures it,
-not a trait to write in advance.~~
+После успешной проверки чтением издатель с исключительной блокировкой
+может записать отметку завершения рядом с пакетом до уборки копий.
+Отметка содержит идентификаторы, имена и время изменения рабочего дерева
+и конкретных резервов этой публикации. После прерывания читатель один раз
+полностью проверяет рабочий пакет и завершает уборку только при совпадении
+деревьев. При отсутствующей или противоречивой отметке копии сохраняются.
 
-The print half of the stylesheet is already separate for this reason:
-`frontend/src/inventory/print.css` is emitted last and is the only section that
-speaks about paper. `docs/PDF-ACCEPTANCE.md` holds the criteria. ~~**No PDF
-library has been chosen**, and none is to be chosen without a comparison run
-against the real corpus.~~
+Протокол рассчитан на остановку процесса. Устойчивость при потере питания
+определяет файловая система. Если восстановление под рабочим именем
+завершается ошибкой, диагностика содержит сбой публикации и сбой отката.
 
-**Decided 2026-09-30 by the owner, after four trials against the real
-corpus.** The engine is Typst (`PROJECT-SPEC.ru.md` 4.10), and the renderer is
-split the way HTML is. `cli/src/pdf/` is pure, like `html`: a document in, the
-bytes of a PDF out, no file opened. Writing those bytes is `export`'s, as
-writing the inventory is: a PDF phase after the XML documents are written, before
-the inventory and the manifest, inside `Staging`, so cancellation and failure
-leave the reader's folder untouched by the same mechanism as today. The
-document model still knows nothing about PDF. "Not at `export`" above is kept
-for the rendering; the phase that writes files is where files are written.
 
-## 7. Where a Tauri adapter attaches
+<a id="6-where-the-pdf-renderer-attaches"></a>
 
-Current module boundaries, checked 2026-11-17:
+## 6. Подключение модуля верстки PDF
 
-| module | responsibility |
+*Исправление от 19.10.2026.* Модуль `cli/src/pdf/` получает модель,
+созданную `document`, и передает Typst шаблон и данные. `export` записывает
+PDF рядом с XML после записи документов, перед описью и манифестом.
+С 18.10.2026 фаза PDF идет при каждой сборке (решение владельца для 3.0.0).
+С 19.10.2026 `html` строит из `presentation` опись, где имя документа
+ссылается на PDF, а при отсутствии PDF – на XML.
+
+До реализации рассматривали создание PDF на слое `presentation`, рядом
+с HTML, а потребность в отдельной печатной модели поверх
+`CorpusPresentation` собирались определить по замерам. Решение о
+библиотеке PDF откладывали до инструментального сравнения на полном корпусе.
+Секция `frontend/src/inventory/print.css` уже была отдельной и шла последней.
+Критерии приведены в `docs/PDF-ACCEPTANCE.md`.
+
+30.09.2026 после четырех опытов на реальном корпусе владелец выбрал
+Typst (`PROJECT-SPEC.ru.md` § 4.10). По аналогии с `html` модуль
+`cli/src/pdf/` преобразует данные в байты без открытия файлов. Записывает
+их `export` внутри `Staging`. При отмене или сбое папка читателя остается
+целой по тем же правилам, что при подготовке описи. Модель документа
+от верстки PDF не зависит.
+
+<a id="7-where-a-tauri-adapter-attaches"></a>
+
+## 7. Подключение адаптера Tauri
+
+Текущие границы модулей, проверенные 2026-11-17:
+
+| Модуль | Ответственность |
 |---|---|
-| `src-tauri/src/lib.rs` | Application startup, plugins, managed state and startup font logging. |
-| `src-tauri/src/commands.rs` | The IPC entry points and the shared `contract()` used for runtime registration and TypeScript export. |
-| `src-tauri/src/dto.rs` | Response and event types, error presentation, bounded counters and pure projections of core data. No filesystem access or Tauri runtime calls. |
-| `src-tauri/src/build.rs` | Destination validation, the running-job slot and its guard, cancellation, blocking work and the progress sink. |
-| `src-tauri/src/read.rs` | Reading and validating a finished package, using the core's names and rules. |
-| `src-tauri/src/tests/` | Existing wire, reading, cancellation and release-feature checks, still registered under their original root module names. The poisoned-mutex test lives beside the private state in `build.rs`. |
+| `src-tauri/src/lib.rs` | Запуск приложения, плагины, управляемое состояние и журнал проверки шрифтов при запуске. |
+| `src-tauri/src/commands.rs` | Точки входа IPC и общий `contract()` для регистрации команд и генерации типов TypeScript. |
+| `src-tauri/src/dto.rs` | Типы ответов и событий, представление ошибок, счетчики с ограничениями и преобразования данных ядра. Модуль не обращается к файлам и среде Tauri. |
+| `src-tauri/src/build.rs` | Проверка назначения, состояние активного задания, отмена, блокирующая работа и прием событий. |
+| `src-tauri/src/read.rs` | Чтение и проверка готового пакета по именам и правилам ядра. |
+| `src-tauri/src/tests/` | Проверки IPC, чтения, отмены и конфигурации выпуска под прежними именами корневых модулей. Тест мьютекса после паники находится в `build.rs` рядом с закрытым состоянием. |
 
-The build command delegates to `build::start`. The order stays: validate the
-destination, obtain the resource directory and create the request and cancel
-flag, claim the slot, then create the job ID and progress sink inside
-`spawn_blocking`. `Claimed` releases the slot on success, failure or unwinding;
-`cancel_build` sets the existing core flag, and completion still supplies the
-cancellation acknowledgement. The mutex protecting the slot stays private.
+Команда сборки вызывает `build::start`. Она проверяет назначение, получает
+каталог ресурсов, создает запрос и флаг отмены, отмечает задание активным и
+внутри `spawn_blocking` создает идентификатор работы и приемник событий.
+`Claimed` освобождает состояние активного задания после успеха, ошибки
+или раскрутки стека. `cancel_build` устанавливает существующий флаг ядра.
+Отмену подтверждает результат задания. Доступ к мьютексу остается закрытым.
 
-`BuildProgress` keeps the same event name, fields and stage spellings. Its pure
-projection and PDF-count carry-forward live with the DTO; the sink in `build`
-holds the last count and emits the event. `commands::contract()` remains the
-single source of registration and generated bindings. The bindings comparison,
-state and cancellation tests, component checks and native WebdriverIO scenario
-protect these boundaries. The dated account below records how they arose.
+`BuildProgress` сохраняет имя события, поля и идентификаторы фаз.
+Преобразование данных и правила переноса счетчика PDF задаются с DTO.
+Приемник в `build` хранит последнее число и отправляет событие.
+`commands::contract()` остается общим источником регистрации команд
+и привязок. Это проверяют побайтная сверка привязок, тесты состояния и отмены,
+проверки компонентов и нативный сценарий WebdriverIO.
 
-The Svelte component creates one `WindowState` per mounted window.
-`window-state.svelte.ts` keeps progress and cumulative counters on the
-building screen and filters events using the active and last finished job IDs.
-`window-ipc.ts` owns the subscription lifetime and the order of Tauri calls.
-The view reads the state and formats it. `failure-text.ts` uses the window's
-translation catalogue, selects cancellation text by phase and passes through
-the shell message for unknown codes. The Rust window-seam test compares
-actual core failures with the same catalogue used in the view.
+Компонент Svelte создает по одному `WindowState` на смонтированное окно.
+`window-state.svelte.ts` хранит ход работы и накопительные счетчики,
+фильтрует события по идентификаторам активного и последнего завершенного
+задания. `window-ipc.ts` управляет подпиской и порядком вызовов Tauri.
+Представление читает и оформляет состояние. `failure-text.ts` выбирает
+сообщение об отмене по фазе и передает текст оболочки для неизвестных
+кодов. Тесты границы окна сравнивают ошибки ядра с тем же каталогом
+формулировок, который использует представление.
 
-At `app`, and it is attached. `src-tauri/Cargo.toml` carries
+Оболочка подключена к `app` через зависимость в `src-tauri/Cargo.toml`.
 
 ```toml
 aruna = { path = "../cli" }
 ```
 
-since 2026-08-30, which makes `aruna::app::build_corpus`, `job::{Cancel, Job}`,
-`progress::Progress` and `aruna::paths` reachable from the shell. The line was
-compiled once before, on 2026-08-23, and reverted the same day: an unused
-dependency is a `cargo-machete` finding, and there was nothing to call it from
-until a command existed. One does now.
+Зависимость действует с 30.08.2026. Через нее оболочка вызывает
+`aruna::app::build_corpus`, `job::{Cancel, Job}`, `progress::Progress` и
+`aruna::paths`. Первую попытку подключения 23.08.2026 отменили в тот же
+день: команд еще не было, и `cargo-machete` обнаруживал лишнюю зависимость.
 
-**The first command is the shape the rest are held to.** `corpus_location` asks
-`aruna::paths` for the downloads directory, takes the package and inventory
-names from the constants declared beside it, and does nothing else but join the
-path and ask whether it is there. No second answer to where the corpus goes, and
-no path logic in the shell — that is the whole point of §4.9.6.
+Первоначальный `corpus_location` получает каталог загрузок из `aruna::paths`,
+берет имена пакета и описи из констант ядра, составляет путь и проверяет его
+наличие. Оболочка использует правила ядра для путей (§ 4.9.6).
 
-**One rule about the wire, and something checks it now.** Tauri 2 expects a
-command's arguments in camelCase on the JavaScript side unless the command
-declares `#[tauri::command(rename_all = "snake_case")]` — confirmed against the
-pinned version's documentation on 2026-08-31 (`tauri.app/develop/calling-rust`).
-`corpus_stats(path: String)` is a single word and reads the same either way, so
-the call site was right by accident rather than by care. This paragraph then
-said that the next argument with two words is where that stops being true, and
-that without `specta` nothing in the build would say so.
+По документации Tauri 2, сверенной 31.08.2026
+(`tauri.app/develop/calling-rust`), JavaScript передает аргументы в camelCase,
+если команда не объявляет `#[tauri::command(rename_all = "snake_case")]`.
+В `corpus_stats(path: String)` имя из одного слова одинаково для обоих
+стилей. Ошибка могла бы проявиться на аргументе из нескольких слов.
 
-That argument arrived on 2026-09-02 — `build_corpus(local_archive)` — and specta
-arrived with it. It left on 2026-09-06 with the archive picker, and a different
-one took its place the same day: `build_corpus(destination)`, the folder the
-package goes into. `destination` is a single word, so the project is once again
-without a two-word argument — and specta stays, which is the point. The call
-sites are no longer written: `frontend/src/bindings.ts` is generated from these
-declarations, and a Rust test fails if the committed file is not what the
-declarations now produce. The hazard has no instance today;
-the guard is in place for the next one, which is the only arrangement under
-which it will be there when that argument arrives.
+02.09.2026 таким аргументом стал `local_archive` в
+`build_corpus(local_archive)`, одновременно подключили `specta`.
+06.09.2026 выбор архива убрали, вместо него ввели
+`build_corpus(destination)`, где `destination` обозначает целевой каталог.
+Аргумент снова состоял из одного слова, но проверка осталась.
+`frontend/src/bindings.ts` генерируется из объявлений Rust. Тест сравнивает
+результат генерации с файлом в репозитории и обнаружит расхождение.
 
-**The second one shows what "held to" means.** `corpus_stats` counts the
-manuscripts and the CTH groups in a package — and takes the path to it as an
-argument rather than working it out, because working it out would be that second
-answer. The window asks `corpus_location` first and hands the result on. The
-counts come from the `counts` object of the manifest the core's exporter wrote,
-under the file name the core declares (`aruna::export::MANIFEST`); a package with
-no manifest, a broken one, or one without those fields is counted by walking it
-instead, and the answer says which of the two happened.
+`corpus_stats` принимает путь к пакету от окна, которое сначала вызывает
+`corpus_location`. Число рукописей и групп CTH берется из объекта `counts`
+в манифесте экспортера с именем `aruna::export::MANIFEST`. По правилам того
+периода при отсутствии манифеста, повреждении или отсутствии нужных полей
+файлы считались обходом каталогов. Ответ указывал способ подсчета.
 
-It answers two further questions from the same manifest, and both are about how
-uneven the corpus is rather than how large. The **spread** — the largest group
-with its size, how many groups hold a single fragment, how many fragments carry
-no CTH at all — is read from the `groups` array the exporter already writes,
-whose per-group document lists are counted without being materialised; the walk
-derives the same three from the directories when there is no manifest. The
-**writing counters** — documents outside NFC, documents using private-use code
-points and how many such points there are, and the sum of the manifest's
-anomaly counters — come only from the manifest, because they were counted while
-the documents were parsed and a walk cannot recover them; there they are `null`
-rather than zero, since zero anomalies and an uncounted corpus are different
-statements. The group with no CTH is recognised by the label the core gives it
-(`aruna::parse::MISSING`), not by a string written here. What stays in the shell
-is the counting, which is about a directory on disk; what the core owns is every
-name involved in finding it.
+Из массива `groups` вычисляются самая большая группа и ее размер, число
+групп с одним фрагментом и число фрагментов без CTH. Списки документов не
+требуется целиком загружать в память. При отсутствии манифеста те же три
+показателя выводятся из каталогов. Счетчики документов вне NFC, документов
+с кодовыми точками частного использования, числа этих точек и суммы аномалий
+доступны лишь из манифеста, поскольку вычислены при разборе. Результат
+обхода содержит для них `null`. Группа без CTH определяется значением
+`aruna::parse::MISSING` из ядра. Подсчет файлов остается в оболочке.
 
-**It used to need renaming on import.** Both packages were called `aruna`, so
-the line read `aruna_core = { package = "aruna", path = "../cli" }` and rested
-on the two library names differing — `aruna` and `aruna_lib`. The shell was
-renamed to package `aruna-desktop`, library `aruna_desktop_lib`, which removes
-the collision at its source: the dependency is now an ordinary one, and there
-is no second name for a reader to keep in their head.
+До переименования оба пакета назывались `aruna`. Зависимость объявлялась
+как `aruna_core = { package = "aruna", path = "../cli" }`, а имена библиотек
+различались – `aruna` и `aruna_lib`. После перехода оболочки на
+`aruna-desktop` и `aruna_desktop_lib` дополнительный псевдоним зависимости
+стал не нужен.
 
-What that adapter owns, and the core does not: job identifiers, IPC events, the
-dialog and opener plugins, the window (the store plugin went on 2026-09-22,
-`825bfd2`: nothing ever called it). What it needed from the core
-was already there — a typed request, a progress sink, a cancel flag, a typed
-report — and on 2026-09-02 it was connected: `build_corpus` and `cancel_build`
-are commands, `Progress` is implemented by a sink that emits `build-progress`
-into the window, and `Job` is built inside the worker thread because it borrows
-both halves and cannot outlive the call that made it. The contract those four
-commands make is written out in `docs/FRONTEND-CONTRACT.md` §3.
+Адаптер владеет идентификаторами заданий, событиями IPC, плагинами диалога
+и открытия файлов и окном. Неиспользуемый плагин store удален 22.09.2026
+(`825bfd2`). 02.09.2026 к адаптеру подключили готовые типизированные запрос
+и отчет, приемник событий и флаг отмены. Команды `build_corpus` и
+`cancel_build` вызываются из окна. Реализация `Progress` отправляет событие
+`build-progress`. `Job` создается внутри рабочего потока и заимствует
+приемник событий и флаг отмены на время вызова. Контракт четырех команд
+описан в § 3 `docs/FRONTEND-CONTRACT.md`.
 
-The core gained exactly one thing in the process, and it is not serde: two
-progress variants. `Downloading` and `DocumentsWritten` refine the two stages
-that take time, because a stage that announces itself and then goes quiet for a
-minute cannot drive a bar. They are refinements rather than milestones —
-`Event::is_tick` — and `progress::Stderr` drops them, so the terminal says what
-it always said.
+Для индикации долгих фаз в ядро добавились `Downloading` и
+`DocumentsWritten`. Они дополняют основные события по правилу
+`Event::is_tick`. `progress::Stderr` пропускает промежуточные события,
+чтобы сохранить прежний вывод консоли.
 
-**One constraint on the remaining markup work, checked before it starts:**
-Svelte 5 renders a component to static HTML through `render()` from
-`svelte/server`, which returns `{ body, head }` and needs the component
-compiled with the server target. It does **not** return CSS — Svelte 4 did, and
-Svelte 5 leaves extraction to the build tool unless `css: 'injected'` is set in
-`svelte.config.js`. That option must stay off: the config is shared with the
-window, and this document's stylesheet is already three separately built
-sections that `style::join` orders. Render markup; leave the CSS where it is.
+В Svelte 5 `render()` из `svelte/server` строит статический HTML и возвращает
+`{ body, head }` для компонента, собранного с серверной целью. Svelte 4
+возвращал также CSS. В Svelte 5 извлечение CSS выполняет сборщик, если только
+в `svelte.config.js` не задано `css: 'injected'`. Оставляйте этот параметр
+выключенным. Настройки общие с окном, а `style::join` уже объединяет три
+отдельно собранных раздела CSS. Серверный рендер используется для разметки.
 
-**DTOs are a separate layer from all of these.** `CorpusPresentation` borrows
-(`<'a>`) and is not a serialisation format; an IPC type is an owned projection of
-it, with `serde`, in the shell. That day came on 2026-09-02 and the decision went
-to specta: `BuildReport`, `BuildFailure` and `BuildProgress` are declared in
-`src-tauri/src/lib.rs` (the types of the reading commands in
-`src-tauri/src/read.rs` since 2026-10-01), and the TypeScript that reads them is generated from
-those declarations. ts-rs was the alternative and would have generated the types
-without the command wrappers, which is the half that was going wrong.
+`CorpusPresentation` содержит заимствованные данные (`<'a>`).
+Типы IPC имеют собственные данные и сериализуются посредством `serde`
+в оболочке. По решению от 02.09.2026 используется Specta. Типы
+`BuildReport`, `BuildFailure` и `BuildProgress` объявлялись в
+`src-tauri/src/lib.rs`, типы команд чтения с 01.10.2026 находились в
+`src-tauri/src/read.rs`. Из этих объявлений генерируется TypeScript.
+Альтернативой был ts-rs, который генерировал бы типы, но оставлял
+вызовы команд без той же проверки.
 
-## 8. The two rules that outrank the architecture
+<a id="8-the-two-rules-that-outrank-the-architecture"></a>
 
-**The source XML is never touched.** Not rewritten, not re-encoded, not
-reordered, not normalised in place. `tests/corpus.rs` walks the real archive and
-asserts non-distortion and that nothing was written; `tests/xml_contract.rs`
-holds the fixture set immutable; `export/verify.rs` compares what was written
-against what was read and refuses the package if a document changed beyond the
-permitted normalisation.
+## 8. Два главных требования
 
-**Two runs of one archive are byte-identical.**
-`tests/reliability.rs::two_builds_of_one_archive_are_byte_identical` compares
-two exports file by file; `examples/determinism.rs` does it against the real
-corpus. Nothing may enter the output that a clock or a hash map decides — the
-package's inventory carries no timestamp for exactly this reason.
+**Исходный XML сохраняется побайтно.** Обработка не перезаписывает,
+не перекодирует, не сортирует и не нормализует исходные файлы на месте.
+`tests/corpus.rs` проверяет сохранность реального архива и отсутствие записей
+в него, `tests/xml_contract.rs` защищает набор фикстур. `export/verify.rs`
+сравнивает прочитанное с записанным и отклоняет пакет при изменениях за
+пределами разрешенной нормализации.
 
-## 9. Running the checks
+**Две сборки одного архива совпадают побайтно.**
+`tests/reliability.rs::two_builds_of_one_archive_are_byte_identical`
+сравнивает экспорты файл за файлом, `examples/determinism.rs` повторяет
+это на реальном корпусе. Результат не должен зависеть от часов или порядка
+обхода хеш-таблицы. Поэтому в описи пакета нет метки времени.
 
-`docs/TESTING.md` is the full account: profiles, what each test binary holds,
-and the rules the suite keeps. In short, from `cli/`:
+<a id="9-running-the-checks"></a>
+
+## 9. Запуск проверок
+
+В [руководстве по тестированию](TESTING.md) описаны профили, группы проверок
+и их назначение. На дату записи из `cli/` запускали:
 
 ```sh
 cargo fmt --check
@@ -409,35 +399,28 @@ cargo nextest run --profile ci
 cargo audit && cargo deny check && cargo machete
 ```
 
-Coverage is run from the root, for both crates at once and held to floors:
-`pnpm coverage` (`scripts/coverage.sh`, see `docs/TESTING.md`).
+Команда `pnpm coverage` (`scripts/coverage.sh`, см. `docs/TESTING.md`)
+из корня измеряет покрытие обоих крейтов и сверяет его с порогами.
 
-`src-tauri/` takes the same battery. It holds **40 tests**, all of them in
-`src/lib.rs` – counted 2026-10-01 with `cargo nextest list --run-ignored all`,
-the same way `docs/TESTING.md` counts the console crate. Twelve are in `wire`
-(the generated types the window receives, and the promises about what never
-crosses), seven in `counting`, eight in `markup` (the manifest summary and its
-refusals, and every name it gives reaching the window byte for byte), nine in
-`opening` (opening the inventory, the name a package must carry before it is
-read, and that a link under that name, or a manifest that is not a plain file,
-is refused), three in `cancelling` –
-and one stands alone: `a_build_without_the_feature_registers_no_webdriver`,
-the fourth and last of the gates keeping the end-to-end contour out of a
-release: the other three are declarations that
-`frontend/tests/spec-guard.test.ts` reads, and this one is the compiler's own
-answer about what the builder registers when the feature is off.
+01.10.2026 команда `cargo nextest list --run-ignored all` насчитала в
+`src-tauri/` 40 тестов, все были в `src/lib.rs`. Из них 12 в `wire`
+проверяли типы и данные на границе IPC, семь в `counting` – подсчет,
+восемь в `markup` – сводку и отказы манифеста, а также побайтную
+передачу имен в окно. Девять в `opening` проверяли открытие описи,
+имя пакета и отказ для ссылки или манифеста, который не является обычным
+файлом. Три теста находились в `cancelling`. Отдельный тест
+`a_build_without_the_feature_registers_no_webdriver` проверял, какие плагины
+регистрирует сборка без E2E. Остальные три ограничения E2E в выпуске
+проверял `frontend/tests/spec-guard.test.ts`.
 
-Four of the forty carry `#[ignore]` and run only when asked explicitly:
-`regenerate_the_bindings`, which writes `frontend/src/bindings.ts`, the two
-`cancelling` tests that read the corpus archive, and the `markup` test that
-reads a package built from it. Since 2026-09-24 the cancel from the window is
-also proven in the ordinary run, on an archive the test builds. A default run
-is **36**, and **35** under `--features e2e`, where the gate test is compiled out.
+Четыре из 40 тестов имели `#[ignore]`. `regenerate_the_bindings` записывает
+`frontend/src/bindings.ts`, два теста `cancelling` читают полный архив,
+один тест `markup` читает построенный из него пакет. С 24.09.2026
+отмена из окна проверялась и в обычном прогоне на архиве, который создавал
+сам тест. По умолчанию запускалось 36 тестов, с `--features e2e` – 35.
 
-Two flags need care here. `nextest` runs **without** `--all-features`: that flag
-turns on `e2e`, and the gate test is compiled out under the feature
-(`cfg(all(test, not(feature = "e2e")))`) — the very thing it exists to check.
-Clippy, by contrast, takes `--all-features`, because that branch must be checked
-too. `--no-tests=pass` is no longer a necessity: the other thirty-nine tests sit in
-modules gated on `test` alone and run under the feature as well. It stays as
-insurance for a crate that temporarily has no tests at all.
+`nextest` запускается без `--all-features`, чтобы проверить тест выпуска с
+`cfg(all(test, not(feature = "e2e")))`. Clippy проверяет обе конфигурации
+с `--all-features`. После появления остальных 39 тестов, зависящих от
+`test`, ключ `--no-tests=pass` остался как допуск для временно пустого
+набора крейта.

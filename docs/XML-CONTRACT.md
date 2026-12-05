@@ -25,47 +25,46 @@
 Исходные наблюдения относятся к Beta 0.3, если не указано другое издание.
 Зачеркнутые варианты в журнале решений заменены датированными поправками.
 
-Amended 2026-09-30: §2, §4 and §5, by the owner's decisions of 2026-09-30 on
-questions 3 and 5 of §5; the measurement is in §2. First entry of a log this
-file had not kept; earlier changes stand dated where they were made, and each
-place changed today is marked below.
+Измененный 2026-09-30: §2, §4 и §5, по решениям владельца 2026-09-30 по вопросам 3 и 5 §5;
+измерение находится в §2. Первая запись журнала этот файл не сохранился; более ранние
+изменения датируются тем, где они были сделаны, и каждое место, измененное сегодня, отмечено
+ниже.
 
-Amended 2026-09-30, second entry: §5 question 5, how the shift of `text:tab`
-is drawn, by the owner's decision of the same day on question 4 of the design
-note. Marked below.
+Измененный 2026-09-30, вторая запись: § 5 вопрос 5, как осуществляется смещение `text:tab`, по
+решению владельца того же дня по вопросу 4 примечания к дизайну.
 
-Amended 2026-10-06: §3.3, the opening of §4, the authenticity options of §4
-and the heading of §5 – by the owner's decision of 2026-10-06 on authenticity
-(option 2), and to state that the converter exists. Written on 2026-10-08.
-Marked below.
+Измененный 2026-10-06: §3.3, открытие §4, параметры аутентичности §4 и заголовок §5 – по
+решению владельца 2026-10-06 о подлинности (вариант 2), и указать, что конвертер существует.
+Написано 2026-10-08. Отмечено ниже.
 
-Amended 2026-10-27: §4, two rows of the table and the new part "What a page
-shows" – by the measurement of 2026-10-26 (the task markup-leak-fix: the
-markup of notes and `cu` printed as letters, the signs of the edition lost)
-and the owner's decisions of 2026-10-26 and 2026-10-27. Marked below.
+Измененный 2026-10-27: §4, две строки таблицы и новая часть «Что показывает страница» – по
+измерению 2026-10-26 (разметка задачи-утечка-исправление: разметка примечаний и `cu`,
+напечатанные в виде букв, знаки издания утеряны) и решениям владельца 2026-10-26 и 2026-10-27.
 
 ---
 
-## 1. The source is not ours to change
+<a id="1-the-source-is-not-ours-to-change"></a>
 
-The TLHdig corpus is the source of truth. This project reads it and writes
-somewhere else. Concretely, and without exception:
+## 1. Сохранение исходного корпуса
 
-- The archive is opened read-only. Its digest is taken before and after every
-  run that touches it and compared.
-- No original XML is rewritten, renamed, moved, re-encoded, re-indented,
-  reordered, repaired, or deleted.
-- Nothing is written beside an original. Output goes to a destination directory
-  that the exporter creates and owns.
-- A malformed document is reported, never fixed.
+Корпус TLHdig является источником истины. Этот проект читает его и пишет где-то в другом
+месте. Конкретно и без исключения:
 
-Checked by `tests/corpus.rs` (the whole archive, digest before and after) and
-`tests/xml_contract.rs::no_fixture_is_written_to_by_anything_this_program_does`
-(every fixture, byte for byte, after the full pipeline).
+- Архив открывается только для чтения. Его дайджест берется до и после каждого прогона,
+  который касается его и сравнивается.
+- Ни один оригинальный XML не переписывается, не переименовывается, не перемещается, не
+  перекодируется, не переупорядочен, не восстанавливается или не удаляется.
+- Ничего не написано рядом с оригиналом. Выход идет в каталог назначения, который создает и
+  владеет экспортер.
+- Сообщается о несовершенных документах, которые никогда не фиксируются.
 
-Digests: **SHA-256** for fixtures (`fixtures/xml/SHA256SUMS`), **MD5** for the
-archive — the archive's MD5 is what Zenodo publishes and what the cache is keyed
-by, so a second algorithm there would be a second thing to keep in step.
+Проверяется `tests/corpus.rs` (весь архив, дайджест до и после) и
+`tests/xml_contract.rs::no_fixture_is_written_to_by_anything_this_program_does` (каждый
+светильник, байт за байтом, после полного конвейера).
+
+Дайджесты: **SHA-256** для креплений (`fixtures/xml/SHA256SUMS`), **MD5** для архива – MD5
+архива – это то, что публикует Zenodo, и то, чем зашифрован кеш, поэтому второй алгоритм будет
+иметь вторую вещь, которую нужно держать в шаге.
 
 ```sh
 cd cli
@@ -74,744 +73,712 @@ shasum -a 256 fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 # c845a23223bb9461eeb215f5ede0e223c8871473873c6123eadaeb72114fcd36
 ```
 
-### Relocation
+<a id="relocation"></a>
 
-The export files every document under `CTH N/<siglum>.xml`. Only the path
-changes; the bytes do not, beyond a prologue rewrite named in §3. Checked:
-23 936 in, 23 936 out, no duplicates, no silent replacement (`create_new` on
-every file), the manifest names each output and its source group, and the
-inventory links every placed document once and nothing else – at its PDF, or
-at its XML where no PDF was built (owner's decision of 2026-10-19) – both
-directions. 34 documents
-need a suffix because their siglum is already taken inside their group (the
-`disambiguated` line of `example export_beta` below). The suffix uses the
-archive directory and adds the original filename if that directory does
-not distinguish the files. An unresolved collision stops the build.
+### Перенос пакета
 
-### The same input gives the same output
+Экспортные файлы каждого документа под `CTH N/<siglum>.xml`. Только путь изменяется; байты не
+изменяются, кроме пролога перезаписи, названного в § 3. Проверено: 23 936 в 23 936 вне,
+никаких дубликатов, никакой тихой замены (`create_new` на каждом файле), манифестные имена
+каждого вывода и его исходной группы, а опись связывает каждый размещенный документ один
+раз и ничего больше – в его PDF или в его XML, где не было построено PDF (решение владельца
+2026-10-19) – оба направления. 34 документы нуждаются в суффиксе, потому что их сиглюм уже
+взят внутри их группы (линия `disambiguated` `example export_beta` ниже). Суффикс использует
+каталог архива и добавляет исходное имя файла, если этот каталог не различает файлы.
+Неразрешенное столкновение останавливает сборку.
 
-Two builds of the archive produce the same package, byte for byte: **23 940
-files each time, 0 present in one and not the other, 0 with the same path and
-different bytes.** Measured again on 2026-09-18.
+<a id="the-same-input-gives-the-same-output"></a>
 
-The count read 23 938 from 2026-08-23 until 2026-09-17, when the packaged font
-and the text of its terms went into the package (`4d2caf2`); those two are the
-whole of the difference.
+### Воспроизводимость результата
 
-Before 2026-09-06 it read 24 601 here, and had been wrong since 2026-08-23: it
-included a page for each of the 663 CTH folders, and those pages were given up
-that day. The property never changed — two builds are identical — but the
-number stating it described a package this program had stopped producing.
+Две сборки архива производят один и тот же пакет, байт для байта: ** 23 940 файлы каждый раз,
+0 присутствующие в одном, а не в другом, 0 с одним и тем же путем и разными байтами.**
+Измеряется снова 2026-09-18.
+
+Счет гласил 23 938 от 2026-08-23 до 2026-09-17, когда упакованный шрифт и текст его терминов
+вошли в пакет (`4d2caf2`); эти два являются всей разницей.
+
+До 2026-09-06 она читала 24 601 здесь, и была неправа с 2026-08-23: она включала страницу для
+каждой из папок 663 CTH, и эти страницы были оставлены в тот день. Свойство никогда не
+менялось – две сборки идентичны – но номер, в котором говорилось, что он описал пакет, который
+эта программа перестала производить.
 
 ```sh
 cd cli
 cargo run --locked --release --example determinism -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip
 ```
 
-This is contract-grade rather than incidental. A converter that maps 23 936
-documents to 23 936 PDFs has to place each one where the last run placed it —
-otherwise every re-run rewrites the whole corpus and nothing incremental is
-possible. `tests/reliability.rs` holds the property against a synthetic archive
-shaped like the awkward parts of this one, so it is checked without the 71 MiB.
+Преобразователь, который отображает документы 23 936 в 23 936 PDF-файлы, должен помещать
+каждый из них туда, где был размещен последний запуск, в противном случае каждый повтор
+перезаписывает весь корпус, и ничто не может быть постепенным. `tests/reliability.rs`
+удерживает свойство против синтетического архива в форме неудобных частей этого, поэтому он
+проверяется без 71 MiB.
 
 ---
 
-## 2. What the corpus actually contains
+<a id="2-what-the-corpus-actually-contains"></a>
+
+## 2. Состав корпуса
 
 ```sh
 cd cli && cargo run --locked --release --example corpus_inventory -- \
   fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip [codepoints.json]
 ```
 
-TLHdig Beta 0.3, MD5 `f9acbc8db3111cc7dd88d82f7819a912`:
+TLHdig Beta 0.3, MD5 `f9acbc8db3111cc7dd88d82f7819a912`
 
 | | |
 |---|---|
-| documents accepted | 23 936 |
-| CTH groups | 663 |
-| `.xml` entries the gates refuse | 644 |
-| total text | 339.5 MB |
-| size min / p50 / p95 / max | 807 B / 5 634 B / 49 010 B / 897 320 B |
-| elements | 4 882 576 |
-| attributes | 6 372 963 |
-| deepest nesting | 80 (`CTH 420_XML_TLH/KBo 59.74.xml`, one of the 206 this parser refuses); 14 among the 23 713 the document model reads (`CTH 592_XML_HFR/IBoT 4.62+.xml`, the root counted as 1, counted on the model by `tests/document_model.rs`) |
-| most elements in one document | 9 171 (`CTH 561_XML_HDivT/KUB 5.1+.xml`) |
-| longest single text run | 261 bytes |
-| distinct code points | 648 |
+| документы, принятые | 23 936 |
+| Группы CTH | 663 |
+| `.xml` входы ворота отказать | 644 |
+| полный текст | 339.5 MB |
+| размер min/p50/p95/max | 807 B / 5 634 B / 49 010 B / 897 320 B |
+| элементы | 4 882 576 |
+| атрибуты | 6 372 963 |
+| глубочайшее вложенность | 80 (`CTH 420_XML_TLH/KBo 59.74.xml`, один из 206, от которого отказывается этот парсер); 14 среди 23 713 модель документа читает (`CTH 592_XML_HFR/IBoT 4.62+.xml`, корень, засчитанный как 1, засчитанный на модель `tests/document_model.rs`) |
+| Большинство элементов в одном документе | 9 171 (`CTH 561_XML_HDivT/KUB 5.1+.xml`) |
+| Самый длинный одно текстовый | 261 байты |
+| Отдельные кодовые точки | 648 |
 
-Structure, by number of documents carrying it:
+Структура, по количеству документов, его несущих:
 
-| construct | documents |
+| строить | документы |
 |---|---|
-| namespaces (8 distinct, all in every document) | 23 936 |
-| mixed content | 23 616 |
-| processing instructions (the stylesheet) | 8 423 |
-| XML declaration | 442 |
-| comments | 3 |
-| BOM | 0 |
-| DOCTYPE / DTD | 0 |
+| пространства имен ()8 Все в каждом документе, все в каждом документе | 23 936 |
+| смешанное содержимое | 23 616 |
+| Инструкции по обработке (стиль-лист) | 8 423 |
+| XML-декларация | 442 |
+| комментарии | 3 |
+| БОМ | 0 |
+| ДТД / ДТД | 0 |
 | CDATA | 0 |
-| entity references beyond the five predefined and character references | 0 |
-| XInclude | 0 |
+| Ссылки на сущность за пределами пяти предопределенных и характерных ссылок | 0 |
+| X-включает | 0 |
 
-The eight namespaces are `http://hethiter.net/ns/AO/1.0`,
-`http://hethiter.net/ns/hpm/1.0`, `http://purl.org/dc/elements/1.1/`,
-`http://www.w3.org/1999/xlink`, and four OpenDocument ones
-(`drawing`, `meta`, `table`, `text`). ~~The OpenDocument four are not decoration:
-documents carry real table structure.~~
+Восемь пространств имен `http://hethiter.net/ns/AO/1.0`, `http://hethiter.net/ns/hpm/1.0`,
+`http://purl.org/dc/elements/1.1/`, `http://www.w3.org/1999/xlink` и четыре открытых документа
+`drawing`, `meta`, `table`, `text`. ~~ Четыре открытых документа не являются украшением:
+документы имеют реальную структуру таблицы.~~
 
-*Amended 2026-09-30.* The struck sentence described markup the corpus does not
-contain. Measured over all 23 936 documents of the 2.6.2 package on 2026-09-30
-(fourth PDF trial): the four namespaces are declared on every root, and no
-element of `table` or `drawing` occurs anywhere — 0 documents. What occurs of
-OpenDocument is `text:tab` (63 documents, 212 occurrences, all among the 23 713
-the document model reads), `text:line-break` (6 documents, all six refused by
-the model), `text:h` (4) and `text:bookmark` (1). `text:tab` is a trace of
-tabulation carried over from an editor: it shifts the rest of a line towards a
-column of the tablet, and it defines no cells and no rows. **By the owner's
-decision of 2026-09-30 a `text:tab` is rendered as a shift of the line**, the
-view "rows" of the trial, never as a table (§4, §5 question 5).
+*Изменено 2026-09-30* В пораженном предложении описанная разметка корпуса не содержит.
+Измеряется по всем 23 936 Документы этого 2.6.2 пакет 2026-09-30 (четвертая пробная версия
+PDF): четыре пространства имен объявлены на каждом корне, и ни один элемент `table` или
+`drawing` происходит где угодно – 0 Что происходит с OpenDocument `text:tab` (63 документы,
+212 Все события, среди которых 23 713 Модель документа гласит: `text:line-break` (6 документы,
+все шестеро отказались от модели, `text:h` (4 и `text:bookmark` (1). `text:tab` Это след
+таблицы, перенесенный из редактора: он сдвигает остальную часть строки к столбцу планшета, и
+он не определяет ни ячеек, ни строк. **По решению собственника 2026-09-30 a `text:tab` Это
+делается как сдвиг линии.**«Взгляд» на судебное разбирательство, никогда не как на стол (§)4,
+§5 вопрос 5).
 
-Collisions: 132 file names repeat across folders, 0 differ only by case, 600 ids
-are used by more than one element, 0 symbolic links.
+Столкновения: 132 имена файлов повторяются в папках, 0 отличаются только случаем, 600
+идентификаторы используются более чем одним элементом, 0 символические ссылки.
 
-The group count is written down because it was once got wrong in a way nothing
-caught. The corpus files one group under several folders — `CTH 5_XML_HFR` and
-`CTH 5_XML_TLH` are one group — so counting adjacent runs of the label instead
-of distinct labels reported 826. It is 663, and the count is now
-order-independent and tested as such. `cargo run --locked --release --example export_beta
--- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip` prints both the progress line
-and the summary; they agree.
+Подсчет группы записывается, потому что когда-то он ошибался, и ничего не было поймано.
+Корпусные файлы одной группы под несколькими папками – `CTH 5_XML_HFR` и `CTH 5_XML_TLH` – это
+одна группа, поэтому подсчет соседних прогонов метки вместо отчетных 826. Это 663, и теперь
+счет является независимым от порядка и тестируется как таковой.
+`cargo run --locked --release --example export_beta -- fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip`
+печатает как линию прогресса, так и резюме; они согласны.
 
-Series, by leading letters of the file name: KBo 14 033, KUB 4 072, EBo 1 373,
-CHDS 1 060, IBoT 571, DAAM 441, DBH 404, ABoT 391, Bo 289, FHL 169, UBT 160,
-VSNF 126, and a tail of smaller ones.
+Серия, по ведущим буквам имени файла: KBo 14 033, KUB 4 072, EBo 1 373, CHDS 1 060, IBoT 571,
+DAAM 441, DBH 404, ABoT 391, Bo 289, FHL 169, UBT 160, VSNF 126 и хвост из более мелких.
 
-### Documents a parser has something to say about
+<a id="documents-a-parser-has-something-to-say-about"></a>
 
-Three numbers, and they are three different questions: what this program could
-not read, what breaks XML, and what breaks Namespaces in XML. Only the first has
-a consequence for a reader — those documents are the ones a conversion cannot
-take. Re-measured 2026-09-10 with `xmllint --noout` over the exported package;
-the manifest's `xml.totals` now carries all three, each with a sentence saying
-what it counts.
+### Документы, для которых разборщик выдает диагностику
 
-| | documents | what it is |
+Три числа, и это три разных вопроса: что эта программа не могла прочитать, что ломает XML, и
+что ломает пространства имен в XML. Только первое имеет последствия для читателя – эти
+документы те, которые конверсия не может взять. Переоценка 2026-09-10 с `xmllint --noout` по
+экспортируемому пакету; манифест `xml.totals` теперь несет все три, каждый с предложением,
+говорящим, что это имеет значение.
+
+| | документы | Что это такое |
 |---|---|---|
-| unread here | **206** | refused by this crate's parser — `quick-xml`, no recovery. Named with reason, line and column in `manifest.json` under `not_well_formed_documents`. Says nothing by itself about XML: it is this program's boundary. |
-| not well-formed XML | **210** | the 206 plus 4 more: a raw `<` inside an attribute value, which `quick-xml` takes for an ordinary character. `xmllint --noout` exits non-zero on exactly these 210. |
-| not well-formed XML, or invalid under Namespaces in XML | **223** | the 210 plus 13 more: an element name of the form `<AO:-…>`, a qualified name with no local part. **Those 13 are well-formed XML** — the word for them is namespace-invalid, not incorrect XML. |
+| непрочитанный здесь | **206** | Отказался от парсера этого крейта – `quick-xml`, никакого восстановления. Назван с основанием, строкой и столбцом в `manifest.json` под `not_well_formed_documents`. Сам по себе ничего не говорит о XML: это граница этой программы. |
+| Не очень хорошо сформированный XML | **210** | 206 плюс 4 больше: сырой `<` внутри значения атрибута, которое `quick-xml` принимает за обычный символ. `xmllint --noout` выходит ненулевым именно на этих 210. |
+| Не хорошо сформированный XML или недействительный в XML под пространствами имен | **223** | 210 плюс 13 больше: имя элемента формы `<AO:-…>`, квалифицированное имя без локальной части. **Те 13 являются хорошо сформированными XML** – слово для них недействительно для пространства имен, а не неправильно XML. |
 
-The 206 are a subset of the 210 and the 210 of the 223 — checked in both
-directions, by name, on 2026-09-10.
+206 – это подмножество 210 и 210 входят в 223 – проверяемое в обоих направлениях, по имени, на
+2026-09-10.
 
-**The 13 are the correction of a three-week error.** They are legal XML 1.0:
-`:` and `-` are both name characters, so `AO:-LineNrExpl` is a well-formed
-`Name`. *Namespaces in XML* is what they break, and `libxml2` reports that as a
-`namespace error` and **exits zero** — so a measurement that read the exit
-status never saw them, and the table that stood here counted them inside the 210
-and made the arithmetic balance by mis-stating the tag-mismatch class as 54.
+**13 – это исправление трехнедельной ошибки.** Они являются законными XML 1.0: `:` и `-`
+являются символами имен, поэтому `AO:-LineNrExpl` – это хорошо сформированный `Name`.
+*Пространства имен в XML* – это то, что они ломаются, и `libxml2` сообщает, что как
+`namespace error` и **выходы равны нулю** – поэтому измерение, которое считывало статус
+выхода, никогда их не видело, и таблица, которая стояла здесь, подсчитала их внутри 210 и
+сделала арифметический баланс, неправильно оценив класс тегов-смехов как 54.
 
-First-error blame over the 223, which is what `xmllint` prints and the only
-figure it prints:
+Первая ошибка, которую он печатает 223, это то, что `xmllint` печатает и единственная цифра,
+которую он печатает:
 
-| class | documents | kind |
+| класс | документы | добрый |
 |---|---|---|
-| attribute name that is not a name | 82 | parser error |
-| start and end tag do not match | 65 | parser error |
-| raw `<` inside an attribute value | 44 | parser error |
-| attributes construct error | 15 | parser error |
-| `Failed to parse QName 'AO:'` | 13 | namespace error |
-| `expected '>'` | 3 | parser error |
-| attribute given twice | 1 | parser error |
+| Имя атрибута, которое не является именем | 82 | ошибка парсера |
+| Старт и конец тега не совпадают | 65 | ошибка парсера |
+| сырой `<` внутри значения атрибута | 44 | ошибка парсера |
+| Строить ошибки в конструкторе | 15 | ошибка парсера |
+| `Failed to parse QName 'AO:'` | 13 | Ошибка пространства имени |
+| `expected '>'` | 3 | ошибка парсера |
+| Признак, дарованный дважды | 1 | ошибка парсера |
 
-Counting whole documents rather than first errors, **121** have tags that do not
-balance; most of those also have an attribute error earlier, which is what
-`xmllint` stops on. That figure is asserted by
+Подсчитывание целых документов, а не первых ошибок. **121** У большинства из них есть тег,
+который не уравновешивается; у большинства из них также есть ошибка атрибута ранее. `xmllint`
+Эта цифра подтверждается
 `tests/corpus.rs::the_documents_whose_tags_do_not_balance_are_the_ones_already_known`.
 
-**The 17 are now produced by this crate, not copied from `xmllint`.**
-`xml_wellformed::beyond_the_parser` scans for both classes and gives file, line
-and column; `tests/corpus.rs::the_documents_beyond_this_parser_are_the_seventeen_xmllint_names`
-holds it to the seventeen names `xmllint` blames, in both directions. A number
-that no code produces cannot notice a new edition of the corpus, and for three
-weeks this one did not.
+**17 в настоящее время производится этим ящиком, не скопированным с `xmllint`.**
+`xml_wellformed::beyond_the_parser` сканирует оба класса и дает файл, строку и столбец;
+`tests/corpus.rs::the_documents_beyond_this_parser_are_the_seventeen_xmllint_names` удерживает
+его на семнадцати именах `xmllint` в обоих направлениях. Номер, который не производит код, не
+может заметить новое издание корпуса, и в течение трех недель этого не было.
 
-This is recorded, not repaired. **The next stage must decide a policy before it
-meets these documents, not after** — see §5.
+** Следующий этап должен решить политику до того, как она будет соответствовать этим
+документам, а не после ** – см. § 5.
 
 ---
 
-## 3. Three levels of preservation
+<a id="3-three-levels-of-preservation"></a>
 
-### 3.1 The source bytes
+## 3. Три уровня сохранения
 
-Unchanged, always. §1.
+<a id="31-the-source-bytes"></a>
 
-### 3.2 The normalised copy
+### 3.1 Исходные байты
 
-The export writes a normalised copy into the package. The permit list is the
-whole of what normalisation may do, and it is defined in exactly one place —
-`cli/src/export/verify.rs` — from which the normaliser, the manifest's
-`permitted` array and the counters in `applied` are all derived.
+Неизменно, всегда.1
 
-| rule | what it does | applied, whole corpus |
+<a id="32-the-normalised-copy"></a>
+
+### 3.2 Нормализованная копия
+
+Экспорт записывает нормализованную копию в пакет. Список разрешений – это все, что может
+сделать нормализация, и он определяется точно в одном месте – `cli/src/export/verify.rs` – из
+которого получены нормализатор, массив манифеста `permitted` и счетчики в `applied`.
+
+| правило | что он делает | Прикладной, весь корпус |
 |---|---|---|
-| `DROP_BOM` | a leading U+FEFF | 0 |
-| `DROP_PI xml` | the declaration, replaced by a canonical one | 0 |
-| `DROP_PI xml-stylesheet` | `HPMxml.css` is not part of the package | 8 424 |
+| `DROP_BOM` | Ведущий U+FEFF | 0 |
+| `DROP_PI xml` | Декларация, заменяемая канонической | 0 |
+| `DROP_PI xml-stylesheet` | `HPMxml.css` не является частью пакета. | 8 424 |
 | `ADD declaration` | `<?xml version="1.0" encoding="UTF-8"?>` | 23 494 |
-| `REFLOW prologue whitespace` | between prologue instructions, to one newline | 812 |
+| `REFLOW prologue whitespace` | между прологовыми инструкциями и одной новой линией | 812 |
 
-**The counts are of instructions, not of documents, and two of these rows were
-read the other way until 2026-09-10.**
+** Подсчет ведется по инструкциям, а не по документам, и две из этих строк были прочитаны в
+другую сторону до 2026-09-10.**
 
-`DROP_PI xml` stood here as 442, which is how many documents declare an encoding
-at all — 23 936 less the 23 494 that get a declaration written for them. The
-counter has always been 0 and is right to be: all 442 declare
-`<?xml version="1.0" encoding="UTF-8"?>` byte for byte, `verify::compare` sees
-that instruction in the output as well as the source, and counts it kept rather
-than dropped and re-added. Nothing changed in those documents, so nothing is
-counted. Measured over the archive on 2026-09-10: 442 declarations, none of them
-differing from the canonical one by a byte.
+`DROP_PI xml` стоял здесь, как 442, который является, сколько документов объявить кодирование
+вообще – 23 936 меньше 23 494, которые получают декларацию, написанную для них. Счетчик всегда
+был 0 и правильно: все 442 объявить `<?xml version="1.0" encoding="UTF-8"?>` байт для байта,
+`verify::compare` видит, что инструкция в выходе, а также источник, и считает, что он
+сохранился, а не упал и добавлен. ничего не изменилось в этих документах, поэтому ничего не
+считается. Измеряется по архиву 2026-09-10: 442 декларации, ни один из них отличается от
+канонического на байт.
 
-`DROP_PI xml-stylesheet` is 8 424 instructions in **8 423** documents — one
-document, `CTH 475_XML_HFR/KBo 43.119.xml`, opens with two byte-identical copies
-and both are removed. That is why §2's table of what the corpus contains says
-8 423 and this one says 8 424: different questions, one apart.
+`DROP_PI xml-stylesheet` – это 8 424 инструкции в **8 423** документах – один документ,
+`CTH 475_XML_HFR/KBo 43.119.xml`, открывается двумя байтоидентичными копиями и оба удаляются.
+Вот почему в таблице 2 того, что содержит корпус, говорится 8 423, а в этой говорится 8 424:
+разные вопросы, один отдельно.
 
-The row's key is the permit list's spelling and never the document's. Targets
-are matched without regard to case, so a document opening `<?XML-STYLESHEET …?>`
-is removed under this rule — and until 2026-09-10 it was counted under
-`DROP_PI XML-STYLESHEET`, a key the `permitted` list above never offers. This
-corpus contains no such spelling; the property is held by
-`verify::a_dropped_instruction_is_counted_under_the_permitted_name` rather than
-by that fact.
+Ключом строки является орфография списка разрешений и никогда не документ. Цели совпадают без
+учета случая, поэтому открытие документа `<?XML-STYLESHEET …?>` удаляется в соответствии с
+этим правилом – и до тех пор, пока 2026-09-10 он не был подсчитан в `DROP_PI XML-STYLESHEET`,
+ключ `permitted` список выше никогда не предлагает. Этот корпус не содержит такого орфографии;
+собственность удерживается
+`verify::a_dropped_instruction_is_counted_under_the_permitted_name`, а не этим фактом.
 
-**Everything after the prologue is byte-identical.** Not "equivalent", not "the
-same once both sides are normalised" — identical. Comparing normalised forms
-would hide exactly the corruption this exists to catch, and 2 127 documents in
-this corpus are not in NFC (measured 04.10.2026, Python 3.9.6, Unicode 13.0;
-see the next section for what the manifest's 78 counts instead).
+**Все после пролога байт-идентично.** Не «эквивалентно», не «одинаково, как только обе
+стороны нормализуются» – идентичны. Сравнение нормализованных форм скрыло бы именно коррупцию,
+которую это существует, чтобы поймать, и 2 127 документы в этом корпусе не находятся в NFC
+(измеренный 04.10.2026, Python 3.9.6, Unicode 13.0; см. следующий раздел для того, что
+манифест 78 имеет значение вместо этого).
 
-Enforced before each document is written, not after: a document that fails stops
-the build (`ArunaError::ExportDistorted`) rather than being published with the
-rest of the corpus around it.
+Принудительный до того, как каждый документ написан, а не после: документ, который не удается,
+останавливает сборку.`ArunaError::ExportDistorted`) вместо того, чтобы публиковаться вместе с
+остальной частью корпуса вокруг него.
 
-One further rule, added because a fixture found the hole: **the declaration may
-be replaced but not contradicted.** A source declaring `encoding="ISO-8859-1"`
-would have kept every byte and changed what all of them mean, and the byte
-comparison would have called that no distortion — because by that measure it is
-none. Such a document is now refused. No document in this corpus declares
-anything but UTF-8 (442 do; 23 494 declare nothing, which XML already reads as
-UTF-8), so the rule costs nothing today and closes the guarantee.
+Еще одно правило, добавленное, потому что приспособление нашло дыру: ** декларация может быть
+заменена, но не противоречить.** Источник, объявляющий `encoding="ISO-8859-1"`, сохранил бы
+каждый байт и изменил бы то, что все из них означают, и сравнение байтов назвало бы это
+отсутствием искажения – потому что по этой мере это не так. Такой документ теперь отклоняется.
+Ни один документ в этом корпусе не объявляет ничего, кроме UTF-8 (442 делают; 23 494 ничего не
+объявляют, что XML уже читается как UTF-8), поэтому правило ничего не стоит сегодня и
+закрывает гарантию.
 
-**The version is held the same way since 2026-09-22** (`47dbf1e`): a source
-declaring any version other than `1.0` is refused, because the canonical
-declaration would silently change what its line ends and permitted characters
-mean. All 442 declarations in the corpus say `1.0`.
+**Версия проводится так же, как 2026-09-22** [`47dbf1e`]: источник, объявляющий любую версию,
+кроме `1.0`, отклоняется, потому что каноническая декларация будет молча изменять то, чем
+заканчивается ее линия и означают разрешенные символы. Все 442 декларации в корпусе говорят
+`1.0`.
 
-**Two exceptions to "the document stays in the package", neither of them a
-parse defect** (owner's decision, recorded 2026-09-25; findings T2 and T3 of the
-reliability run of 2026-09-22). A document whose declaration contradicts the
-canonical one, an encoding other than UTF-8 or a version other than 1.0, is not
-copied under the canonical declaration: `verify::compare` refuses it and the
-whole build stops with `ArunaError::ExportDistorted`, so nothing is published.
-Since 2026-09-24 (`e297f15`) every document is checked, none of the refused ones
-is written, and the refusal names each of them, not only the first in archive
-order. And an entry whose first 16 KiB carry no manuscript markup in ASCII, a
-well-formed UTF-16 document among them, is not a package document and is listed
-under `source.not_manuscripts`. Neither occurs in TLHdig Beta 0.3 (442
-declarations, all `1.0` and UTF-8; no UTF-16). The decision is revisited with
-the first such document.
+**Два исключения из «документ остается в упаковке», ни одно из них не является дефектом
+анализа.** (решение собственника, записано) 2026-09-25; выводы Т2 и Т3 о пробеге надежности
+2026-09-22 Документ, декларация которого противоречит каноническому, кодировке, отличной от
+UTF-8 или иной версии, кроме 1.0 не копируется в канонической декларации: `verify::compare`
+Отказывается от него, и вся конструкция останавливается на `ArunaError::ExportDistorted`Так
+что ничего не публикуется. 2026-09-24 (`e297f15`) каждый документ проверяется, ни один из
+отклоненных не записывается, и в отказе указывается каждый из них, а не только первый в
+архивном порядке. 16 KiB не имеет разметки рукописи в ASCII, хорошо сформированном UTF-коде.16
+документом, не являющимся пакетным документом и перечисленным в `source.not_manuscripts`В
+TLHdig Beta также не встречается 0.3 (442 Декларация, все `1.0` и UTF-8 Нет UTF-16 Решение
+пересматривается с первым таким документом.
 
-### 3.3 The PDF
+<a id="33-the-pdf"></a>
 
-The converter in [cli/src/pdf](../cli/src/pdf/) has been part of export
-since 2026-09-30. Release 2.6.3 left it off by default. On 2026-10-08 the
-next version was designated 3.0.0 instead of 2.7.0. PDF became the console
-default on 2026-10-11 and a required phase for both entry points on 2026-10-18,
-when the console switch was removed. A missing or altered font stops the build
-(`font_missing` or `font_altered`).
+### 3.3 PDF
 
-Since 2026-10-19 the inventory links each siglum once. It opens the PDF when
-available and the XML on a documented refusal. The XML stays in the package and
-manifest in both cases.
+Преобразователь в [cli/src/pdf](../cli/src/pdf/) был частью экспорта с тех пор, как
+2026-09-30. Выпуск 2.6.3 оставил его по умолчанию. На 2026-10-08 следующая версия была
+обозначена 3.0.0 вместо 2.7.0. PDF стал консольным по умолчанию 2026-10-11 и необходимой
+фазой для обеих точек входа 2026-10-18, когда переключатель консоли был удален.
+Отсутствующий или измененный шрифт останавливает сборку [`font_missing` или `font_altered`.
+
+Поскольку 2026-10-19 опись связывает каждый сиглюм один раз. Он открывает PDF, когда он
+доступен, и XML на документированном отказе. XML остается в пакете и проявляется в обоих
+случаях.
 
 ---
 
-## 4. XML → internal model → PDF
+<a id="4-xml--internal-model--pdf"></a>
 
-The document model was added on 2026-09-13 over the parser adopted on
-2026-09-05 (§5), with no new dependency. It represents one XML Information
-Set. Line ends and attribute values are normalised, predefined entities and
-character references resolved, adjacent character data joined. Absent values
-stay absent. Layout reads the document through this model. Inventory
-metadata follows a separate [parser](../cli/src/parse/mod.rs) with a bounded
-header window and a whole-document pass for language markers.
+## 4. Из XML через внутреннюю модель в PDF
 
-On Beta 0.3 the model was built for **23 713** documents and refused for **223**: the 206 this
-parser refuses, with the classifier's reason, and the seventeen of §2 it accepts
-— §5 sends both to the same place. Over all 23 713 it was compared with
-`xsltproc`, one line per node in document order, and **25 857 289 lines are
-identical** (`tests/document_model.rs`, 2026-09-13; a 52-document sample of the
-same comparison runs with every test run).
+Модель документа была добавлена 2026-09-13 над парсером, принятым 2026-09-05 (§5), без
+новой зависимости. Она представляет собой один XML Information Set. Линии и значения атрибутов
+нормализованы, предопределенные сущности и ссылки на символы решены, смежные данные символов
+соединены. Отсутствующие значения остаются в стороне. Отсутствующие значения считывают
+документ через эту модель. Метаданные описи следует отдельному
+[парсер](../cli/src/parse/mod.rs) с ограниченным окном заголовка и пропуском всего документа
+для языковых маркеров.
 
-| XML construct | in the corpus | internal model today | destination in the PDF |
+На Beta 0.3 модель была построена для **23 713** документов и отказалась для **223**: 206 этот
+парсер отказывается, по причине классификатора, и семнадцать §2 он принимает – §5 отправляет
+оба в одно и то же место. На протяжении всего 23 713 его сравнивали с `xsltproc`, одна строка
+на узел в документопорядке, а **25 857 289 строки идентичны** [`tests/document_model.rs`,
+2026-09-13; 52 – образец документа того же сравнения выполняется с каждым тестовым прогоном.
+
+| XML-конструктор | в корпусе | Внутренняя модель сегодня | Место назначения в PDF |
 |---|---|---|---|
-| root `AOxml` | 23 936 | `Document::root` | document frame |
-| element tree | 4.88 M elements | `Kind::Element`, in document order | layout structure |
-| attributes | 6.37 M | `Element::attributes`, in the order written; the scan still reads 7 named fields | metadata block; editorial attributes visible — *amended 2026-10-27:* the attributes a rule of "What a page shows" names; no other is shown |
-| namespaces | 8, everywhere | `Element::namespaces` as declared; `Name::namespace` resolved | qualified names resolved before layout ~~; ODF `table:` renders as a table~~ — amended 2026-09-30: no ODF table markup occurs (§2) |
-| `text:tab` | 63 docs, 212 | an element without children, in place | a shift of the line, never a table cell — owner's decision 2026-09-30 (§5 question 5) |
-| mixed content | 23 616 docs | `Kind::Text` between elements, whitespace kept | **inline runs must stay inline** — the single largest layout risk |
-| text nodes | — | `Kind::Text` | body text |
-| `docID` / siglum | 23 936 | element `docID`; `sigla` from the scan | running head and heading |
-| CTH number / folder | **0 as XML**; the folder name, 23 936 | nothing — see below; `cth`, `cth_num` from the folder | group, bookmark, table of contents |
-| `AO:InvNr` | 2 774 docs | element `AO:InvNr`; `inv` from the scan | metadata block |
-| editor, date | 23 646 docs carry an `editor` attribute | the attributes as written; `authorship`, `year` from the scan | metadata block and PDF metadata |
-| `lg` language codes | 23 711 docs | the attributes as written; `lang` from the scan | metadata block; script selection |
-| empty markers (`lb`, `gap`, `parsep`) | most | elements without children | line and section breaks — layout, not nothing |
-| comments | 3 docs | `Kind::Comment` | ~~technical appendix; **not dropped**~~ omitted: not shown in the PDF — owner's decision 2026-09-30 (§5 question 3) |
-| processing instructions | 8 423 docs | `Kind::Instruction`, in place | the stylesheet PI is dropped by rule; any other PI goes to the appendix |
-| XML declaration | 442 docs | `Document::declaration`, `None` when absent | not shown; recorded in the manifest |
-| ids | 600 duplicated | attributes as written; no uniqueness assumed | anchors; duplicates cannot be resolved by id alone and need the document path as well |
-| unknown elements | possible | an element like any other — the model has no vocabulary to be unknown to | **must be visible in the appendix, never silently dropped** — *amended 2026-10-27:* what it holds is shown and the tag is not ("What a page shows"); there is no appendix |
-| CDATA | 0 today | text, joined with its neighbours | text, as written |
-| entity references beyond the five predefined | 0 today | the document is refused: no policy yet | expansion is a decision, recorded when made |
-| DTD | 0 today | the document is refused: nothing fetched | not fetched, ever |
-| XInclude | 0 today | an element like any other; not followed | not followed, ever |
-| the original file | 23 936 | copied verbatim | see below |
+| Корень `AOxml` | 23 936 | `Document::root` | документооборот |
+| Элемент дерева | 4.88 Элементы M | `Kind::Element`, в документообороте | структура структуры |
+| атрибуты | 6.37 M | `Element::attributes`, в написанном порядке; сканирование по-прежнему читает 7 названные поля | Блок метаданных; видимые редакционные атрибуты – *измененные 2026-10-27: * атрибуты – правило «Что показывает страница» имен; другие не показаны |
+| пространства имен | 8 Везде | `Element::namespaces` как заявлено; `Name::namespace` решено | квалифицированные имена, решенные до макета ~~; ODF `table:` отображается в виде таблицы~~ – исправлено 2026-09-30: разметка таблицы ODF не происходит (§ 2) |
+| `text:tab` | 63 документы, 212 | элемент без детей, на месте | Сдвиг линии, а не ячейка стола – решение владельца 2026-09-30 (§ 5 вопрос 5) |
+| смешанное содержимое | 23 616 документы | `Kind::Text` между элементами, белое пространство сохранено | **inline runs должен оставаться inline** – единственный самый большой риск макета |
+| текстовые узлы | — | `Kind::Text` | текст текста |
+| `docID` / сиглум | 23 936 | Элемент `docID`; `sigla` от сканирования | бегущая голова и направление |
+| CTH номер / папка | **0 как XML**; имя папки 23 936 | (Смотрите ниже: `cth`, `cth_num` из папки) | группа, закладка, таблица содержимого |
+| `AO:InvNr` | 2 774 документы | Элемент `AO:InvNr`; `inv` от сканирования | блок метаданных |
+| Редактор, дата | 23 646 docs несут атрибут `editor` | письменные атрибуты; `authorship`, `year` Из сканирования | Блок метаданных и метаданные PDF |
+| `lg` Языковые коды | 23 711 документы | письменные атрибуты; `lang` Из сканирования | Блок метаданных; выбор сценария |
+| пустые маркеры (`lb`, `gap`, `parsep`) | большинство | Элементы без детей | линии и секционные перерывы – макет, не ничего |
+| комментарии | 3 документы | `Kind::Comment` | ~~техническое приложение; **не опущено**~~: не показано в PDF – решение владельца 2026-09-30 (§5 вопрос 3) |
+| Обработка инструкций | 8 423 документы | `Kind::Instruction`, на месте | таблица стилей PI отбрасывается по правилу; любой другой PI переходит в приложение |
+| XML-декларация | 442 документы | `Document::declaration`, `None` при отсутствии | не показаны; записаны в манифесте |
+| ids | 600 Продублированный | Писания, не признавая при этом своей уникальности. | Якоря; дубликаты не могут быть решены только id и нуждаются в пути документа. |
+| Неизвестные элементы | возможный | элемент, как и любой другой – модель не имеет словаря, чтобы быть неизвестным | **должен быть виден в приложении, никогда молча не опускается** – *измененный 2026-10-27: * то, что он держит, показано, а тег нет («Что показывает страница»); нет приложения |
+| CDATA | 0 сегодня | текст, соединенный с соседями | Текст, как написано |
+| Ссылки на объекты за пределами пяти предопределенных | 0 сегодня | В документе отказано: политики пока нет | Расширение – это решение, записанное при принятии |
+| ДТД | 0 сегодня | В документе отказано: ничего не привезено | Не придуманный, никогда |
+| X-включает | 0 сегодня | Как и любой другой элемент, не следует | Не следуют, никогда |
+| Оригинальный файл | 23 936 | скопированный стенографический | см. ниже |
 
-**Nothing is dropped silently.** Where a construct is not displayed, the row
-says where it goes instead, or names the decision that leaves it out of the
-PDF — as for comments since 2026-09-30 (§5 question 3). *Amended 2026-09-30:*
-this read "No category is 'ignored'" until the first such decision.
+**Ничего не отбрасывается молча.** Там, где конструкция не отображается, строка говорит, куда
+она идет вместо этого, или называет решение, которое оставляет его вне PDF – как для
+комментариев с 2026-09-30 (§ 5 вопрос 3. * Изменить 2026-09-30: * это читать «Ни одна
+категория не игнорируется» до первого такого решения.
 
-**Three rows of this table were wrong until 2026-09-13**, and building the model
-is what showed it; measured over the archive that day.
+**Три строки этой таблицы были неверны до 2026-09-13**, и построение модели – это то, что
+показало ее; измерено по архиву в тот день.
 
-- **No document carries a CTH number as XML.** The row said `CTHNr`, 23 936. No
-  element or attribute of that name occurs anywhere; the CTH number comes from
-  the folder the archive files a document under, which is what `parse` has
-  always read. A `cth` element exists in 748 documents and is something else. So
-  the requirement "group, bookmark, table of contents" rests on the archive's
-  layout, not on the document, and the model rightly has nothing to say about
-  it. This is a defect of the contract, not of the model: a value XML does not
-  carry cannot be read out of XML.
-- **`AO:InvNr` is in 2 774 documents**, not "most".
-- **`parlbk` occurs nowhere.** The section markers of this corpus are `parsep`
-  (72 989) and `parsep_dbl` (3 126).
+- **Ни один документ не несет CTH-номер как XML.** В строке сказано `CTHNr`, 23 936. Ни один
+  элемент или атрибут этого имени нигде не встречается; CTH-номер происходит из папки архивных
+  файлов документа, под которой `parse` всегда читал. `cth` элемент существует в 748
+  документах и является чем-то другим. Так что требование «группа, закладка, таблица
+  содержимого» опирается на макет архива, а не на документ, и модель по праву не имеет ничего
+  сказать об этом. Это дефект контракта, а не модели: значение XML не несет не может быть
+  прочитано из XML.
+- **`AO:InvNr` находится в 2 774 документах**, не «большинство».
+- **`parlbk` нигде не встречается.** Маркерами сечения этого корпуса являются `parsep` (72
+  989) и `parsep_dbl` (3 126).
 
-### What a page shows
+<a id="what-a-page-shows"></a>
 
-*Added 2026-10-27*, by the task markup-leak-fix and the owner's decisions of
-2026-10-26 and 2026-10-27. Until then a page showed the text nodes of a
-document and nothing else: the markup of a note was printed as letters, and
-the signs of the edition the corpus writes as empty elements and attributes
-were lost (`ZAG?-ni` printed `ZAG-ni`). The rules below are applied by
-`cli/src/pdf/layout.rs` to one stream of events that `cli/src/pdf/markup.rs`
-makes of the body, of notes and of `cu`, so a tag shows the same in all
-three.
+### Содержимое страницы
 
-**Notes and `cu` are markup.** The corpus writes the text of a note in the
-attribute `c` of an empty `note`, and a line of cuneiform in the `cu` of `lb`,
-the markup inside escaped: on TLHdig Beta 0.3, 3 086 documents have markup or
-an entity in a note and 84 in `cu`. Both are read by the parser of the
-documents, as a fragment inside a root that binds `AO:` and `text:`. A
-fragment that parser will not read – crossed tags, as in `CTH 434/KBo 20.82`,
-a tag cut short – goes to a lenient reader: a tag is `<`, a name, anything but
-`<` up to an unquoted `>`. Both readers omit complete comments and processing instructions,
-keep the surrounding text and accept either XML quote character around an
-attribute value. A literal `>` within matching quotes belongs to the value.
-An unbalanced fragment does not prevent the document from being rendered.
-A tag whose name has what is not a name in it – the
-one in the corpus is `<wsepc="𒀹"/>` in the `cu` of `CTH 470/CHDS 7.200`,
-which the parser of the documents, not checking names, takes for an element
-named `wsepc="𒀹"` – is named by its run of name characters, and what
-follows stands as text in its place, less `=`, quotes, `/` and whitespace:
-the sign `𒀹` is shown (owner's decision of 2026-10-27, a rule for every
-document, no exception for one).
+*Добавлено 2026-10-27*, решением задачи разметки-утечки и решениями владельца 2026-10-26 и
+2026-10-27. До тех пор страница показывала текстовые узлы документа и ничего больше: разметка
+заметки печаталась в виде букв, а знаки издания корпус пишет в виде пустых элементов и
+атрибутов были утеряны [`ZAG?-ni` напечатан `ZAG-ni`]. Правила ниже применяются
+`cli/src/pdf/layout.rs` к одному потоку событий, который `cli/src/pdf/markup.rs` делает из
+тела, из заметок и из `cu`, поэтому тег показывает то же самое во всех трех.
 
-The outer XML reader has already decoded the attribute once when it reaches
-[`fragment`](../cli/src/pdf/markup.rs). The examples below start at that
-point. Both the strict and lenient readers receive the same normalized text.
+**Примечания и `cu` Это разметка.** Корпус пишет текст записки в атрибуте `c` Из пустого
+`note`и линия клинописи в `cu` из `lb`Разметка внутри сбежала: на TLHdig Beta 0.3, 3 086
+документы имеют разметку или юридическое лицо в примечании и 84 в `cu`Оба они читаются
+парсером документов, как фрагмент внутри корня, который связывается. `AO:` и `text:`Фрагмент,
+который парсер не будет читать – скрещенные теги, как в `CTH 434/KBo 20.82`, тег сокращенный -
+идет к снисходительному читателю: тег – это `<`Имя, все, кроме `<` вплоть до нецитируемого
+`>`Оба читателя опускают полные комментарии и инструкции по обработке, сохраняют окружающий
+текст и принимают любой символ цитаты XML вокруг значения атрибута. `>` в пределах совпадающих
+котировок принадлежит значение. Несбалансированный фрагмент не препятствует тому, чтобы
+документ был отрисовка. Тег, имя которого имеет то, что в нем не является именем – тот, что в
+корпусе, является `<wsepc="𒀹"/>` в `cu` из `CTH 470/CHDS 7.200`, который парсер документов, не
+проверяя имен, принимает за элемент, названный `wsepc="𒀹"` – назван по его пробегу имен
+символов, и то, что следует, стоит как текст на его месте, меньше `=`Цитаты, `/` Белое
+пространство: знак `𒀹` Показано (решение собственника) 2026-10-27 Правило для каждого
+документа, без исключения для одного.
 
-| Attribute value after the outer XML read | Text on the PDF page |
+Внешний XML-ридер уже декодировал атрибут один раз, когда он достигает
+[`fragment`](../cli/src/pdf/markup.rs). Приведенные ниже примеры начинаются с этого момента. И
+строгие, и снисходительные читатели получают один и тот же нормализованный текст.
+
+| Значение атрибута после прочтения внешнего XML | Текст на странице PDF |
 |---|---|
 | `&lt;del_in/&gt;m&lt;del_fin/&gt;` | `[m]` |
 | `&#60;del_in/&#62;m&#x3c;del_fin/&#x3e;` | `[m]` |
 | `<![CDATA[<del_in/> &lt;x&gt; 〈del_in/〉]]>` | `<del_in/> &lt;x&gt; 〈del_in/〉` |
-| `&lt;x/&gt;` or `&amp;lt;del_in/&amp;gt;` | `<x/>` or `&lt;del_in/&gt;`, respectively |
+| `&lt;x/&gt;` или `&amp;lt;del_in/&amp;gt;` | `<x/>` или `&lt;del_in/&gt;` соответственно. |
 
-The extra layer of escaping denotes markup only for a complete vocabulary
-tag without attributes. CDATA remains literal even beside crossed tags. The
-[PDF markup tests](../cli/src/pdf/markup_tests.rs) check both rules against
-control examples. Two tests use the original Beta 0.4 fragments to check
-the citation “Lesung nach de Martino 1996, 77.” in KUB 26.29+ and the
-damaged sign `!![m]` in KBo 70.109+.
+Дополнительный слой бегства обозначает разметку только для полного тега лексики без атрибутов.
+CDATA остается буквальным даже рядом со скрещенными тегами.
+[PDF тесты разметки](../cli/src/pdf/markup_tests.rs) проверяет оба правила против примеров
+управления. Два теста используют оригинальные фрагменты Beta 0.4 для проверки цитирования
+«Lesung nach de Martino 1996, 77». в KUB 26.29 + и поврежденный знак `!![m]` в KBo 70.109 +.
 
-Beta 0.4 also writes standalone damage boundaries as end tags in notes.
-An unmatched `</del_in>`, `</del_fin>`, `</laes_in>` or `</laes_fin>`
-prints the same mark as its empty element. A paired element prints its mark
-once. In KUB 16.55 this gives `pí-e[n?-ki-t]a-pát`. In KUB 22.65 the
-reading ends `pí-an-⸢ta?⸣-[`. The source supplies no closing bracket.
-KUB 16.55 also writes `</de_fin>` after `a-al-li-i`. The parallel reading
-in the same note and the word carrying the note both mark this position
-with `del_fin`, so this unmatched spelling also prints `]`.
+Бета 0.4 также записывает границы отдельных повреждений в виде конечных меток в примечаниях.
+Непревзойденные `</del_in>`, `</del_fin>`, `</laes_in>` или `</laes_fin>` печатают ту же
+отметку, что и ее пустой элемент. Парный элемент печатает свою отметку один раз. В KUB 16.55
+это дает `pí-e[n?-ki-t]a-pát`. В KUB 22.65 чтение заканчивается `pí-an-⸢ta?⸣-[`. Источник не
+поставляет замыкающую скобку. KUB 16.55 также пишет `</de_fin>` после `a-al-li-i`.
+Параллельное чтение в той же ноте и слово, несущее ноту, оба отмечают эту позицию `del_fin`,
+поэтому это непревзойденное написание также печатает `]`.
 
-`check` lists, as a warning and not a failure, every document whose notes,
-`cu` or shown values carry a tag name that no rule and no name of
-`VOCABULARY` knows, with the names and their counts (owner's decision of
-2026-10-27). On TLHdig Beta 0.3 it listed one: `CTH 456/KUB 39.52+`, whose
-`gap c="</w> <parsep/> <w>"` carries `parsep`. Since the owner's decision of
-2026-10-27 a `parsep` inside a value the page shows starts a new section, as
-in the body, and the list is empty.
+`check` перечисляет, как предупреждение, а не сбой, каждый документ, чьи заметки, `cu` или
+показанные значения несут имя тега, которое не знает ни правило, ни имя `VOCABULARY`, с
+именами и их количеством (решение владельца 2026-10-27). На TLHdig Beta 0.3 он перечислил
+одно: `CTH 456/KUB 39.52+`, чей `gap c="</w> <parsep/> <w>"` несет `parsep`. Поскольку решение
+владельца 2026-10-27 a `parsep` внутри значения, которое показывает страница, начинается новый
+раздел, как в теле, и список пуст.
 
-The corpus writes the same markup between `〈` and `〉` (U+2329, U+232A) as
-well, in 216 Beta 0.3 documents. Between these brackets only names listed in
-`VOCABULARY` in `markup.rs` are markup. The list includes the Beta 0.4
-spellings `SP_f_AO_3a_CORR` and `ras_x`. Editorial emendations such as
-`ku-〈e〉-da` remain literal.
+Корпус пишет ту же разметку между `〈` и `〉` [U+2329, U+232A], а также в 216 Бета 0.3
+документах. Между этими скобками только имена, перечисленные в `VOCABULARY` в `markup.rs`,
+являются разметкой. Список включает в себя орфографии Бета 0.4 `SP_f_AO_3a_CORR` и `ras_x`.
+Редакционные исправления, такие как `ku-〈e〉-da`, остаются буквальными.
 
-**The value a rule shows is markup too** where it carries it – 56 values of
-`c` of `gap`, `materlect` and `corr` on TLHdig Beta 0.3, `corr c="<ras_in/>"`
-in `CTH 51/KBo 1.1+`. It is read on its own, apart from its line, and what
-the rules make of it stands where the rule puts the value.
+**Значение, которое показывает правило, также является разметкой**, где оно несет его – 56
+значения `c` `gap`, `materlect` и `corr` на TLHdig Beta 0.3, `corr c="<ras_in/>"` в
+`CTH 51/KBo 1.1+`. Он читается сам по себе, кроме своей строки, и то, что правила делают из
+него, стоит там, где правило ставит значение.
 
-**The source of the signs.** This contract was silent on them. The rules come
-from `HPMxml.css`, the stylesheet every document of the archive names in its
-`xml-stylesheet` instruction (184 copies in the archive, byte for byte the
-same, SHA-256 `f3b95c0c…`): how the portal itself shows a document. Where the
-stylesheet is silent too, the owner decided (2026-10-27, C1–C7).
+**Источник знаков.** На них молчал этот контракт. Правила исходят из `HPMxml.css`, таблицы
+стилей каждого документа имен архива в его инструкции `xml-stylesheet` (184 копий в архиве,
+байт за байтом того же, SHA-256 `f3b95c0c…`): как сам портал показывает документ. Где таблица
+стилей тоже молчит, решил владелец (2026-10-27, C1–C7).
 
-| construct | shown | source |
+| строить | показанный | источник |
 |---|---|---|
-| a text node | its text | §4 above |
-| `AO:TxtPubl` whose text is the `docID` | nothing | owner, 2026-10-26 (header) |
-| `AO:DirectJoin` / `AO:InDirectJoin` | ` + ` / ` (+) ` | owner, 2026-10-27 (C3) |
-| `lb` | a new line | §4 above |
-| `cu` of `lb` | a line of its own, read as markup | owner, 2026-10-26 (notes) |
-| `lnr` of `lb` | at the head of the next line, a space after it | `HPMxml.css` `lb:after`; owner, 2026-10-27 |
-| `parsep`, `parsep_dbl` | a new section; inside a value the page shows too (owner, 2026-10-27) | §4 above |
-| `AO:ParagrNr`, its `c` | a line of its own | owner, 2026-10-27 (C2) |
-| `note`, its `c` | a footnote at its anchor, read as markup | owner, 2026-10-26 (notes) |
-| the end of `P_f_…` in a note | a line break | owner, 2026-10-27 (paragraphs) |
+| текстовый узел | его текст | §4 выше |
+| `AO:TxtPubl`, текст которого `docID` | ничего | Владелец 2026-10-26 (заголовок) |
+| `AO:DirectJoin` / `AO:InDirectJoin` | ` + ` / ` (+) ` | Владелец, 2026-10-27 (C3) |
+| `lb` | Новая линия | §4 выше |
+| `cu` из `lb` | Собственная строка, прочитанная как разметка | Владелец, 2026-10-26 (примечания) |
+| `lnr` из `lb` | в главе следующей строки, пространство после нее | `HPMxml.css` `lb:after`; владелец 2026-10-27 |
+| `parsep`, `parsep_dbl` | новый раздел; внутри значения страница показывает тоже (владелец, 2026-10-27) | §4 выше |
+| `AO:ParagrNr`, его `c` | Собственная линия | Владелец, 2026-10-27 (C2) |
+| `note`, его `c` | сноска на ее якоре, читать в качестве разметки | Владелец, 2026-10-26 (примечания) |
+| Конец `P_f_…` в примечании | разрыв линии | Владелец 2026-10-27 (пункты) |
 | `del_in` / `del_fin` | `[` / `]` | `HPMxml.css` |
 | `laes_in` / `laes_fin` | `⸢` / `⸣` | `HPMxml.css` |
-| `corr`, its `c` | raised, 80 % | `HPMxml.css` `corr[…]:after` |
-| `materlect`, its `c` | raised, 80 % | `HPMxml.css` `materlect::after` |
-| `subscr`, its `c` | lowered, 90 % | `HPMxml.css` `subscr`; owner, 2026-10-27 |
-| `surpl`, its `c` | `〈〈` value `〉〉` | `HPMxml.css` `surpl:before` |
-| `gap`, its `c` | in the line; with `t="line"` a line of its own | owner, 2026-10-27 (C1) |
-| `ras_in` … `ras_fin` | `⟦` … `⟧`; with nothing shown between, `(Rasur)`; one left open or closed alone, its bracket | owner, 2026-10-27 (C4) |
-| `ras_X`, `ras_x` | `(Rasur)` | C4. KUB 16.78 uses the lowercase spelling in the cuneiform line, rev. III 17′. |
-| `add_in` / `add_fin` | `〈` / `〉` | owner, 2026-10-27 (C5) |
-| `QUOT_HurInHit_in` / `_fin` | nothing; the words between as always | owner, 2026-10-27 (C6) |
-| `wsep`, its `c` | the sign | owner, 2026-10-27 (C7) |
-| `text:tab` | a shift, no character | §5 question 5 |
-| any other element, a wrapper of a note, a name no rule knows | nothing; what it holds is shown | owner, 2026-10-26 (q1-2) |
-| an entity in a value read as markup | its character | §4 above |
-| comments, processing instructions | nothing | §5 question 3 |
+| `corr`, его `c` | поднятый, 80 % | `HPMxml.css` `corr[…]:after` |
+| `materlect`, его `c` | поднятый, 80 % | `HPMxml.css` `materlect::after` |
+| `subscr`, его `c` | пониженный 90 % | `HPMxml.css` `subscr`; владелец 2026-10-27 |
+| `surpl`, его `c` | `〈〈` значение `〉〉` | `HPMxml.css` `surpl:before` |
+| `gap`, его `c` | (в) в строке; с `t="line"` собственной строкой | Владелец, 2026-10-27 (C1) |
+| `ras_in` … `ras_fin` | `⟦`... `⟧`; между `(Rasur)` ничего не показано; один остался открытым или закрытым в одиночестве, его скобка | Владелец 2026-10-27 (C4) |
+| `ras_X`, `ras_x` | `(Rasur)` | C4. KUB 16.78 использует нижнюю орфографию в клинописной строке, rev. III 17′. |
+| `add_in` / `add_fin` | `〈` / `〉` | Владелец 2026-10-27 (C5) |
+| `QUOT_HurInHit_in` / `_fin` | Слова между, как всегда | Владелец 2026-10-27 (C6) |
+| `wsep`, его `c` | знак | Владелец 2026-10-27 (C7) |
+| `text:tab` | Сдвиг, без характера | Вопрос 5 5 |
+| любой другой элемент, обертка ноты, имя, которое не знает правило | Ничего; то, что он держит, показано | Владелец 2026-10-26 (q1-2) |
+| сущность в значении читать как разметка | Его характер | §4 выше |
+| Комментарии, инструкции по обработке | ничего | Вопрос 5 3 |
 
-The determinative `d` stays in the line, unraised, though `HPMxml.css`
-raises it: the body is set without type styles, and a note as the body
-(owner, 2026-10-26). Hurrian quotations wait for their own decision, with the
-language of the PDF (`PROJECT-SPEC.ru.md` 7.3).
+определяющий `d` Остается на линии, неподнятый, хотя `HPMxml.css` поднимает его: тело
+устанавливается без типовых стилей, а нота как тело (владелец, владелец). 2026-10-26.
+Гуррийские цитаты ждут своего решения, с языком PDF`PROJECT-SPEC.ru.md` 7.3).
 
-### Authenticity: the original beside the PDF
+<a id="authenticity-the-original-beside-the-pdf"></a>
 
-**Decided 2026-10-06 by the owner: option 2.** The XML stands next to the PDF
-in the same folder, and the manifest records the pairing plus the SHA-256 of
-the source. Options 1 and 3 are rejected, not to be revisited.
+### Достоверность: исходный XML рядом с PDF
 
-~~Three options, to be decided before the converter is written, not during:~~
-*Amended 2026-10-06.*
+**Решается 2026-10-06 владельцем: опция 2.** XML стоит рядом с PDF в той же папке, и в
+манифесте записи спаривания плюс SHA-256 источника. Варианты 1 и 3 отклоняются, не
+пересматриваются.
 
-1. ~~**Embed the XML as a PDF file attachment.** One file to move; every reader
-   can extract it; nothing is lost. Costs about the size of the XML again
-   (339 MB across the corpus) and not every viewer surfaces attachments.~~
-   *Rejected 2026-10-06, not to be revisited.*
-2. **Ship the XML next to the PDF** in the same folder, as the package already
-   does, and record the pairing plus SHA-256 in the manifest. Costs nothing new
-   — the package is already this — but the two can be separated.
-   *Decided 2026-10-06.*
-3. ~~**Reference only**: PDF metadata carries the source path and its SHA-256.
-   Smallest, and useless if the corpus is not to hand.~~
-   *Rejected 2026-10-06, not to be revisited.*
+~~ Три варианта, которые должны быть решены до того, как конвертер будет написан, а не во
+время: ~~ *Изменен 2026-10-06.
 
-Recommendation is (2) with the digest, because the package already holds both
-and the manifest already names both~~, and (1) as an option for single-document
-export~~. This is written down here rather than chosen silently. *Amended
-2026-10-06: the option for single-document export is rejected with option 1.*
+1. ~~**Встроен XML как вложение файла PDF.** Один файл для перемещения; каждый читатель может
+   извлечь его; ничего не потеряно. Стоимость размера XML снова (339 MB по корпусу) и не
+   каждый зритель всплывает вложения.~~ *Отклонено 2026-10-06, не подлежит повторному
+   посещению.*
+2. **Поместите XML рядом с PDF** в ту же папку, что и пакет, и запишите сопряжение плюс
+   SHA-256 в манифесте. Ничего нового – пакет уже это – ничего не стоит, но их можно
+   разделить. *Определено 2026-10-06.*
+3. ~~**Ссылка только на**: метаданные PDF несут путь источника и его SHA-256. Самый
+   маленький и бесполезный, если корпус не сдается.~~ *Отклонено 2026-10-06, не подлежит
+   повторному просмотру*
 
-Each PDF must in any case allow its source to be identified: original path,
-SHA-256, converter version, run identifier, template version, and the status of
-the completeness check.
+Рекомендация (2) с дайджестом, потому что пакет уже содержит оба и манифест уже называет оба
+~~, и (1) в качестве опции для экспорта одного документа~~. Это записано здесь, а не выбрано
+молча. *Изменено 2026-10-06: опция для экспорта одного документа отклоняется опцией 1.
 
-### What the manifest says about the PDF and its source
+Каждый PDF-файл должен в любом случае позволять идентифицировать его источник: исходный путь,
+SHA-256, версию конвертера, идентификатор запуска, версию шаблона и статус проверки полноты.
 
-*Amended 2026-10-11*, task pre-3.0.0-hardening, by the owner's decision of
-2026-10-08 on option 2. Until this day the contract did not say what the
-manifest carries for the PDF at all; the code did, and this is it, schema 3.
+<a id="what-the-manifest-says-about-the-pdf-and-its-source"></a>
 
-**The head.**
+### Что манифест сообщает о PDF и его источнике
 
-- `"schema": 3`. It was 1 from 2026-08-19 and there was never a 2: the PDF
-  entries of 2026-09-30 were added under 1, since adding a field does not bump
-  it; the jump to 3 is the owner's, for the shape of 3.0.0.
-- `"run"`: `"id"`, `"aruna"` – the version of the program – and
-  `"template"` – the version of the PDF template. The identifier is the
-  SHA-256, in lower-case hex, of the UTF-8 text
+* Исправлен 2026-10-11*, задача пред-3.0.0-затвердение, по решению владельца 2026-10-08 по
+опциону 2. До сегодняшнего дня в договоре не было сказано, что манифест несет за собой PDF
+вообще; код сделал, и это он, схема 3.
+
+**Голова.**
+
+- `"schema": 3`. Это был 1 из 2026-08-19, и никогда не было 2: PDF-записи 2026-09-30 были
+  добавлены под 1, поскольку добавление поля не ударяет его; переход к 3 является владельцем,
+  для формы 3.0.0.
+- `"run"`: `"id"`, `"aruna"` – версия программы – и `"template"` – версия шаблона PDF.
+  Идентификатор – SHA-256, в нижнем регистре hex, текста UTF-8
 
   ```
   aruna-run-v1\n<archive_md5>\n<version of Aruna>\n<version of the template>\n
   ```
 
-  with `archive_md5` as `"source"` gives it, every line ended by one `\n`,
-  the last too. It is deterministic: one archive, one program, one template –
-  one identifier, so two builds remain one package byte for byte. The template's
-  version is the same with PDFs and without them, and the block is written in
-  both modes, so the identifier can be computed again from the manifest alone.
-  For TLHdig Beta 0.3 (`f9acbc8db3111cc7dd88d82f7819a912`), Aruna 2.6.3 and
-  `aruna-pdf-template 1` it is
-  `a55712da507f510c27c40fef5e80e7321d945b22b3ad957e55616c8be9fa32fd`,
-  computed with `shasum -a 256` and held by
+  с `archive_md5`, как `"source"` дает его, каждая строка заканчивается одним `\n`, последним
+  тоже. Это детерминистично: один архив, одна программа, один шаблон – один идентификатор,
+  поэтому две сборки остаются одним байтом пакета для байта. Версия шаблона одинакова с
+  PDF-файлами и без них, а блок написан в обоих режимах, поэтому идентификатор может быть
+  вычислен снова из одного только манифеста. Для TLHdig Beta 0.3
+  (`f9acbc8db3111cc7dd88d82f7819a912`), Aruna 2.6.3 и `aruna-pdf-template 1` это
+  `a55712da507f510c27c40fef5e80e7321d945b22b3ad957e55616c8be9fa32fd`, вычислен с
+  `shasum -a 256` и удерживается
   `manifest::tests::the_run_identifier_is_the_sha256_of_its_canonical_form`.
-- `"pdfs"`, only when the build made PDFs: `"template"`, `"built"`,
-  `"refused"` – the tally of the phase; `built + refused` is the number of
-  documents.
+- `"pdfs"`, только когда сборка сделала PDF-файлы: `"template"`, `"built"`, `"refused"` –
+  подсчет фазы; `built + refused` – количество документов.
 
-**Each document**, in `"groups"`:
+**Каждый документ**, в `"groups"`:
 
-- `"file"` – the XML in the package, and `"href"`, its link;
-- `"sha256"` – the SHA-256 of that XML as written into the package, the
-  normalised copy of §3.2;
-- `"source_sha256"` – the SHA-256 of the entry as the archive gave it, before
-  normalisation. The two differ wherever the prologue was rewritten – in TLHdig
-  Beta 0.3 that is all 23 936 documents (measured 2026-10-11) – and would agree
-  only where normalisation changed nothing. Both are taken from the bytes in hand as they are read and written,
-  never by reading a file again; both are written always, with PDFs and
-  without them;
-- `"source_entry"` – *added 2026-10-13, by the owner's decision of
-  2026-10-11*: the name of the archive entry whose bytes `"source_sha256"` is
-  the digest of, exactly as the zip's catalogue spells it – no Unicode
-  normalisation, `/` between components, the archive's own top folder
-  included (`TLHbasisONLINE25_1_ZENODO_Beta_03/CTH 5_XML_HFR/…`). Written
-  always, with PDFs and without them, and unique: two documents never name
-  one entry. The name is the catalogue's bytes read as UTF-8, which every name
-  of TLHdig Beta 0.3 is, although the archive sets the UTF-8 flag on none of
-  its entries; a name that is not UTF-8 would be read as CP437, as the zip
-  format says, and none is. The key is not `"source"`: the head's `"source"`
-  describes the archive as a whole – its label, its MD5, the entries turned
-  away – and a document's key of that name would read as a second
-  description of it. `source_entry` pairs with `source_sha256`: the name and
-  the bytes of one entry;
-- `"pdf"` – with PDFs only: the path of the PDF, in the folder of the XML,
-  when it was built, or `{ "refused": "<why>" }` when it was not. A refused document –
-  the model does not read it, Typst refuses it, two repeated clusters in a row
-  (owner's decision of 2026-10-02) – gets this record, and the build goes on
-  (`PDF-ACCEPTANCE.md` §5). A broken invariant of this program is not a
-  refusal: it stops the whole build and names the document and the invariant
-  (owner's decision 11 of 2026-09-30);
-- `"completeness"` – *added 2026-10-13, by the owner's decisions 1 and 2 of
-  2026-10-11*: with PDFs, at each document whose PDF was built and only there,
-  one line after `"pdf"`:
+- `"file"` – XML в пакете, и `"href"`, его ссылка;
+- `"sha256"` – SHA-256 этого XML, как записано в пакете, нормализованная копия §3.2;
+- `"source_sha256"` – SHA-256 записи, как архив дал его, до нормализации. Два отличаются
+  везде, где пролог был переписан – в TLHdig Beta 0.3, что все 23 936 документы (измерил
+  2026-10-11 – и согласятся только там, где нормализация ничего не изменила. Оба взяты из
+  байтов в руке, как они читаются и пишутся, никогда не читая файл снова; оба написаны всегда,
+  с PDF-файлами и без них;
+- `"source_entry"` *добавлено 2026-10-13 По решению собственника 2026-10-11*: название архивной
+  записи, байты которой `"source_sha256"` является дайджестом, точно так же, как это пишет
+  каталог zip – никакой нормализации Unicode, `/` между компонентами, включая собственную
+  верхнюю папку архива (`TLHbasisONLINE25_1_ZENODO_Beta_03/CTH 5_XML_HFR/…`Написано всегда, с
+  PDF-файлами и без них, и уникально: два документа никогда не называют одну запись. Название
+  – байты каталога, читаемые как UTF-8 Все названия TLHdig Beta 0.3 Хотя архив устанавливает
+  UTF-8 Флаг ни на одной из его записей; имя, которое не является UTF-8 будет читаться как
+  CP437, как говорится в формате zip, и ни одного. `"source"`Голова – это `"source"` Архив
+  описывается как единое целое – его ярлык, MD5, записи отвернуты – и ключ документа с таким
+  названием будет читаться как второе описание. `source_entry` пары с `source_sha256`- имя и
+  байты одной записи;
+- `"pdf"` – только с PDF-файлами: путь PDF, в папке XML, когда он был построен, или
+  `{ "refused": "<why>" }`, когда его не было. Отказанный документ – модель не читает его,
+  Typst отказывается от него, два повторяющихся кластера подряд (решение владельца 2026-10-02)
+  – получает эту запись, и сборка продолжается (`PDF-ACCEPTANCE.md` §5). Сломанный инвариант
+  этой программы не является отказом: он останавливает всю сборку и называет документ и
+  инвариант (решение владельца 11 2026-09-30);
+- `"completeness"` – *добавлено 2026-10-13, по решениям владельца 1 и 2 2026-10-11*: с
+  PDF-файлами, в каждом документе, чей PDF был построен и только там, одна строка после
+  `"pdf"`:
 
   ```
   "completeness": { "world": "passed", "labels": "passed", "clusters": "passed", "credit": "passed" },
   ```
 
-  The checks (a)–(d) the export runs on every PDF (specification 4.10), under
-  stable keys, with their outcome: `world` – Typst asked the world for
-  `/main.typ` and `/doc.json` and nothing else; `labels` – every label found
-  its place in the PDF; `clusters` – the ActualText wrapper stands at exactly
-  every repeated cluster the general rule finds; `credit` – the footnote
-  crediting UllikummiA was predicted from the font stack exactly where the
-  subset is embedded. **The outcome is always `"passed"`**, and that is the
-  rule, not the luck of a corpus: a failure of any of the four is a broken
-  invariant of this program and stops the whole build (owner's decision 11 of
-  2026-09-30), so a manifest with a failed check is never written. What the
-  object records is which checks ran. The keys are the same four at every
-  PDF: a document with no label gives `labels` nothing to place, and one with
-  no combining mark of `U+0300–036F` gives `clusters` nothing to find – the
-  post-processing returns such a PDF as Typst wrote it, and the property holds
-  all the same. A refused document has no such object, and a build without
-  PDFs has none at all. The semantic completeness of `PDF-ACCEPTANCE.md` §2 –
-  the code points of the text, the tag tree and the logical text against the
-  model – is not this check: it runs in the tests and at the release gate,
-  and the limit of the PDF phase, 135 s, does not change (145 s since
-  2026-10-27, by the owner's decision of that day).
+  Проверки (a)-(d) экспорта выполняются в каждом PDF (специализация) 4.10), под стабильными
+  ключами, с их результатом: `world` Тайпст попросил весь мир `/main.typ` и `/doc.json` и
+  ничего другого; `labels` – каждый ярлык нашел свое место в PDF; `clusters` Обертка
+  ActualText стоит на каждом повторяющемся кластере, который находит общее правило. `credit` -
+  сноска, приписывающая UllikummiA, была предсказана из стека шрифтов именно там, где встроено
+  подмножество. **Результат всегда будет `"passed"`**, и это правило, а не удача корпуса:
+  провал любого из четырех является нарушенным инвариантом этой программы и останавливает всю
+  сборку (решение собственника) 11 из 2026-09-30), так что манифест с неудавшейся проверкой
+  никогда не пишется. Что за записи объекта, какие проверки запущены. Ключи одинаковые четыре
+  в каждом PDF: документ без ярлыка дает `labels` Нечего размещать, и один без сочетания знака
+  `U+0300–036F` дарить `clusters` Ничего не найти – постобработка возвращает такой PDF, как
+  его написал Typst, и свойство держит все то же. Отказанный документ не имеет такого объекта,
+  а сборка без PDF-файлов вообще не имеет. Семантическая полнота `PDF-ACCEPTANCE.md` §2 -
+  кодовые точки текста, дерево тегов и логический текст против модели – это не проверка: она
+  проходит в тестах и у выхода шлюза, а предел фазы PDF, 135 s, не изменяется (145 с тех пор
+  2026-10-27 По решению собственника в этот день.
 
-~~**The outcome of the completeness check is not written yet.** The owner's
-decision of 2026-10-08 places it in the entry of each document with a PDF, and
-an incomplete PDF is to be a refusal of that document with its record, not a
-stop. Which check it is, the decision does not say: the export runs only the
-checks of near-zero cost, (a)–(d) of the specification's 4.10, and their
-failure is a broken invariant, never a refusal; the semantic completeness of
-`PDF-ACCEPTANCE.md` §2 runs in the tests and at the release gate only. The
-choice and its price against the limit of the PDF phase are put to the owner
-(specification 7.3).~~
+~~**Исход проверки полноты еще не написан.** Решение владельца 2026-10-08 помещает его во
+ввод каждого документа с PDF, а неполный PDF должен быть отказом от этого документа с его
+записью, а не остановкой. В этом решении не говорится: экспорт проходит только проверки почти
+нулевой стоимости, (a)-(d) спецификации 4.10, а их отказ является сломанным инвариантом,
+никогда не отказом; семантическая полнота `PDF-ACCEPTANCE.md` §2 проходит в тестах и только на
+выходе. Выбор и его цена против предела фазы PDF ставятся владельцу (спецификация 7.3).~~
 
-*Amended 2026-10-13*, by the owner's decisions 1 and 2 of 2026-10-11: the
-outcome is written – `"completeness"` above, the checks (a)–(d), always
-passed. **An incomplete PDF** is what already refuses a document with
-`"pdf": { "refused": … }`: Typst refuses it, the model does not read it, or it
-holds two repeated clusters in a row. No new kind of refusal is introduced.
+*Изменен 2026-10-13*, по решениям владельца 1 и 2 2026-10-11: результат написан –
+`"completeness"` выше, чеки (a)–(d), всегда пройден. **Неполный PDF** – это то, что уже
+отказывается от документа с `"pdf": { "refused": … }`: Typst отказывается от него, модель не
+читает его, или он держит два повторяющихся кластера подряд. Никакого нового вида отказа не
+вводится.
 
-**Every package carries its PDF record** (owner's decision of 2026-10-18).
-The manifest always has `"pdfs"`, and every document a `"pdf"` entry – the path
-of its PDF with `"completeness"`, or why it was refused. The package check
-refuses a manifest without the `"pdfs"` section, or with fewer or more reasons
-for a refused PDF than documents without one
+**Каждый пакет несет свою запись PDF** (решение владельца 2026-10-18). В манифесте всегда
+есть `"pdfs"`, а в каждом документе `"pdf"` запись – путь его PDF с `"completeness"`, или
+почему ему было отказано. Проверка пакета отказывается от манифеста без раздела `"pdfs"`, или
+с меньшим или большим количеством причин отказа в PDF, чем документы без него
 (`validate::a_manifest_without_its_pdf_record_fails`).
 
-Where the items of the paragraph above now are: the original path –
-~~**not written**: the manifest names the group, the siglum and the file in the
-package, not the entry of the archive it came from (`root/CTH 5_XML_HFR/…`);
-`"source_sha256"` identifies the entry's bytes, not its name, and whether the
-name is wanted is put to the owner with the completeness check~~
-`"source_entry"` (*amended 2026-10-13*); the relative
-path – `"file"`; the SHA-256 – `"sha256"` and `"source_sha256"`; the converter
-version – `"run"."aruna"` and the PDF's `creator`; the run identifier –
-`"run"."id"`; the template version – `"run"."template"` and the PDF itself;
-the status of the completeness check – ~~open, as above~~ `"completeness"`
-(*amended 2026-10-13*).
+Где пункты пункта выше теперь: исходный путь – ~~**не написан**: манифестные имена группы,
+сиглюма и файла в пакете, а не запись архива, из которого он пришел [`root/CTH 5_XML_HFR/…`];
+`"source_sha256"` идентифицирует байты записи, а не ее имя, и нужно ли имя помещается
+владельцу с проверкой полноты ~~ `"source_entry"` (*изменено 2026-10-13]; относительный путь -
+`"file"`; SHA-256 – `"sha256"` и `"source_sha256"`; версия конвертера – `"run"."aruna"` и PDF
+`creator`; идентификатор запуска – `"run"."id"`; версия шаблона – `"run"."template"` и сам
+PDF; статус проверки полноты – ~~открыт, как выше~~ `"completeness"` (*изменено 2026-10-13*).
 
 ---
 
-## 5. Policy for the converter
+<a id="5-policy-for-the-converter"></a>
 
-*Amended 2026-10-06.* The converter is written (§3.3); the questions below are
-kept with their decisions.
+## 5. Правила конвертации
 
-Open questions, each of which changes what the converter does:
+*Измененный 2026-10-06.* Преобразователь написан (§3.3); вопросы ниже сохраняются с их
+решениями.
 
-1. ~~**The 210 documents that are not well-formed.** Refuse and report? Recover
-   with a lenient parser and mark the PDF as recovered? Produce a placeholder
-   page naming the fault? Not deciding means deciding by accident.~~
+Открытые вопросы, каждый из которых меняет то, что делает конвертер:
 
-   **Decided by measurement, 2026-09-05 and 2026-09-06: refuse and report.**
-   Deterministic byte-level repair fixes none of the 206 this project's parser
-   sees; error recovery corrupts four documents provably and says nothing; and
-   the one class that looked local is five causes, of which exactly one repairs
-   unambiguously. So the parser is strict on the conversion path and never
-   recovers. The document itself stays in the package — a byte mirror needs no
-   parse — and its name, reason and position are written into the manifest, so
-   a reader sees what will not be converted and why. A lenient mode returns only
-   with a measurement showing it does not alter text in silence. The
-   measurements are in `PROJECT-SPEC.ru.md` §4.13; the requirement they replaced
-   is struck in `PDF-ACCEPTANCE.md` §0, requirement 3.
+1. ~~**Документы 210, которые не являются хорошо сформированными.** Откажитесь и сообщите?
+   Восстановите снисходительный парсер и пометьте PDF как восстановленный? Создайте
+   страницу-заполнитель, назвав ошибку? Не решение означает решение случайно.~~
 
-   **Extended 2026-09-10 to the seventeen this parser accepts.** The
-   decision above covers the 206 it refuses; the other seventeen would have
-   reached the converter as ordinary documents and been mis-typeset without a
-   word. They are now scanned for, listed in the manifest under
-   `beyond_this_parser` with file, line and column, and the converter is to
-   treat them exactly as the 206: refuse and report.
+   **Определяется измерением, 2026-09-05 и 2026-09-06: отказать и сообщить.**
+   Детерминированный байт-ремонт не фиксирует ни один из 206, который видит парсер этого
+   проекта; восстановление ошибок искажает четыре документа доказуемо и ничего не говорит; и
+   один класс, который выглядел локально, является пятью причинами, из которых точно одна
+   ремонтируется однозначно. Так что парсер строго на пути преобразования и никогда не
+   восстанавливается. Сам документ остается в пакете – байт-зеркало не нуждается в разборе – и
+   его название, причина и позиция записаны в манифест, поэтому читатель видит, что не будет
+   преобразовано и почему. Снисходительный режим возвращается только с измерением,
+   показывающим, что он не изменяет текст в тишине. `PROJECT-SPEC.ru.md` §4.13; замененное им
+   требование вычеркнуто в `PDF-ACCEPTANCE.md` §0, требование 3.
 
-   **A known limit, recorded 2026-09-25.** "The model refuses a document if and
-   only if the manifest names it" is proven on the corpus, not on any input. A
-   document with a `DOCTYPE` or an entity reference is refused by the model and
-   accepted by the classifier, so the manifest does not name it (finding T4,
-   2026-09-22). `examples/fuzz_xml.rs` (`9c0fa32`) measured the limit wider: of
-   200 000 byte-level mutations of a well-formed manuscript, fixed seed, the
-   model alone refuses 6 879, in five classes: no root, content outside the
-   root, an undeclared prefix, a construct with no policy, and 2 132 with a
-   broken reference in an attribute value, which the model unescapes and the
-   classifier does not (`Refusal::Unexplained`). No document of the corpus
-   falls in any of them. **Owner's decision, 2026-09-25: widening the
-   classifier waits for a release that moves the package's checksum anyway.** A
-   new class is a new manifest key, and the manifest is part of the checksum.
-2. **Entity expansion.** None appear today. When one does: expand and record,
-   or refuse?
-3. ~~**Comments.** Three documents carry them. Editorial or incidental?~~
+   **Расширенный 2026-09-10 до семнадцати, этот парсер принимает.** Вышеприведенное решение
+   охватывает 206, от которого он отказывается; остальные семнадцать достигли бы конвертера в
+   качестве обычных документов и были неправильно набраны без слова. Они теперь отсканированы,
+   перечислены в манифесте под `beyond_this_parser` с файлом, строкой и столбцом, и конвертер
+   должен относиться к ним точно так же, как 206: отказать и сообщить.
 
-   **Decided by the owner, 2026-09-30: omitted, not shown in the PDF.** The
-   samples of the fourth PDF trial answered the question: all three —
-   `CTH 627/IBoT 4.193`, `CTH 664/KBo 67.110`, `CTH 670/Privat 148` — sit in
-   the header, in `AOHeader/meta/neu`, as the first node of the revision log,
-   and all three are editors' notes about the file (`NN::/…`); no comment
-   stands in the body. They stay in the package byte for byte; the PDF does not
-   carry them (§4, comments row).
-4. **The 600 duplicated ids.** Anchors need to be unique per PDF; the document
-   path disambiguates them, and the manifest must say so.
-5. ~~**OpenDocument table markup.** Rendered as tables, or as the transliteration
-   rows they encode?~~
+   **A известный предел, записанный 2026-09-25.** «Модель отказывается от документа, если и
+   только если манифест называет его» доказан на корпусе, а не на каком-либо входе. Документ с
+   `DOCTYPE` или ссылкой на сущность отклоняется моделью и принимается классификатором,
+   поэтому манифест не называет его (нахождение T4, 2026-09-22). `examples/fuzz_xml.rs`
+   (`9c0fa32`) измеряет предел шире: из 200 000 мутаций байт-уровня хорошо сформированной
+   рукописи, фиксированного семени, модель сама отказывается 6 879, в пяти классах: нет корня,
+   содержание вне корня, незадекларированный префикс, конструкция без политики, и 2 132 с
+   нарушенной ссылкой в значении атрибута, которое модель не упускает и классификатор не имеет
+   (`Refusal::Unexplained`. Ни один из них не попадает в документ корпуса. ** Решение
+   владельца, 2026-09-25: расширение классификатора ждет выпуска, который перемещает
+   контрольную сумму пакета в любом случае.** Новый класс является новым ключом манифеста, а
+   манифест является частью контрольной суммы.
+2. **Расширение сущности.** Сегодня никто не появляется. Когда кто-то расширяет и
+   записывает, или отказывается?
+3. ~~**Комментарии.** Три документа несут их. Редакционный или случайный?~~
 
-   **Decided by the owner, 2026-09-30: there are no tables; `text:tab` is a
-   shift of the line.** The question assumed table markup the corpus does not
-   contain — no element of the `table` namespace occurs (§2). The only
-   OpenDocument markup that could be read as tabular is `text:tab`, and the
-   trial's sample, `CTH 746/KUB 28.15`, set as a table showed what it is: five
-   empty cells and the text in the sixth, a shift towards the right-hand column
-   of the tablet rather than columns of data. It is rendered in the view
-   "rows" as a shift of the line, never as table cells, and no character is
-   added to the text for it (§2, §4). ~~How wide the shift is drawn is still
-   open: the trial's "rows" view did not draw it at all (`PROJECT-SPEC.ru.md`
-   7.3, question 4 of the design note).~~
+   **Решено владельцем, 2026-09-30: опущено, не показано в PDF.** Образцы четвертого испытания
+   PDF ответили на вопрос: все три – `CTH 627/IBoT 4.193`, `CTH 664/KBo 67.110`,
+   `CTH 670/Privat 148` – сидят в заголовке, в `AOHeader/meta/neu`, как первый узел журнала
+   пересмотра, и все три являются заметками редакторов о файле [`NN::/…`]; в корпусе нет
+   комментариев. Они остаются в байте пакета для байта; PDF не несет их (§4, строка
+   комментариев).
+4. **600 дублированные идентификаторы.** Якоря должны быть уникальными для PDF; путь
+   документа их разграничивает, и манифест должен сказать это.
+5. ~~**Разметка таблицы открытых документов.** Оформляется как таблицы или как строки
+   транслитерации, которые они кодируют?~~
 
-   *Amended 2026-09-30, the owner's decision of that day:* each `text:tab` is
-   drawn as a horizontal indent of fixed width, Typst's `h()`, which is space
-   and not a character — nothing enters the text layer. The width is chosen
-   against the trial's picture of `KUB 28.15` and recorded as a number in
-   `PROJECT-SPEC.ru.md` 4.10.
+   **Решается владельцем, 2026-09-30: нет таблиц; `text:tab` – это смещение строки.** Вопрос
+   предполагаемой разметки таблицы корпус не содержит – нет элемента пространства имен `table`
+   происходит (§2). Единственная разметка OpenDocument, которую можно было бы прочитать как
+   табличную `text:tab`, а пробный образец, `CTH 746/KUB 28.15`, установленный как таблица,
+   показал, что это: пять пустых ячеек и текст в шестом, сдвиг в правую колонку планшета, а не
+   столбцы данных. Он визуализируется в виде «рядов» как смещение строки, никогда как ячейки
+   таблицы, и ни один символ не добавляется к тексту для него (§2, §4). ~~ Как широк сдвиг
+   нарисован, все еще открыт: взгляд «рядов» испытания не рисовал его вообще
+   (`PROJECT-SPEC.ru.md` 7.3, вопрос 4 примечания к дизайну).~~
+
+   *Измененный 2026-09-30, решение владельца того дня: * каждый `text:tab` рисуется как
+   горизонтальный отступ фиксированной ширины, Typst `h()`, который является пространством, а
+   не персонажем – ничто не входит в текстовый слой. Ширина выбирается против изображения
+   испытания `KUB 28.15` и записывается как число в `PROJECT-SPEC.ru.md` 4.10.
 
 ---
 
-## 6. Fonts and Unicode
+<a id="6-fonts-and-unicode"></a>
 
-Measured from the corpus: **648 distinct code points, 382 of them outside the
-Basic Multilingual Plane.**
+## 6. Шрифты и Unicode
 
-| block | distinct code points | documents (max) |
+Измеряется из корпуса: **648 различные точки кода, 382 из них вне базового многоязычного
+плана.**
+
+| блокировать | Отдельные кодовые точки | Документы (макс) |
 |---|---|---|
-| Cuneiform | 376 | 19 021 |
-| Basic Latin | 96 | 23 936 |
-| Latin-1 Supplement | 48 | 13 385 |
-| Latin Extended-A | 23 | 20 460 |
-| General Punctuation | 18 | 22 400 |
-| Enclosed Alphanumerics | 16 | 7 474 |
-| Combining Diacritical Marks | 12 | 21 |
-| Latin Extended Additional | 12 | 16 299 |
-| Superscripts and Subscripts | 11 | 8 363 |
-| Spacing Modifier Letters | 8 | 1 991 |
-| Miscellaneous Technical | 6 | 2 088 |
-| Supplementary Private Use Area-B | 6 | 976 |
-| Supplemental Punctuation | 3 | 26 |
-| Greek and Coptic | 3 | 1 |
-| Block Elements (`▒`) | 1 | 23 216 |
-| Arrows (`→`) | 1 | 19 259 |
-| Currency Symbols | 1 | 1 725 |
-| Hebrew, Number Forms, Control Pictures, Math Operators, Misc Math-A | 1–2 each | ≤ 26 |
+| клиновидный | 376 | 19 021 |
+| Основная латынь | 96 | 23 936 |
+| Латино-1 Дополнение | 48 | 13 385 |
+| Латинский расширенный | 23 | 20 460 |
+| Общая пунктуация | 18 | 22 400 |
+| Закрытая альфа-цифра | 16 | 7 474 |
+| Комбинация диакритических знаков | 12 | 21 |
+| Латинский расширенный | 12 | 16 299 |
+| Superscripts и Subscripts | 11 | 8 363 |
+| Пространственные буквы модификатора | 8 | 1 991 |
+| Разные технические | 6 | 2 088 |
+| Дополнительное частное использование Area-B | 6 | 976 |
+| Дополнительная пунктуация | 3 | 26 |
+| Греческий и коптский | 3 | 1 |
+| Элементы блоков (`▒`) | 1 | 23 216 |
+| Стрелы (`→`) | 1 | 19 259 |
+| Валютные символы | 1 | 1 725 |
+| Иврит, числовые формы, контрольные изображения, операторы математики, математика-А | 1–2 каждый | ≤ 26 |
 
-Consequences for the font choice, in order of how much trouble they cause:
+Последствия выбора шрифта, в порядке того, сколько проблем они вызывают:
 
-- **376 cuneiform signs above the BMP.** Most text fonts have none of them. A
-  dedicated cuneiform face is required and must be selected by coverage, not by
-  looks.
-- **Supplementary Private Use Area-B in 976 documents.** No general font can
-  render these: they mean whatever the corpus decided. Either the corpus's own
-  font is obtained and licensed, or these need a documented fallback that is
-  visible rather than a blank box.
-- **Enclosed Alphanumerics (`① Ⓐ`) in 7 474 documents.** Missing from most text
-  faces and a classic source of silent tofu.
-- **78 documents carry combining diacritical marks (`U+0300–036F`).** A
-  renderer that assumes composed diacritics will place marks wrongly in them.
-  This is the number the manifest publishes as `documents_not_in_nfc`, and the
-  name says more than the count: 13 of the 78 are in NFC (marks with no
-  composed form), and **2 127 documents are not in NFC** in all, 2 062 of them
-  without a single combining mark – mostly `U+2329`/`U+232A`, which NFC
-  replaces (`docs/PDF-ACCEPTANCE.md` §2). Measured 04.10.2026 on the archive,
-  Python 3.9.6, Unicode 13.0. The field keeps its name, since renaming it would
-  change the manifest. Normalising the text would change it and is therefore
-  not an option; the renderer must handle both forms.
+- **376 клинописные знаки выше BMP.** Большинство текстовых шрифтов не имеют ни одного из них.
+  Требуется выделенная клинописная грань и должна выбираться по охвату, а не по внешнему виду.
+- **Дополнительная зона частного использования-B в документах 976.** Ни один общий шрифт не
+  может сделать это: они означают все, что решил корпус. Либо собственный шрифт корпуса
+  получен и лицензирован, либо им нужен документированный запасной вариант, который виден, а
+  не пустой крейт.
+- **Закрытая алфавитно-цифровая информация (`① Ⓐ`) в документах 7 474.** Отсутствуют
+  большинство текстовых лиц и классический источник немого тофу.
+- **78 документы несут комбинирование диакритических знаков [`U+0300–036F`]** Рендер, который
+  предполагает, что составленные диакритические знаки будут помещать знаки неправильно в них.
+  `documents_not_in_nfc`, и имя говорит больше, чем количество: 13 78 находятся в NFC (марки
+  без составленной формы), и **2 127 документы не находятся в NFC** во всех, 2 062 из них без
+  единого комбинирующего знака – в основном `U+2329`/`U+232A`, который NFC заменяет
+  [`docs/PDF-ACCEPTANCE.md` §2. Измеряется 04.10.2026 на архиве, Python 3.9.6, Unicode 13.0.
+  Поле сохраняет свое имя, так как переименование его изменит манифест. Нормализация текста
+  изменит его и поэтому не является вариантом; Рендер должен обрабатывать обе формы.
 
-Before any font is bundled: check the licence for redistribution **and** for
-embedding, and record both. Do not convert text to outlines — it destroys
-search, copying and accessibility and inflates the file.
+Перед тем, как какой-либо шрифт будет упакован: проверьте лицензию на перераспределение ** и
+** для встраивания, и запишите оба. Не преобразуйте текст в контуры – он разрушает поиск,
+копирование и доступность и раздувает файл.
 
-### What the installed fonts actually cover
+<a id="what-the-installed-fonts-actually-cover"></a>
+
+### Какие знаки покрывают установленные шрифты
 
 ```sh
 cd cli
@@ -819,131 +786,123 @@ cargo run --locked --release --example font_coverage -- \
   fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip [report.json]
 ```
 
-Measured, not sampled: the `cmap` table of every font file on the machine, read
-against every code point the corpus really uses. There is no list of "the
-Hittitological characters" anywhere in that program — the code points come out
-of the archive.
+Измеренная, а не выборочная: таблица `cmap` каждого файла шрифта на машине, считываемая по
+каждой точке кода, которую действительно использует корпус. В этой программе нигде нет списка
+«хеттологических символов» – точки кода выходят из архива.
 
-The program reads the declared stack out of the built canonical section rather
-than carrying its own copy of it — a second list would be a second statement of
-the same decision, and the two drifting apart is precisely what this exists to
-detect.
+Программа читает объявленный стек из построенного канонического раздела, а не несет его
+собственную копию – второй список будет вторым утверждением того же решения, и два дрейфующих
+друг от друга именно то, что это существует, чтобы обнаружить.
 
-On macOS 13.7.8, 366 font files:
+На macOS 13.7.8, 366 файлы шрифтов:
 
-| | before | now |
+| | перед | теперь |
 |---|---|---|
-| covered by the **declared** stack | 256 / 645 (40 %) | **639 / 645** |
-| covered outside it, by system fallback | 389 | **6** |
-| covered only by a font this machine happens to have | 1 | **0** |
-| covered by nothing anywhere | 5 | 5 |
+| Объявленный **стек** | 256 / 645 (40 %) | **639 / 645** |
+| покрытый снаружи, с помощью системного резервирования | 389 | **6** |
+| покрытый только шрифтом, который эта машина имеет | 1 | **0** |
+| Нигде не покрытый ничем | 5 | 5 |
 
-**`docs/FONTS.md` is the specification** — every face, its source, its SHA-256,
-its licence, its `fsType` embedding bit, and how to reproduce the environment on
-another machine. What follows here is why the corpus needs what it needs.
+**`docs/FONTS.md` – это спецификация** – каждое лицо, его источник, его SHA-256, его
+лицензия, его `fsType` встраиваемый бит и способ воспроизведения среды на другой машине.
 
-### The stack was wrong, and this is what fixed it
+<a id="the-stack-was-wrong-and-this-is-what-fixed-it"></a>
 
-The first column is what this project shipped until 2026-08-22. **Three fifths
-of the corpus rendered only because macOS silently substituted a font nobody had
-chosen** — including the whole of the cuneiform, 376 signs across 19 021
-documents. Fallback is a property of one operating system: it differs between
-machines, and a PDF engine need not do it at all. "It looks right here" was the
-entire basis for believing those documents would print.
+### Исправление стека шрифтов
 
-Four faces close it, and all four are named in the stack now:
+Первая колонка – это то, что этот проект отправлял до 2026-08-22. ** Три пятых корпуса
+отображались только потому, что macOS молча заменила шрифт, который никто не выбирал ** –
+включая всю клинопись, 376 знаки в документах 19 021. Fallback – это свойство одной
+операционной системы: он отличается между машинами, и движку PDF не нужно делать это вообще.
+
+Четыре лица закрывают его, и все четыре названы в стеке сейчас:
 
 | | |
 |---|---|
-| **Noto Sans Cuneiform** | 376 signs — every standard cuneiform character the corpus uses. System font, OFL, `fsType` 0. |
-| **UllikummiA** | 1 sign — `U+100000`, in 927 places. A cuneiform sign with no Unicode code point, allocated in the private use area by S. Vanséveren and published in the Hittite Sign List. Nothing else draws it. Not a system font; `docs/FONTS.md` says where to get it and how to check it. |
-| **STIX Two Math** | 6 signs: `U+24F5`–`U+24F8`, the double-circled digits used as editorial marks, and `U+27E8`/`U+27E9`, the angle brackets. System font, `fsType` 0. |
-| **Noto Serif Hebrew** | 1 sign — `U+05C3`, Hebrew punctuation, at most 26 documents. Not a system font; it ships in `cli/resources/fonts/`, OFL 1.1, `fsType` 0. |
+| **Noto Sans Cuneiform** | 376 знаки – каждый стандартный клинописный символ, который использует корпус. Системный шрифт, OFL, `fsType` 0. |
+| **UllikummiA** | Знак 1 – `U+100000`, в 927 местах. клинописный знак без точки кода Unicode, выделенный в зоне частного использования С. Вансевереном и опубликованный в списке хеттских знаков. Ничто другое его не рисует. Ни системный шрифт; `docs/FONTS.md` говорит, где его получить и как его проверить. |
+| **STIX Two Math** | 6 знаки: `U+24F5`–`U+24F8`двузначные цифры, используемые в качестве редакционных знаков, и `U+27E8`/`U+27E9`, угловые скобки, системный шрифт, `fsType` 0. |
+| **Noto Serif Hebrew** | Знак 1 – `U+05C3`, еврейская пунктуация, самое большее 26 документы. Не системный шрифт; он поставляется в `cli/resources/fonts/`, OFL 1.1, `fsType` 0. |
 
-**`Arial` stood in that last row until 2026-09-10 and is not a face of this
-project any more.** It drew the same single sign, but it is commercial:
-embedding it in a PDF this project distributes needs a licence from its owner,
-and one code point out of 648 is not a reason to seek one. The replacement is
-free, embeddable without condition, and in the same family as the main face.
-Owner's decision 2026-08-30, `docs/PROJECT-SPEC.ru.md` §3.9; the code and this
-table caught up on 2026-09-10. Coverage did not move: 639 of 645 before and
-after, the same six left over.
+**`Arial` стоял в этом последнем ряду до 2026-09-10 и больше не является лицом этого
+проекта.** Он нарисовал тот же единственный знак, но он коммерческий: встраивание его в
+PDF-файл, который этот проект распространяет, требует лицензии от его владельца, и один
+кодовый пункт 648 не является причиной для его поиска. Замена бесплатна, встраиваема без
+условий и в том же семействе, что и основное лицо. Решение владельца 2026-08-30,
+`docs/PROJECT-SPEC.ru.md` §3.9; код и эта таблица догнали 2026-09-10. Охват не двигался: 639
+645 до и после, те же шесть остались.
 
-The four above are the stack **both outputs share**. The main face is not among
-them and is not the same on both sides: in HTML it is the system face, in PDF it
-is `Noto Serif`, which ships in `cli/resources/fonts/` and is declared in §3.9
-of the specification. Embedding a web font in a package of 24 000 files was
-refused on the same day, so the two outputs differ in the main face on purpose
-and agree on everything below it — see `docs/FONTS.md`.
+Четыре вышеупомянутых стека **оба вывода разделяют**. Основное лицо не входит в их число и
+не является одинаковым с обеих сторон: в HTML это системное лицо, в PDF это `Noto Serif`,
+которое поставляется в `cli/resources/fonts/` и объявлено в § 3.9 спецификации. Ввод
+веб-шрифта в пакет 24 000 файлов был отклонен в тот же день, поэтому два вывода различаются по
+основному лицу по назначению и согласуются во всем ниже него – см. `docs/FONTS.md`.
 
-`cli/src/style.rs::the_font_stack_names_what_the_corpus_needs` holds the stack to
-this. It is a source-level assertion because that is where the failure is
-visible: a missing family breaks no page, no build and no test — the document
-renders, on this machine, through a font nobody chose.
+`cli/src/style.rs::the_font_stack_names_what_the_corpus_needs` держит стек на этом. Это
+утверждение на уровне источника, потому что именно там видно сбой: пропавшая семья не ломает
+ни страницы, ни сборки, ни теста – документ отображает на этой машине шрифт, который никто не
+выбрал.
 
-**`Hiragino Sans GB` is deliberately not named**, though it would close one more
-point. It "covers" `U+E83A` in the sense that its private-use area happens to
-hold a Chinese glyph at that number. Naming it would make an unrelated sign the
-official rendering of a TLHdig character, which is worse than the empty box it
-would replace. The same test refuses it.
+**`Hiragino Sans GB` намеренно не называется**, хотя он закроет еще одну точку. `U+E83A`
+«покрывает» в том смысле, что его область частного использования содержит китайский глиф на
+этом номере. Называя его, он сделает несвязанный знак официальным изображением символа TLHdig,
+что хуже, чем пустая коробка, которую он заменит. Тот же тест отказывается от него.
 
-### What is left, and why
+<a id="what-is-left-and-why"></a>
 
-Six code points are outside the declared stack, and every one of them is private
-use. There is no longer any ordinary character relying on fallback.
+### Что осталось и почему
 
-Five are cuneiform signs TLHdig encodes privately — `U+100001`, `U+100003`,
-`U+100005`, `U+100006`, `U+100009`, the last in 2 379 lines. **No font draws
-them**: not the official Ullikummi package from the portal, not Semiramis, not
-any of the 366 faces macOS ships. Nor are they in the Hittite Sign List, which
-allocates exactly three private-use points and of which this corpus uses one.
-TLHdig's allocation goes beyond what its font provider has published, and only
-the TLHdig editors can say what these signs are.
+Шесть кодовых точек находятся за пределами заявленного стека, и каждая из них является частным
+использованием. Обычный символ больше не опирается на запасной вариант.
 
-The sixth is `U+E83A`, twice, and it is **not cuneiform at all** — it sits in a
-German footnote about a photograph collation, not in any `cu=` attribute. Almost
-certainly a leftover from a legacy encoding.
+Пять клинописных знаков TLHdig кодируют в частном порядке – `U+100001`, `U+100003`,
+`U+100005`, `U+100006`, `U+100009`, последний в 2 379 строках. ** Ни один шрифт не рисует их
+**: ни официальный пакет Ullikummi с портала, ни Semiramis, ни какой-либо из 366 не обращен к
+кораблям macOS. И они не находятся в списке хеттских знаков, который выделяет ровно три точки
+частного использования и из которых этот корпус использует один. Распределение TLHdig выходит
+за рамки того, что опубликовал его поставщик шрифтов, и только редакторы TLHdig могут сказать,
+что это за знаки.
 
-None of the six comes out blank on macOS: `LastResort.otf` draws a placeholder
-box for the whole private-use range, which is what those characters look like on
-this machine and on the code-point websites. That is a marker meaning *nothing
-can render this*, not a rendering — `docs/FONTS.md` explains why the audit keeps
-the two apart, and records that failing to read that font at all was a defect in
-the audit until 2026-08-22.
+Шестое – `U+E83A`, дважды, и оно **вообще не клинописное** – оно сидит в немецкой сноске о
+коллации фотографий, а не в каком-либо `cu=` атрибуте.
 
-Both are in the source, and the source is not ours to correct. Substituting a
-similar sign would be worse than the gap: a wrong sign that renders beats nothing
-only until somebody reads it.
+Ни один из шести не выходит пустым на macOS: `LastResort.otf` рисует окно заполнителя для
+всего диапазона частного использования, как выглядят эти символы на этой машине и на
+веб-сайтах с кодовыми точками. Это маркер, означающий * ничто не может сделать это *, а не
+отрисовка – `docs/FONTS.md` объясняет, почему аудит разделяет два, и записи, которые вообще не
+читают этот шрифт, были дефектом в аудите до 2026-08-22.
 
-### The three findings that remain
+Оба находятся в источнике, и источник не наш, чтобы исправить. Замена аналогичного знака была
+бы хуже, чем разрыв: неправильный знак, который ничего не делает, только пока кто-то его не
+прочитает.
 
-**Five code points no font here draws.** `U+100001`, `U+100003`, `U+100005`,
-`U+100006`, `U+100009` — private use, and not covered by Ullikummi A/B/C or
-Semiramis Unicode 3 either, the Hittitological fonts on this machine.
-`U+100009` alone is in **976 documents**; it is in the shipped package, e.g.
-`CTH 572/KBo 58.64.xml`. A PDF will have a hole at each of them, whatever
-engine renders it. This is a question about the corpus rather than about this
-program: these code points mean whatever TLHdig assigned them, and no font
-outside the project knows it.
+<a id="the-three-findings-that-remain"></a>
 
-**One that works only here.** `U+100000` is drawn by `UllikummiA.ttf` in
-`~/Library/Fonts` and by nothing else — tofu on any other Mac, unless that font
-is licensed and bundled.
+### Три открытых наблюдения
 
-**One that renders the wrong sign.** `U+E83A` is "covered" — by Hiragino Sans
-GB, a Chinese font whose private-use slot holds an unrelated glyph. That is
-worse than an empty box: it draws something plausible, and nothing reports it.
+**Пять точек кода не рисует шрифт.** `U+100001`, `U+100003`, `U+100005`, `U+100006`,
+`U+100009` – частное использование, и не покрыто Ullikummi A/B/C или Semiramis Unicode 3,
+либо, Hittitological шрифты на этой машине. `U+100009` только в **976 документы**; он в
+отгруженном пакете, например, `CTH 572/KBo 58.64.xml`. PDF будет иметь отверстие в каждом из
+них, какой бы двигатель не отображал его. Это вопрос о корпусе, а не об этой программе: эти
+точки кода означают, что TLHdig назначил их, и ни один шрифт вне проекта не знает его.
 
-All three are private use, and all three are the same question: these code
-points mean whatever TLHdig assigned them, and no font outside the project
-knows it. Nothing in this program can decide that.
+**Тот, который работает только здесь.** `U+100000` нарисован `UllikummiA.ttf` в
+`~/Library/Fonts` и ничем другим – тофу на любом другом Mac, если только этот шрифт не
+лицензирован и не упакован.
 
-The fourth finding — that three fifths of the corpus rendered through fallback,
-cuneiform included — was fixed on 2026-08-22 by naming the two faces above. It
-is recorded here rather than deleted because it is the kind of defect worth
-remembering: nothing failed. Every page rendered, every test passed, every
-linter was quiet, and the documents were one operating system away from being
-unreadable.
+**Тот, который отображает неправильный знак.** `U+E83A` «покрывается» – китайским шрифтом
+Hiragino Sans GB, слот для частного использования которого содержит несвязанный глиф. Это
+хуже, чем пустая коробка: он рисует что-то правдоподобное, и ничто не сообщает об этом.
 
-`manifest.json` carries `fonts.private_use_points` so a renderer has the list
-without re-running this.
+Все три являются частными, и все три являются одним и тем же вопросом: эти кодовые точки
+означают все, что TLHdig им присвоил, и ни один шрифт вне проекта не знает этого.
+
+Четвертое открытие – три пятых корпуса, отображаемого через резервную копию, включая клинопись
+– было зафиксировано 2026-08-22, назвав два лица выше. Он записывается здесь, а не
+удаляется, потому что это вид дефекта, который стоит помнить: ничего не вышло. Каждая
+отрисованная страница, каждый пройденный тест, каждый литер был тихим, и документы были одной
+операционной системой, а не нечитабельными.
+
+`manifest.json` несет `fonts.private_use_points`, поэтому средство отрисовки имеет список без повторного
+запуска этого.
