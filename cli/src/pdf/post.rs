@@ -153,11 +153,7 @@ fn parse_to_unicode(cmap: &str) -> HashMap<u16, String> {
 }
 
 fn number(o: &Object) -> f32 {
-    match o {
-        Object::Integer(i) => *i as f32,
-        Object::Real(r) => *r,
-        _ => 0.0,
-    }
+    o.as_float().unwrap_or(0.0)
 }
 
 fn deref<'a>(doc: &'a Document, o: &'a Object) -> &'a Object {
