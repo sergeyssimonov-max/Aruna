@@ -216,7 +216,7 @@ describe('reference images', () => {
  * v2.6.3 and v2.5.11, with the digests of `Aruna-macos-universal.dmg` on
  * GitHub, read 2026-10-28; v3.0.1 left that day, replaced by v3.0.2, as
  * v3.0.0 had left on 2026-10-26.
- * v4.0.1 is current. v3.1.3 remains the reference for the 3.x series.
+ * v4.0.2 is current. v3.1.3 remains the reference for the 3.x series.
  * Compared by name: a copy that comes or goes without its own change here
  * fails, and so does a record that names another digest.
  */
@@ -225,11 +225,11 @@ const REFERENCES: Record<string, string> = {
   'v2.6.3': V263,
   'v3.0.2': '8e091d885996b5f97c555fd5687d5536b3de35981aee80f1e4e7ade3fcd4f334',
   'v3.1.3': 'd08d89c31001f2fa7426aea2055cb653fd77e6655bb05a1f08930e94c59f25a6',
-  'v4.0.1': '13e967f97884751f50ff651abe3a7ab0a2204839c3476415d54bd7c554f12843',
+  'v4.0.2': '3ecbacb7bed248eb9654c91747a26e62aa59518d04224aa71d832ceab58709c0',
 }
 
 describe('the references kept in cli/releases/', () => {
-  it('are exactly v2.5.11, v2.6.3, v3.0.2, v3.1.3 and v4.0.1, each with its checksum file', () => {
+  it('are exactly v2.5.11, v2.6.3, v3.0.2, v3.1.3 and v4.0.2, each with its checksum file', () => {
     const names = readdirSync(join(ROOT, 'cli', 'releases'))
       .filter((name) => name.startsWith('Aruna_'))
       .sort()
