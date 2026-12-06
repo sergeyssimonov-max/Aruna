@@ -29,9 +29,8 @@ pub fn download_file(url: &str, dest: &Path, job: &Job<'_>) -> Result<()> {
 
 /// Longest one attempt may take, counted from the request to the last byte.
 ///
-/// The connect and per-read timeouts bound individual waits. The attempt
-/// deadline is checked between reads by [`stream_to_file`], so a server that
-/// keeps sending small chunks cannot hold the transfer open indefinitely.
+/// The client enforces the attempt deadline during network waits.
+/// [`stream_to_file`] also checks it between reads while processing the body.
 /// The client caps the response head at 64 KiB.
 ///
 /// Fifteen minutes is 71 MiB at 79 KiB/s sustained — a floor no working
@@ -397,13 +396,14 @@ fn create_parent(dest: &Path) -> Result<()> {
 
 /// Start one download attempt: the response head, within `timeouts.read`.
 ///
-/// The transfer checks its own deadline between reads. An explicit proxy
-/// selection preserves Aruna's rules for environment variables.
+/// Both the whole attempt and a single read have a time limit.
+/// Explicit proxy selection preserves Aruna's rules for environment variables.
 fn request_within(url: &str, timeouts: Timeouts) -> Result<ureq::http::Response<ureq::Body>> {
     let agent = ureq::Agent::config_builder()
         .proxy(selected_proxy())
         .timeout_connect(Some(Duration::from_secs(30)))
         .timeout_per_read(Some(timeouts.read))
+        .timeout_global(Some(timeouts.attempt))
         .user_agent(user_agent())
         .max_redirects(5)
         .http_status_as_error(false)
@@ -423,10 +423,8 @@ pub(crate) fn fetch_text(url: &str, deadline: Duration) -> Result<String> {
 
 // The body reader wraps ureq's timeouts in io::ErrorKind::Other.
 fn body_error(e: std::io::Error) -> std::io::Error {
-    if matches!(
-        e.get_ref().and_then(|v| v.downcast_ref::<ureq::Error>()),
-        Some(ureq::Error::Timeout(_))
-    ) {
+    let timeout = e.get_ref().and_then(|v| v.downcast_ref::<ureq::Error>());
+    if matches!(timeout, Some(ureq::Error::Timeout(_))) {
         std::io::Error::new(std::io::ErrorKind::TimedOut, e)
     } else {
         e
@@ -2018,15 +2016,8 @@ mod tests {
 
     /// A server that never stops sending must not stop the program either.
     ///
-    /// `timeout_read` cannot catch this: every read returns a byte, so no
-    /// single read ever times out. Without an overall deadline the download sat
-    /// there for as long as the server cared to dribble — for ever, in this
-    /// test — and the only way out was killing the process.
-    ///
-    /// The deadline is asked for as a whole and asserted on as a whole: one
-    /// attempt, request and body, the way the program runs it. Since 2026-09-22
-    /// the attempt deadline is kept between reads of the body rather than by
-    /// ureq's overall timeout, which overrode the read timeout.
+    /// The server keeps sending bytes within the per-read timeout, so only
+    /// the overall attempt deadline can stop the transfer.
     ///
     /// Two facts are asserted, and both are needed. That it was the attempt
     /// deadline that ended it – not a hang-up, not a read timeout – after the
@@ -2055,7 +2046,19 @@ mod tests {
             .downcast_ref::<std::io::Error>()
             .unwrap_or_else(|| panic!("not the deadline: {err}"));
         assert_eq!(io.kind(), std::io::ErrorKind::TimedOut, "{err}");
-        assert_eq!(io.to_string(), "the attempt ran past its deadline");
+        let client_error = io
+            .get_ref()
+            .and_then(|error| error.downcast_ref::<std::io::Error>())
+            .and_then(std::io::Error::get_ref)
+            .and_then(|error| error.downcast_ref::<ureq::Error>());
+        assert!(
+            io.to_string() == "the attempt ran past its deadline"
+                || matches!(
+                    client_error,
+                    Some(ureq::Error::Timeout(ureq::Timeout::Global))
+                ),
+            "expected the overall attempt deadline, got {err:?}"
+        );
         assert_eq!(server.hits(), 1);
         assert!(server.first_head().starts_with("GET /archive.zip"));
         assert!(
