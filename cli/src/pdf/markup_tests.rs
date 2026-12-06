@@ -7,6 +7,8 @@
 use super::layout::{sections, Piece, Section};
 use super::markup::{self, VOCABULARY};
 use crate::document::Document;
+use proptest::prelude::*;
+use proptest::test_runner::RngSeed;
 
 const NS: &str = "xmlns:AO=\"http://hethiter.net/ns/AO/1.0\" \
                   xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\"";
@@ -286,6 +288,45 @@ fn a_quoted_greater_than_in_an_unbalanced_note_preserves_the_full_value() {
                 format!("A<!--editor--><?draft note?>B<wsep c={quote}𒑱 > x{quote}/>C {end} D");
             assert_eq!(in_note(&note), "KBo 0.1\n{note: AB𒑱 > xC D}");
         }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig {
+        cases: 256,
+        // Keep the generated cases reproducible in CI. A failing case is shrunk
+        // and reported in the test output without writing into the checkout.
+        rng_seed: RngSeed::Fixed(0x0041_5255_4e41),
+        failure_persistence: None,
+        ..ProptestConfig::default()
+    })]
+
+    #[test]
+    fn adjacent_editorial_constructs_preserve_their_visible_text(
+        fragments in proptest::collection::vec(
+            proptest::sample::select(&[
+                ("<![CDATA[<del_in/>&lt;x&gt;]]>", "<del_in/>&lt;x&gt;"),
+                ("&lt;del_in/&gt;𒑱&#60;del_fin/&#62;", "[𒑱]"),
+                ("&#x3c;del_in/&#62;ḫa&lt;del_fin/&#x3e;", "[ḫa]"),
+                ("<wsep c='𒑱 > x'/>", "𒑱 > x"),
+                ("<wsep c=\"𒀭 > y\"/>", "𒀭 > y"),
+                ("&lt;x/&gt;", "<x/>"),
+                ("&amp;lt;del_in/&amp;gt;", "&lt;del_in/&gt;"),
+                ("<!--editor--><?draft note?>", ""),
+                ("š-mu", "š-mu"),
+            ][..]),
+            1..13,
+        ),
+    ) {
+        let mut markup = String::from("A");
+        let mut visible = String::from("A");
+        for (input, output) in fragments {
+            markup.push_str(input);
+            visible.push_str(output);
+        }
+        // The unmatched closing tag exercises recovery for the whole note.
+        markup.push_str("</Akk>Z");
+        prop_assert_eq!(in_note(&markup), format!("KBo 0.1\n{{note: {visible}Z}}"));
     }
 }
 
