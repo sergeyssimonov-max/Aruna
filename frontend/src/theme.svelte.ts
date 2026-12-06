@@ -39,10 +39,11 @@ export const theme = {
   get current(): Theme {
     return choice ?? (system ? 'dark' : 'light')
   },
-  set(next: Theme) {
+  set(next: Theme | null) {
     apply(next)
     try {
-      localStorage.setItem(KEY, next)
+      if (next) localStorage.setItem(KEY, next)
+      else localStorage.removeItem(KEY)
     } catch {
       // Хранилище недоступно: выбор живет до закрытия окна.
     }

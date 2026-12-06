@@ -1,82 +1,256 @@
 <script lang="ts">
+  import { tick, untrack, onMount } from 'svelte'
+  import ReaderModes from './ReaderModes.svelte'
+  import Note from './Note.svelte'
+  import ReadingRow from './ReadingRow.svelte'
+  import { matches, labelOf, visibleText, writeText } from './reading-text'
+  import type { Mode as ReadingMode, Position } from './session'
   import StatusBar from './StatusBar.svelte'
   import WindowControls from './WindowControls.svelte'
   import type { FragmentDoc, WindowApi } from './types'
 
   interface Props {
     doc: FragmentDoc | null
-    /** Что сказать, когда документа нет: «Выберите фрагмент слева», «Открываю…», текст ошибки. */
     message?: string
     treeShown: boolean
     ontree: () => void
     onpdf: () => void
-    /** Если передано, справа рисуются кнопки окна: свернуть, развернуть, во весь экран. */
     windowApi?: WindowApi
     onfail?: (message: string) => void
+    active?: boolean
+    secondary?: boolean
+    mode?: ReadingMode
+    onmode?: (value: ReadingMode) => void
+    allNumbers?: boolean
+    initial?: Position
+    onposition?: (p: Position) => void
   }
 
-  const { doc, message = '', treeShown, ontree, onpdf, windowApi, onfail }: Props = $props()
+  const {
+    doc,
+    message = '',
+    treeShown,
+    ontree,
+    onpdf,
+    windowApi,
+    onfail,
+    active = true,
+    secondary = false,
+    mode: chosen = 'both',
+    onmode,
+    allNumbers = false,
+    initial,
+    onposition,
+  }: Props = $props()
 
+  let mode = $derived(chosen)
   const Z_MIN = 0.7
   const Z_MAX = 2
-
-  let zoom = $state(1)
-  let stage: HTMLDivElement | undefined = $state()
-
-  // Страница помнит, какому документу принадлежит: при смене фрагмента возвращаемся на первую
-  // без $effect и без пересоздания компонента, а масштаб при этом остается.
-  let pos = $state({ id: '', i: 0 })
-  const id = $derived(doc ? `${doc.key.cth}/${doc.key.id}` : '')
+  const start = untrack(() => initial)
+  let zoom = $state(Math.max(Z_MIN, Math.min(Z_MAX, start?.zoom ?? 1)))
+  let stage = $state<HTMLDivElement>()
+  let find = $state<HTMLInputElement>()
+  let searching = $state(false)
+  let query = $state('')
+  let exact = $state(false)
+  const hits = $derived(searching && doc ? matches(doc.pages, mode, query, exact) : [])
+  let cursor = $derived(hits.length ? 0 : -1)
+  const hit = $derived(hits[cursor])
+  const lastIndex = $derived(doc ? doc.pages.length - 1 : 0)
+  const id = $derived(doc ? doc.key.cth + '/' + doc.key.id : '')
+  const initialId = untrack(() => id)
+  let pos = $state({
+    id: initialId,
+    i: Math.max(
+      0,
+      Math.min(
+        untrack(() => lastIndex),
+        start?.page ?? 0,
+      ),
+    ),
+  })
   const index = $derived(pos.id === id ? pos.i : 0)
   const page = $derived(doc?.pages[index])
-  const lastIndex = $derived(doc ? doc.pages.length - 1 : 0)
+  const suffix = $derived(doc?.detail)
+  const siglum = $derived(doc ? doc.label + (suffix ? ' · ' + suffix : '') : '')
+  const description = $derived(
+    doc ? 'CTH ' + doc.cth + (doc.cthName ? ' · ' + doc.cthName : '') : '',
+  )
+  const canCopy = $derived(
+    page?.lines.some(
+      (l) => (mode !== 'text' && l.cuneiform) || (mode !== 'signs' && l.words.length),
+    ),
+  )
+  let destroyed = false
 
-  function go(d: number) {
+  function lineAt(y: number) {
+    if (!stage) return 0
+    const lines = stage.querySelectorAll<HTMLElement>('.pair')
+    let lo = 0,
+      hi = lines.length
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2)
+      if (lines[mid].getBoundingClientRect().bottom <= y) lo = mid + 1
+      else hi = mid
+    }
+    return Math.max(0, Math.min(lo, lines.length - 1))
+  }
+
+  function report() {
+    if (!stage || !doc || destroyed) return
+    onposition?.({ page: index, line: lineAt(stage.getBoundingClientRect().top), zoom })
+  }
+
+  onMount(() => {
+    if (stage && start?.line) {
+      const line = stage.querySelectorAll('.pair')[start.line]
+      if (line)
+        stage.scrollTop += line.getBoundingClientRect().top - stage.getBoundingClientRect().top
+    }
+    report()
+    return () => {
+      destroyed = true
+    }
+  })
+
+  export function focusText() {
+    stage?.focus({ preventScroll: true })
+  }
+
+  export async function findText() {
     if (!doc) return
+    searching = true
+    await tick()
+    find?.focus()
+    find?.select()
+  }
+
+  function closeSearch() {
+    searching = false
+    focusText()
+  }
+
+  async function jump(delta: number) {
+    await tick()
+    cursor = delta && hits.length ? (cursor + delta + hits.length) % hits.length : 0
+    const target = hits[cursor]
+    if (!target || destroyed) return
+    pos = { id, i: target.page }
+    await tick()
+    stage?.querySelector('mark')?.scrollIntoView?.({ block: 'center' })
+    report()
+  }
+
+  async function go(d: number, bottom = false) {
     const i = index + d
-    if (i < 0 || i > lastIndex) return
+    if (!doc || i < 0 || i > lastIndex) return
     pos = { id, i }
-    if (stage) stage.scrollTop = 0
+    await tick()
+    if (stage) stage.scrollTop = bottom ? stage.scrollHeight : 0
+    report()
   }
 
-  function setZoom(v: number) {
-    zoom = Math.min(Z_MAX, Math.max(Z_MIN, Math.round(v * 10) / 10))
+  function scrollScreen(d: number) {
+    if (!stage) return
+    const left = d > 0 ? stage.scrollHeight - stage.scrollTop - stage.clientHeight : stage.scrollTop
+    if (left <= 1) void go(d, d < 0)
+    else stage.scrollTop += d * stage.clientHeight * 0.9
   }
 
-  function onkeydown(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return
-    if (e.target instanceof Element && e.target.closest('[role="tree"]')) return
-    switch (e.key) {
-      case 'ArrowRight':
-      case 'PageDown':
-        go(1)
-        break
-      case 'ArrowLeft':
-      case 'PageUp':
-        go(-1)
-        break
-      case '+':
-      case '=':
-        setZoom(zoom + 0.1)
-        break
-      case '-':
-        setZoom(zoom - 0.1)
-        break
-      case '0':
-        setZoom(1)
-        break
+  // При смене слоя или масштаба удерживаем строку под указателем
+  // или у верхнего края листа, даже если изменились все переносы.
+  function anchorAt(y?: number) {
+    const viewport = stage
+    const anchor =
+      viewport?.querySelectorAll('.pair')[lineAt(y ?? viewport.getBoundingClientRect().top)]
+    const top = anchor?.getBoundingClientRect().top
+    return () => {
+      if (viewport && anchor?.isConnected && top !== undefined)
+        viewport.scrollTop += anchor.getBoundingClientRect().top - top
+      report()
     }
   }
 
+  async function setZoom(value: number, y?: number) {
+    const restore = anchorAt(y)
+    zoom = Math.min(Z_MAX, Math.max(Z_MIN, Math.round(value * 10) / 10))
+    await tick()
+    restore()
+  }
+
+  // Оба источника выбора слоя – меню macOS и кнопки читалки.
+  let previousMode = untrack(() => mode)
+  $effect.pre(() => {
+    if (previousMode === mode) return
+    previousMode = mode
+    const restore = anchorAt()
+    void tick().then(restore)
+  })
+
+  function onkeydown(e: KeyboardEvent) {
+    if (!active || e.defaultPrevented || e.altKey || document.querySelector('dialog[open]')) return
+    if (
+      searching &&
+      e.key === 'Escape' &&
+      !(e.target instanceof HTMLInputElement && e.target !== find)
+    ) {
+      e.preventDefault()
+      closeSearch()
+      return
+    }
+    if (
+      e.target instanceof HTMLInputElement ||
+      (e.target instanceof Element && e.target.closest('[role="tree"]'))
+    )
+      return
+    if ((e.metaKey || e.ctrlKey) && !['+', '=', '-', '0'].includes(e.key)) return
+    switch (e.key) {
+      case 'ArrowRight':
+        void go(1)
+        break
+      case 'ArrowLeft':
+        void go(-1)
+        break
+      case 'PageDown':
+        scrollScreen(1)
+        break
+      case 'PageUp':
+        scrollScreen(-1)
+        break
+      case '+':
+      case '=':
+        void setZoom(zoom + 0.1)
+        break
+      case '-':
+        void setZoom(zoom - 0.1)
+        break
+      case '0':
+        void setZoom(1)
+        break
+      default:
+        return
+    }
+    e.preventDefault()
+  }
+
+  async function copy(text: string) {
+    if (!text.trim()) return
+    try {
+      await writeText(text)
+      if (!destroyed) onfail?.('Текст скопирован.')
+    } catch {
+      if (!destroyed) onfail?.('Не удалось скопировать текст.')
+    }
+  }
   // Ctrl или ⌘ и колесо. Обработчик не пассивный: иначе preventDefault не сработает.
   function wheelzoom(node: HTMLElement) {
     const h = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
       e.preventDefault()
-      setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1))
+      if (e.deltaY) void setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1), e.clientY)
     }
     node.addEventListener('wheel', h, { passive: false })
-    return { destroy: () => node.removeEventListener('wheel', h) }
+    return () => node.removeEventListener('wheel', h)
   }
 
   // После переноса самая длинная строка может оказаться короче колонки.
@@ -99,35 +273,58 @@
     }
     const observer = new ResizeObserver(align)
     observer.observe(sheet)
-    return { destroy: () => observer.disconnect() }
+    return () => observer.disconnect()
   }
-
-  // Настоящий пробел между словами: текст должен копироваться целиком, а не склеиваться.
-  const space = ' '
-
-  const showNumber = (n: number) => n === 1 || n % 5 === 0
 </script>
 
 <svelte:window {onkeydown} />
 
 <section class="reader">
   <header>
-    <button
-      type="button"
-      class="tree-toggle"
-      aria-label={treeShown ? 'Свернуть дерево' : 'Показать дерево'}
-      title={treeShown ? 'Свернуть дерево' : 'Показать дерево'}
-      aria-pressed={treeShown}
-      onclick={ontree}>☰</button
-    >
-
-    <h1 class="title" title={doc ? doc.label + ' | ' + doc.cthName : undefined}>
+    {#if !secondary}
+      <button
+        type="button"
+        class="tree-toggle"
+        aria-label={treeShown ? 'Свернуть дерево' : 'Показать дерево'}
+        title={treeShown ? 'Свернуть дерево' : 'Показать дерево'}
+        aria-pressed={treeShown}
+        onclick={ontree}>☰</button
+      >
+    {/if}
+    <h1 class="title" title={doc ? siglum + ' | ' + description : undefined}>
       {#if doc}
-        <span>{doc.label}</span><span class="divider">|</span><span>{doc.cthName}</span>
+        <span>{siglum}</span><span class="divider">|</span><span>CTH {doc.cth}</span
+        >{#if doc.cthName}&nbsp;·&nbsp;<span>{doc.cthName}</span>{/if}
       {/if}
     </h1>
 
     <div class="ctl">
+      <button
+        type="button"
+        disabled={!doc}
+        title="Поиск в рукописи (⌘F)"
+        aria-label="Поиск в рукописи"
+        aria-expanded={searching}
+        onclick={() => (searching ? closeSearch() : findText())}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="M15 15l6 6" /></svg
+        >
+      </button>
+      <ReaderModes
+        {mode}
+        onmode={(value: ReadingMode) => {
+          mode = value
+          onmode?.(value)
+        }}
+      />
+      <span class="sep"></span>
       <button
         type="button"
         aria-label="Предыдущая страница"
@@ -186,29 +383,95 @@
         <span class="sep"></span>
         <WindowControls api={windowApi} {onfail} />
       {/if}
+      <button
+        type="button"
+        aria-label="Копировать текст страницы"
+        title="Копировать текст страницы"
+        disabled={!canCopy}
+        onclick={() => stage && copy(visibleText(stage))}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          ><rect x="8" y="3" width="13" height="13" rx="1.8" /><path
+            d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
+          /></svg
+        >
+      </button>
     </div>
   </header>
-
+  {#if searching}
+    <div class="find" role="search">
+      <input
+        type="search"
+        aria-label="Найти в рукописи"
+        placeholder="Найти в рукописи"
+        bind:this={find}
+        bind:value={query}
+        oninput={() => jump(0)}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            void jump(e.shiftKey ? -1 : 1)
+          }
+        }}
+      />
+      <button
+        type="button"
+        title="Точное совпадение"
+        aria-label="Точное совпадение"
+        aria-pressed={exact}
+        onclick={() => {
+          exact = !exact
+          void jump(0)
+        }}>Aa</button
+      >
+      <output aria-live="polite">{hits.length ? cursor + 1 : 0} / {hits.length}</output>
+      <button
+        type="button"
+        disabled={!hits.length}
+        aria-label="Предыдущее совпадение"
+        onclick={() => jump(-1)}>‹</button
+      >
+      <button
+        type="button"
+        disabled={!hits.length}
+        aria-label="Следующее совпадение"
+        onclick={() => jump(1)}>›</button
+      >
+      <button type="button" aria-label="Закрыть поиск" onclick={closeSearch}>×</button>
+    </div>
+  {/if}
   {#key id}
-    <div class="pages" bind:this={stage} use:wheelzoom>
+    <div class="pages" tabindex="-1" bind:this={stage} {@attach wheelzoom} onscroll={report}>
       {#if doc && page}
         {#key page}
-          <article class="sheet" style:--z={zoom} use:centerText>
+          {#if index === 0 && doc.notes?.length}
+            <aside>
+              {#each doc.notes as part, j (j)}
+                <div class="preamble"><Note {part} title /></div>
+              {/each}
+            </aside>
+          {/if}
+          <article class="sheet" style:--z={zoom} {@attach centerText}>
             {#each page.lines as line, i (i)}
-              {#if line.cuneiform}
-                <div class="ln cu-row">
-                  <span class="n"></span>
-                  <span class="cu" lang="hit-Xsux">{line.cuneiform}</span>
-                </div>
-              {/if}
-              <div class="ln">
-                <span class="n">{line.n !== null && showNumber(line.n) ? line.n : ''}</span>
-                <span class="t"
-                  >{#each line.words as word, w (w)}<span class="w"
-                      >{#each word as p, k (k)}<span data-k={p.k}>{p.t}</span>{/each}</span
-                    >{space}{/each}</span
-                >
-              </div>
+              <ReadingRow
+                {line}
+                {mode}
+                {allNumbers}
+                address={[siglum, [page.side, labelOf(line)].filter(Boolean).join(' ')]
+                  .filter(Boolean)
+                  .join(', ')}
+                {copy}
+                hit={hit && hit.page === index && hit.line === i ? hit : undefined}
+              />
             {/each}
           </article>
         {/key}
@@ -217,11 +480,12 @@
       {/if}
     </div>
   {/key}
-  <StatusBar meta={doc?.meta ?? null} />
+  <StatusBar {secondary} meta={doc?.meta ?? null} />
 </section>
 
 <style>
   .reader {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -257,7 +521,8 @@
     align-items: center;
     gap: 0.25rem;
   }
-  header button {
+  header button,
+  .find button {
     display: grid;
     place-items: center;
     width: 1.9rem;
@@ -269,7 +534,9 @@
     font: inherit;
     cursor: pointer;
   }
-  header button:hover:not(:disabled) {
+  header button:hover:not(:disabled),
+  .find button:hover,
+  .find button[aria-pressed='true'] {
     background: var(--r-sel);
   }
   header button:disabled {
@@ -334,20 +601,6 @@
     text-rendering: optimizeLegibility;
     color: var(--r-ink);
   }
-  .ln {
-    display: grid;
-    grid-template-columns: 2.6em minmax(0, 1fr) 2.6em;
-    align-items: baseline;
-  }
-  .n {
-    padding-right: 1.5em;
-    color: var(--r-lac);
-    font-family: var(--sans);
-    font-size: 0.62em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
   /*
    * Шрифт клинописи – UllikummiA, тот, что назван в шапке описи. Он не системный, поэтому его
    * загружает правило @font-face: файл лежит в репозитории, и Vite кладет его в сборку окна.
@@ -357,41 +610,6 @@
     font-family: UllikummiA;
     src: url('../../../cli/resources/fonts/UllikummiA.ttf') format('truetype');
   }
-  /* Пара «клинопись + транслитерация» держится вместе, между парами воздух. */
-  .cu-row {
-    margin-top: 1.25em;
-  }
-  .sheet > .cu-row:first-child {
-    margin-top: 0;
-  }
-  .cu {
-    /* За UllikummiA – остальной стек проекта: знаки, которых в нем нет, рисуют Noto и STIX. */
-    font-family: UllikummiA, var(--corpus), serif;
-    display: block;
-    font-size: 1.3em;
-    line-height: 1.15;
-    letter-spacing: 0.03em;
-    overflow-wrap: anywhere;
-  }
-  .t {
-    overflow-wrap: anywhere;
-    letter-spacing: 0.01em;
-    word-spacing: 0.14em;
-  }
-  [data-k='sum'] {
-    font-size: 0.92em;
-    letter-spacing: 0.05em;
-  }
-  [data-k='det'] {
-    margin-right: 0.05em;
-    color: var(--r-mute);
-    font-size: 0.66em;
-    line-height: 0;
-    vertical-align: 0.42em;
-  }
-  [data-k='lac'] {
-    color: var(--r-lac);
-  }
   .empty {
     margin: 3rem auto;
     max-width: 28rem;
@@ -400,23 +618,80 @@
     text-align: center;
   }
 
-  @media (max-width: 900px) {
-    .pdf span {
-      display: none;
-    }
+  aside {
+    margin: 1.5rem auto;
+    padding: 0 1.5rem;
+    max-width: 42rem;
+    overflow-wrap: anywhere;
   }
-  @media (max-width: 760px) {
+  .pages:focus {
+    outline: none;
+  }
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 1rem;
+    border-bottom: 1px solid var(--r-line);
+    font-variant-numeric: tabular-nums;
+    flex-wrap: wrap;
+  }
+  .find input {
+    flex: 1;
+    min-width: 6rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    border: 0;
+    border-bottom: 1px solid var(--r-line);
+  }
+  .find button {
+    padding: 0;
+  }
+  .find button:disabled {
+    color: var(--r-lac);
+  }
+  @container (max-width: 730px) {
     header {
-      gap: 0.5rem;
-      padding: 0.75rem 1rem;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      padding: 0.6rem 0.8rem;
+    }
+    .title {
+      flex-basis: calc(100% - 2.5rem);
+    }
+    .ctl {
+      flex-wrap: wrap;
+      flex: 1 0 100%;
+      justify-content: space-between;
     }
     .pg {
       min-width: 3.6rem;
     }
-    .sep,
-    .zb,
-    .z {
+    .sep {
       display: none;
+    }
+    .ctl .pdf {
+      padding: 0 0.25rem;
+    }
+  }
+  @container (max-width: 450px) {
+    .pdf span {
+      display: none;
+    }
+    .ctl {
+      gap: 0;
+    }
+    header button {
+      width: 1.6rem;
+      padding: 0;
+    }
+    .ctl .z {
+      min-width: 3rem;
+      padding: 0;
+    }
+    .sheet {
+      max-width: calc(100% - 1rem);
     }
   }
 </style>

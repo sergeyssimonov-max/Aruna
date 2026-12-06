@@ -1,6 +1,7 @@
-import type { CthNode, FragmentDoc, FragmentKey } from '../bindings'
+import type { CthNode, FragmentDoc, FragmentKey, ReaderAction } from '../bindings'
 
 export type {
+  ReaderAction,
   CthNode,
   FragmentDoc,
   FragmentKey,
@@ -13,6 +14,7 @@ export type {
 } from '../bindings'
 
 export interface ReaderApi {
+  menu?(handle: (action: ReaderAction) => void): Promise<() => void>
   tree(pkg: string): Promise<CthNode[]>
   fragment(pkg: string, key: FragmentKey): Promise<FragmentDoc>
   /** Открывает диалог сохранения и копирует готовый PDF из пакета. */

@@ -1,39 +1,42 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
-  import { watchSystemTheme } from '../theme.svelte'
+  import { onMount, tick, untrack } from 'svelte'
+  import { theme, watchSystemTheme } from '../theme.svelte'
   import Reader from './Reader.svelte'
   import Tree from './Tree.svelte'
-  import type { CthNode, FragmentDoc, FragmentKey, ReaderApi, WindowApi } from './types'
+  import { Pane } from './pane.svelte'
+  import { readSession, resolvePlace, sessionKey, type Place, type TreeState } from './session'
+  import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
-  interface Props {
-    /** Путь к собранному пакету: тот же, что отдает `corpus_location`. */
-    pkg: string
-    api: ReaderApi
-    /** Управление окном. Без него кнопки окна не рисуются. */
-    windowApi?: WindowApi
+  const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
+  const saved = untrack(() => readSession(pkg))
+  const primary = new Pane()
+  primary.message = 'Читаю корпус…'
+  let panels = $state.raw([primary])
+  let active = $state.raw(primary)
+  const readers = $state<{ focusText(): void; findText(): Promise<void> }[]>([])
+  let catalog: {
+    snapshot(): TreeState
+    restore(state: TreeState): Promise<void>
+    revealSelected(): Promise<void>
+    collapseAll(): void
+    focusSearch(): void
   }
-
-  const { pkg, api, windowApi }: Props = $props()
-
-  onMount(watchSystemTheme)
-
-  // Дерево на 24 тысячи фрагментов и документ с сотнями строк не должны становиться глубокими прокси.
   let tree = $state.raw<CthNode[]>([])
-  let doc = $state.raw<FragmentDoc | null>(null)
-  let selected = $state<FragmentKey | null>(null)
-  let message = $state('Читаю корпус…')
   let notice = $state('')
-  let collapsed = $state(false)
+  let collapsed = $state(saved.collapsed)
   let drawer = $state(false)
-
-  let ticket = 0
-  let disposed = false
-  let noticeTimer: ReturnType<typeof setTimeout> | undefined
-
   let width = $state(window.innerWidth)
+  let sidebar = $state(saved.width)
+  let numbers = $state(saved.numbers)
+  let bookmarks = $state.raw(saved.bookmarks)
+  let dialog: HTMLDialogElement
   const narrow = $derived(width <= 760)
   const treeShown = $derived(narrow ? drawer : !collapsed)
-  const describe = (e: unknown) => (e instanceof Error ? e.message : String(e))
+  const maxWidth = $derived(Math.max(315, Math.min(620, width - 440)))
+  let disposed = false
+  let ready = false
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined
+  let saveTimer: ReturnType<typeof setTimeout> | undefined
 
   function say(text: string) {
     if (disposed) return
@@ -42,79 +45,307 @@
     noticeTimer = setTimeout(() => (notice = ''), 3200)
   }
 
+  function save() {
+    clearTimeout(saveTimer)
+    if (!ready || !catalog || disposed) return
+    const last = active.place() ?? primary.place()
+    try {
+      localStorage.setItem(
+        sessionKey(pkg),
+        JSON.stringify({
+          last: last?.fingerprint ? last : saved.last,
+          bookmarks,
+          tree: catalog.snapshot(),
+          width: sidebar,
+          collapsed,
+          numbers,
+        }),
+      )
+    } catch {
+      say('Не удалось сохранить место чтения и закладки.')
+    }
+  }
+  function schedule() {
+    if (disposed || !ready) return
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(save, 180)
+  }
+
   function toggleTree() {
     if (narrow) drawer = !drawer
     else collapsed = !collapsed
+    schedule()
   }
 
-  onMount(() => {
-    api
-      .tree(pkg)
-      .then((t) => {
+  async function select(
+    key: FragmentKey,
+    restore?: Place,
+    direction?: 'Back' | 'Forward',
+    startup = false,
+  ) {
+    const pane = active
+    const ref = tree.find((g) => g.cth === key.cth)?.fragments.find((f) => f.id === key.id)
+    drawer = false
+    if (!(await pane.open(api, pkg, key, ref?.fingerprint ?? '', restore, direction))) return
+    await tick()
+    if (disposed || pane !== active) return
+    if (!startup) {
+      readers[panels.indexOf(pane)]?.focusText()
+      if (restore) await catalog.revealSelected()
+    }
+    schedule()
+  }
+
+  function jump(place: Place) {
+    const key = resolvePlace(tree, place)
+    if (!key) return say('Не удалось однозначно найти эту версию рукописи в библиотеке.')
+    void select(key, place)
+  }
+
+  function compare() {
+    if (panels.length === 2) {
+      panels[1].cancel()
+      panels = [primary]
+      active = primary
+    } else {
+      const second = new Pane()
+      second.mode = primary.mode
+      second.initial = { page: 0, line: 0, zoom: primary.position.zoom }
+      second.position = second.initial
+      panels = [primary, second]
+      active = second
+      if (!treeShown) toggleTree()
+    }
+    schedule()
+  }
+
+  async function action(cmd: ReaderAction) {
+    if (disposed || !ready || dialog.open) return
+    const reader = readers[panels.indexOf(active)]
+    switch (cmd) {
+      case 'Both':
+        active.mode = 'both'
+        break
+      case 'Text':
+        active.mode = 'text'
+        break
+      case 'Signs':
+        active.mode = 'signs'
+        break
+      case 'Numbers':
+        numbers = !numbers
+        break
+      case 'System':
+        theme.set(null)
+        break
+      case 'Light':
+        theme.set('light')
+        break
+      case 'Dark':
+        theme.set('dark')
+        break
+      case 'Find':
+        void reader?.findText()
+        break
+      case 'Compare':
+        compare()
+        break
+      case 'SearchTree':
+      case 'Reveal':
+      case 'Collapse':
+        if (!treeShown) toggleTree()
+        await tick()
         if (disposed) return
-        tree = t
-        message = 'Выберите фрагмент слева.'
+        if (cmd === 'SearchTree') catalog.focusSearch()
+        else if (cmd === 'Reveal') await catalog.revealSelected()
+        else catalog.collapseAll()
+        break
+      case 'Back':
+      case 'Forward': {
+        const target = active.previous(cmd)
+        if (target) await select(target.key, target, cmd)
+        else say('В этом направлении больше нет переходов.')
+        break
+      }
+      case 'Bookmark': {
+        const place = active.place()
+        if (!place?.fingerprint) return say('Сначала откройте рукопись.')
+        bookmarks = [
+          place,
+          ...bookmarks.filter(
+            (b) => !(b.key.id === place.key.id && b.page === place.page && b.line === place.line),
+          ),
+        ]
+        save()
+        say('Закладка добавлена.')
+        break
+      }
+      case 'Bookmarks':
+        dialog.showModal()
+        break
+    }
+    schedule()
+  }
+
+  onMount(watchSystemTheme)
+  onMount(() => {
+    let stop: (() => void) | undefined
+    void api
+      .menu?.((cmd) => void action(cmd))
+      .then((off) => {
+        if (disposed) off()
+        else stop = off
+      })
+      .catch(() => say('Не удалось подключить меню читалки.'))
+    void api
+      .tree(pkg)
+      .then(async (data) => {
+        if (disposed) return
+        tree = data
+        primary.message = 'Выберите фрагмент слева.'
+        await tick()
+        if (disposed) return
+        if (saved.tree) await catalog.restore(saved.tree)
+        if (disposed) return
+        ready = true
+        if (saved.last) {
+          const key = resolvePlace(tree, saved.last)
+          if (key) await select(key, saved.last, undefined, true)
+          else say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
+        }
       })
       .catch((e: unknown) => {
-        if (!disposed) message = describe(e)
+        if (!disposed) primary.message = e instanceof Error ? e.message : String(e)
       })
     return () => {
+      save()
       disposed = true
-      ticket++
+      stop?.()
+      for (const pane of panels) pane.cancel()
       clearTimeout(noticeTimer)
+      clearTimeout(saveTimer)
     }
   })
 
-  async function select(key: FragmentKey) {
-    selected = key
-    drawer = false
-    const mine = ++ticket // при быстром переборе отвечает только последний запрос
-    if (!doc) message = 'Открываю…'
+  async function pdf(pane: Pane) {
+    if (!pane.doc) return
     try {
-      const d = await api.fragment(pkg, key)
-      if (mine !== ticket) return
-      doc = d
-      message = ''
+      await api.savePdf(pkg, pane.doc.key)
     } catch (e) {
-      if (mine !== ticket) return
-      doc = null
-      message = describe(e)
+      say(e instanceof Error ? e.message : String(e))
     }
   }
-
-  async function pdf() {
-    if (!doc) return
-    try {
-      await api.savePdf(pkg, doc.key)
-    } catch (e) {
-      say(describe(e))
-    }
-  }
-
   function onkeydown(e: KeyboardEvent) {
+    if (dialog.open) return
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'b') {
       e.preventDefault()
       toggleTree()
-    } else if (e.key === 'Escape' && drawer) {
-      drawer = false
-    }
+    } else if (e.key === 'Escape' && drawer) drawer = false
+  }
+  function resize(value: number) {
+    sidebar = Math.min(maxWidth, Math.max(315, value))
+    schedule()
   }
 </script>
 
-<svelte:window {onkeydown} bind:innerWidth={width} />
+<svelte:window {onkeydown} bind:innerWidth={width} onpagehide={save} onblur={save} />
 
-<div class="screen" class:collapsed class:open={drawer}>
+<div
+  class="screen"
+  class:collapsed
+  class:open={drawer}
+  style:--sidebar="{Math.min(sidebar, maxWidth)}px"
+>
   <aside inert={!treeShown}>
-    <Tree {tree} {selected} onselect={select} />
+    <Tree
+      bind:this={catalog}
+      {tree}
+      selected={active.selected}
+      onselect={(key: FragmentKey) => void select(key)}
+      onchange={schedule}
+    />
+    <button
+      class="resize"
+      aria-label="Ширина дерева"
+      title="Перетащите границу или нажмите дважды для сброса"
+      onpointerdown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+      onpointermove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) resize(e.clientX)
+      }}
+      onkeydown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          resize(sidebar + (e.key === 'ArrowLeft' ? -15 : 15))
+        }
+      }}
+      ondblclick={() => resize(315)}
+    ></button>
   </aside>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="scrim" onclick={() => (drawer = false)}></div>
-  <main>
-    <Reader {doc} {message} {treeShown} ontree={toggleTree} onpdf={pdf} {windowApi} onfail={say} />
+  <main class:split={panels.length > 1} inert={narrow && drawer}>
+    {#each panels as pane, i (pane)}
+      <section
+        aria-label={i ? 'Вторая рукопись' : 'Основная рукопись'}
+        class:active={active === pane}
+        onpointerdown={() => {
+          active = pane
+        }}
+        onfocusin={() => {
+          active = pane
+        }}
+      >
+        {#key pane.revision}
+          <Reader
+            bind:this={readers[i]}
+            doc={pane.doc}
+            message={pane.message}
+            {treeShown}
+            ontree={toggleTree}
+            onpdf={() => void pdf(pane)}
+            {windowApi}
+            onfail={say}
+            active={active === pane}
+            secondary={i === 1}
+            mode={pane.mode}
+            onmode={(next: Pane['mode']) => {
+              pane.mode = next
+              schedule()
+            }}
+            allNumbers={numbers}
+            initial={pane.initial}
+            onposition={(p: Pane['position']) => {
+              pane.position = p
+              schedule()
+            }}
+          />
+        {/key}
+      </section>
+    {/each}
   </main>
-  {#if notice}
-    <div class="toast" role="status">{notice}</div>
-  {/if}
+  <dialog bind:this={dialog} aria-label="Закладки">
+    <header>Закладки<button onclick={() => dialog.close()}>Закрыть</button></header>
+    {#each bookmarks as mark (mark)}
+      <div class="mark">
+        <button
+          onclick={() => {
+            dialog.close()
+            jump(mark)
+          }}>{mark.caption}</button
+        >
+        <button
+          aria-label={'Удалить закладку ' + mark.caption}
+          onclick={() => {
+            bookmarks = bookmarks.filter((b) => b !== mark)
+            save()
+          }}>×</button
+        >
+      </div>
+    {:else}
+      <p>Чтобы сохранить место чтения, нажмите ⌘D.</p>
+    {/each}
+  </dialog>
+  {#if notice}<div class="toast" role="status">{notice}</div>{/if}
 </div>
 
 <style>
@@ -138,7 +369,7 @@
     display: grid;
     flex: 1;
     min-width: 0;
-    grid-template-columns: 21rem 1fr;
+    grid-template-columns: var(--sidebar) 1fr;
     height: 100svh;
     min-height: 0;
     color: var(--r-ink);
@@ -149,6 +380,97 @@
   main {
     min-width: 0;
     min-height: 0;
+  }
+  aside {
+    position: relative;
+  }
+  .resize {
+    position: absolute;
+    right: -4px;
+    width: 9px;
+    padding: 0;
+    top: 0;
+    bottom: 0;
+    background: transparent;
+    border: none;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 2;
+  }
+  .resize:focus-visible {
+    outline: 1px solid var(--r-mute);
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main > section {
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+  }
+  .split > section + section {
+    border-left: 1px solid var(--r-line);
+  }
+  .split > section.active::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--r-mute);
+    pointer-events: none;
+  }
+  dialog {
+    width: min(32rem, 80vw);
+    max-height: 70vh;
+    border: 1px solid var(--r-line);
+    border-radius: 12px;
+    background: var(--r-paper);
+    color: var(--r-ink);
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.28);
+  }
+  dialog header,
+  .mark {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+  }
+  .mark {
+    border-top: 1px solid var(--r-line);
+  }
+  dialog button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0.5rem;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  dialog button:hover {
+    background: var(--r-sel);
+  }
+  @media (max-width: 1200px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .resize {
+      display: none;
+    }
   }
   .scrim {
     display: none;

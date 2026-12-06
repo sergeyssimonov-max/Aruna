@@ -9,6 +9,7 @@ import type { CthNode, FragmentDoc, FragmentRef, ReaderApi, WindowApi } from './
 // jsdom не измеряет дерево и лист. Каждый тест получает своего наблюдателя.
 const disconnect = vi.fn()
 beforeEach(() => {
+  localStorage.clear()
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -188,7 +189,7 @@ describe('Reader', () => {
   it('пишет заголовок в одну строку: фрагмент и название CTH', () => {
     render(Reader, { ...props, doc: doc() })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'KBo 3.22|Proclamation of Anitta',
+      'KBo 3.22|CTH 1 · Proclamation of Anitta',
     )
   })
 

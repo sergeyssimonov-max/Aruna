@@ -83,7 +83,7 @@ vi.mock('./bindings', () => ({
     buildCorpus,
     cancelBuild,
   },
-  events: { buildProgress: { listen } },
+  events: { buildProgress: { listen }, readerAction: { listen: () => Promise.resolve(() => {}) } },
 }))
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open }))
 

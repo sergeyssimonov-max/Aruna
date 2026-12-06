@@ -2,7 +2,7 @@
   import ThemeToggle from './ThemeToggle.svelte'
   import type { FragmentMeta } from './types'
 
-  const { meta }: { meta: FragmentMeta | null } = $props()
+  const { meta, secondary = false }: { meta: FragmentMeta | null; secondary?: boolean } = $props()
 
   const dash = '–'
   const items = $derived<readonly (readonly [string, string | null])[]>(
@@ -30,7 +30,7 @@
       {/each}
     </dl>
   {/if}
-  <div class="corner"><ThemeToggle /></div>
+  {#if !secondary}<div class="corner"><ThemeToggle /></div>{/if}
 </footer>
 
 <style>

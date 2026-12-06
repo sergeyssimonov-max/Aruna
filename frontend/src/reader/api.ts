@@ -1,4 +1,4 @@
-import { commands } from '../bindings'
+import { commands, events } from '../bindings'
 import type { ReaderApi } from './types'
 
 async function unwrap<T>(
@@ -10,6 +10,7 @@ async function unwrap<T>(
 }
 
 export const readerApi: ReaderApi = {
+  menu: (handle) => events.readerAction.listen(({ payload }) => handle(payload)),
   tree: (pkg) => unwrap(commands.corpusTree(pkg)),
   fragment: (pkg, { cth, id }) => unwrap(commands.corpusFragment(pkg, cth, id)),
   async savePdf(pkg, { cth, id }) {
