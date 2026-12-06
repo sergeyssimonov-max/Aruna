@@ -80,7 +80,7 @@
 
 ### 3.2. Фронтенд
 
-[Svelte 5.59.2, Vite 8.3.8, TypeScript 6.0.3](../frontend/package.json).
+[Svelte 5.60.2, svelte-check 4.7.9, Vite 8.3.8 и TypeScript 6.0.3](../frontend/package.json).
 У окна порог `safari16`, у описи `safari13`. Установка из корня и во фронтенде
 раздельная. [Корневой lock-файл](../pnpm-lock.yaml) · [Фронтенд](../frontend/pnpm-lock.yaml).
 
