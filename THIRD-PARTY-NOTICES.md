@@ -1370,9 +1370,9 @@ Packages: 1435 – crates 759, npm 676. Distinct licence texts: 689. Requires re
 | strip-json-comments | 3.1.1 | npm | MIT | T4 |
 | supports-color | 7.2.0 | npm | MIT | T13 |
 | supports-color | 8.1.1 | npm | MIT | T4 |
-| svelte-check | 4.7.8 | npm | MIT | T164 |
+| svelte-check | 4.7.9 | npm | MIT | T164 |
 | svelte-eslint-parser | 1.10.1 | npm | MIT | T184 |
-| svelte | 5.59.2 | npm | MIT | T689 |
+| svelte | 5.60.2 | npm | MIT | T689 |
 | tar-stream | 3.2.0 | npm | MIT | T320 |
 | teex | 1.0.1 | npm | MIT | T400 |
 | text-decoder | 1.2.7 | npm | Apache-2.0 | T9 |
@@ -11593,7 +11593,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### T164
 
-SHA-256 `ada595bb2ec8d71616dde1b956edb8fbad63eadab32b8d9ab9310a1aef08e5c5`. Used by: @sveltejs/load-config 0.2.3 (LICENSE), svelte-check 4.7.8 (LICENSE).
+SHA-256 `ada595bb2ec8d71616dde1b956edb8fbad63eadab32b8d9ab9310a1aef08e5c5`. Used by: @sveltejs/load-config 0.2.3 (LICENSE), svelte-check 4.7.9 (LICENSE).
 
 ```text
 Copyright (c) 2020-Present [these people](https://github.com/sveltejs/language-tools/graphs/contributors) 
@@ -43175,7 +43175,7 @@ authorization of the copyright holder.
 
 ### T689
 
-SHA-256 `ed402323cd03e1bd096ad620548e05437207069df96272e2d9a98276aa443533`. Used by: svelte 5.59.2 (LICENSE.md).
+SHA-256 `ed402323cd03e1bd096ad620548e05437207069df96272e2d9a98276aa443533`. Used by: svelte 5.60.2 (LICENSE.md).
 
 ```text
 Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
