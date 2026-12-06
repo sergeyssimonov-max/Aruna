@@ -1,5 +1,8 @@
 //! Формы содержимого читалки на границе Specta.
-use aruna::pdf::layout::reading::{ReadingLine, Style};
+use aruna::pdf::layout::{
+    reading::{ReadingLine, Style},
+    Piece,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -15,10 +18,15 @@ pub(crate) struct CthNode {
 pub(crate) struct FragmentRef {
     pub id: String,
     pub label: String,
+    #[specta(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
     pub lang: Option<String>,
     pub corpus: Option<String>,
     pub editor: Option<String>,
     pub year: Option<String>,
+    #[specta(optional)]
+    pub fingerprint: String,
     pub editor_aliases: Vec<&'static str>,
 }
 
@@ -41,8 +49,14 @@ pub(crate) struct FragmentKey {
 pub(crate) struct FragmentDoc {
     pub key: FragmentKey,
     pub label: String,
+    #[specta(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
     pub cth: u32,
     pub cth_name: String,
+    #[specta(optional)]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<Part>,
     pub pages: Vec<Page>,
     pub meta: FragmentMeta,
     pub pdf: bool,
@@ -55,7 +69,14 @@ pub(crate) struct Page {
 }
 
 #[derive(Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Line {
+    #[specta(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[specta(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cu_parts: Option<Vec<Part>>,
     pub n: Option<u32>,
     pub cuneiform: Option<String>,
     pub words: Vec<Vec<Part>>,
@@ -65,6 +86,9 @@ pub(crate) struct Line {
 pub(crate) struct Part {
     pub t: String,
     pub k: PartKind,
+    #[specta(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<Vec<Vec<Part>>>,
 }
 
 #[derive(Serialize, Type, Clone, Copy, PartialEq)]
@@ -74,6 +98,9 @@ pub(crate) enum PartKind {
     Sum,
     Det,
     Lac,
+    Sup,
+    Sub,
+    Note,
 }
 
 impl From<Style> for PartKind {
@@ -87,19 +114,61 @@ impl From<Style> for PartKind {
     }
 }
 
-// Пробел в тексте разделяет слова, граница XML-элемента только меняет стиль.
-fn words(runs: Vec<(Style, String)>) -> Vec<Vec<Part>> {
+impl Part {
+    fn from_piece(style: Style, piece: Piece) -> Self {
+        let (k, t) = match piece {
+            Piece::Text(t) => (style.into(), t),
+            Piece::Sup(t) => (PartKind::Sup, t),
+            Piece::Sub(t) => (PartKind::Sub, t),
+            Piece::Tab => (style.into(), " ".into()),
+            Piece::Note(paragraphs) => {
+                let parts: Vec<Vec<Part>> = paragraphs.into_iter().map(parts).collect();
+                let t = parts
+                    .iter()
+                    .map(|p| plain(p))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                return Self {
+                    k: PartKind::Note,
+                    t,
+                    note: Some(parts),
+                };
+            }
+        };
+        Self { t, k, note: None }
+    }
+}
+
+pub(super) fn parts(pieces: Vec<Piece>) -> Vec<Part> {
+    pieces
+        .into_iter()
+        .map(|p| Part::from_piece(Style::Syllable, p))
+        .collect()
+}
+
+fn plain(parts: &[Part]) -> String {
+    parts.iter().map(|p| p.t.as_str()).collect()
+}
+
+// Сноска привязана к месту в слове. Пробелы внутри нее не делят слово.
+fn words(runs: Vec<(Style, Piece)>) -> Vec<Vec<Part>> {
     let mut words = Vec::new();
     let mut word = Vec::new();
-    for (kind, text) in runs {
-        for (i, part) in text.split(char::is_whitespace).enumerate() {
+    for (kind, piece) in runs {
+        let part = Part::from_piece(kind, piece);
+        if part.note.is_some() {
+            word.push(part);
+            continue;
+        }
+        for (i, text) in part.t.split(char::is_whitespace).enumerate() {
             if i > 0 && !word.is_empty() {
                 words.push(std::mem::take(&mut word));
             }
-            if !part.is_empty() {
+            if !text.is_empty() {
                 word.push(Part {
-                    t: part.into(),
-                    k: kind.into(),
+                    t: text.into(),
+                    k: part.k,
+                    note: None,
                 });
             }
         }
@@ -112,7 +181,8 @@ fn words(runs: Vec<(Style, String)>) -> Vec<Vec<Part>> {
 
 pub(super) fn pages(lines: Vec<ReadingLine>) -> Vec<Page> {
     let mut pages: Vec<Page> = Vec::new();
-    for mut line in lines {
+    for line in lines {
+        let mut exact_label = None;
         let mut n = None;
         let mut side = None;
         if let Some(label) = line.label {
@@ -131,7 +201,7 @@ pub(super) fn pages(lines: Vec<ReadingLine>) -> Vec<Page> {
             // Не превращаем 1′ в 1 и не теряем нестандартную подпись.
             if n.is_none() {
                 let exact = if side.is_some() { number } else { &label };
-                line.runs.insert(0, (Style::Syllable, format!("{exact} ")));
+                exact_label = Some(exact.to_owned());
             }
         }
         if pages
@@ -144,9 +214,12 @@ pub(super) fn pages(lines: Vec<ReadingLine>) -> Vec<Page> {
             });
         }
         if let Some(page) = pages.last_mut() {
+            let cu = parts(line.cuneiform);
             page.lines.push(Line {
                 n,
-                cuneiform: line.cuneiform,
+                label: exact_label,
+                cuneiform: (!cu.is_empty()).then(|| plain(&cu)),
+                cu_parts: cu.iter().any(|p| p.k != PartKind::Syl).then_some(cu),
                 words: words(line.runs),
             });
         }

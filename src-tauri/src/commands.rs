@@ -48,7 +48,10 @@ pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
             build::build_corpus,
             build::cancel_build
         ])
-        .events(tauri_specta::collect_events![BuildProgress])
+        .events(tauri_specta::collect_events![
+            BuildProgress,
+            crate::menu::ReaderAction
+        ])
 }
 
 #[cfg(test)]

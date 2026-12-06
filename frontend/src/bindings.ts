@@ -78,6 +78,7 @@ export const commands = {
 /** Events */
 export const events = {
 	buildProgress: makeEvent<BuildProgress, BuildProgress>("build-progress"),
+	readerAction: makeEvent<ReaderAction, ReaderAction>("reader-action"),
 };
 
 /* Types */
@@ -260,8 +261,10 @@ export type Fonts = {
 export type FragmentDoc = {
 	key: FragmentKey,
 	label: string,
+	detail?: string | null,
 	cth: number,
 	cthName: string,
+	notes?: Part[],
 	pages: Page[],
 	meta: FragmentMeta,
 	pdf: boolean,
@@ -282,10 +285,12 @@ export type FragmentMeta = {
 export type FragmentRef = {
 	id: string,
 	label: string,
+	detail?: string | null,
 	lang: string | null,
 	corpus: string | null,
 	editor: string | null,
 	year: string | null,
+	fingerprint?: string,
 	editorAliases: string[],
 };
 
@@ -296,6 +301,8 @@ export type GroupSize = {
 };
 
 export type Line = {
+	label?: string | null,
+	cuParts?: Part[] | null,
 	n: number | null,
 	cuneiform: string | null,
 	words: Part[][],
@@ -311,9 +318,10 @@ export type Page = {
 export type Part = {
 	t: string,
 	k: PartKind,
+	note?: Part[][] | null,
 };
 
-export type PartKind = "syl" | "sum" | "det" | "lac";
+export type PartKind = "syl" | "sum" | "det" | "lac" | "sup" | "sub" | "note";
 
 /**
  *  Сколько PDF построено и сколько отказано: `export::PdfCount` ядра.
@@ -326,6 +334,8 @@ export type PdfReport = {
 	built: number,
 	refused: number,
 };
+
+export type ReaderAction = "Both" | "Text" | "Signs" | "Numbers" | "System" | "Light" | "Dark" | "Find" | "SearchTree" | "Collapse" | "Reveal" | "Back" | "Forward" | "Bookmark" | "Bookmarks" | "Compare";
 
 /**
  *  Разложение фрагментов по группам CTH.

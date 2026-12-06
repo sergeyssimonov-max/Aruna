@@ -13,43 +13,33 @@ pub enum Style {
 #[derive(Default)]
 pub struct ReadingLine {
     pub label: Option<String>,
-    pub cuneiform: Option<String>,
-    pub runs: Vec<(Style, String)>,
+    pub cuneiform: Vec<Piece>,
+    pub runs: Vec<(Style, Piece)>,
 }
 
-fn plain(pieces: Vec<Piece>) -> String {
-    let mut out = String::new();
-    for piece in pieces {
-        match piece {
-            Piece::Text(t) | Piece::Sup(t) | Piece::Sub(t) => out.push_str(&t),
-            Piece::Tab => out.push(' '),
-            Piece::Note(paragraphs) => {
-                out.push_str(" (");
-                out.push_str(
-                    &paragraphs
-                        .into_iter()
-                        .map(plain)
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                );
-                out.push_str(") ");
-            }
+// Разметку внутри cu и lnr разбирает тот же Builder, что готовит PDF.
+// Границы параграфов сносок сохраняются в Piece::Note.
+fn displayed(value: &str, place: Where) -> Vec<Piece> {
+    let mut builder = Builder::new(place, None);
+    builder.fragment(value, place);
+    let mut out = Vec::new();
+    for line in builder.sections().into_iter().flatten() {
+        if !out.is_empty() {
+            out.push(Piece::Text(" ".into()));
         }
+        out.extend(line);
     }
     out
 }
 
-fn displayed(value: &str, place: Where) -> Option<String> {
-    let mut builder = Builder::new(place, None);
-    builder.fragment(value, place);
-    let s = builder
-        .sections()
-        .into_iter()
-        .flatten()
-        .map(plain)
-        .collect::<Vec<_>>()
-        .join(" ");
-    (!s.is_empty()).then_some(s)
+fn label(value: &str) -> Option<String> {
+    let mut words = Vec::new();
+    let parts = displayed(value, Where::Value);
+    for piece in &parts {
+        piece.texts(&mut words);
+    }
+    let text = words.concat();
+    (!text.is_empty()).then_some(text)
 }
 
 fn style(name: &str, outer: Style) -> Style {
@@ -74,25 +64,41 @@ struct Pending {
 impl Pending {
     fn finish(mut self, builder: Builder<'_>) -> Option<ReadingLine> {
         for (kind, items) in self.spans {
-            let text = plain(resolve(items, &builder.empty)).replace(SECTION, " ");
-            if !text.is_empty() {
-                self.line.runs.push((kind, text));
+            for mut piece in resolve(items, &builder.empty) {
+                if let Piece::Text(t) = &mut piece {
+                    if t.contains(SECTION) {
+                        *t = t.replace(SECTION, " ");
+                    }
+                }
+                self.line.runs.push((kind, piece));
             }
         }
         (self.line.label.is_some()
-            || self.line.cuneiform.is_some()
-            || self.line.runs.iter().any(|(_, s)| !s.trim().is_empty()))
+            || !self.line.cuneiform.is_empty()
+            || self.line.runs.iter().any(|(_, p)| match p {
+                Piece::Text(t) => !t.trim().is_empty(),
+                Piece::Tab => false,
+                _ => true,
+            }))
         .then_some(self.line)
     }
 }
 
-pub fn lines(doc: &Document<'_>) -> Vec<ReadingLine> {
+pub struct Manuscript {
+    pub notes: Vec<Piece>,
+    pub lines: Vec<ReadingLine>,
+}
+
+pub fn manuscript(doc: &Document<'_>) -> Manuscript {
+    let mut heading = Builder::new(Where::Body, None);
     let events = markup::events(doc);
     let mut out = Vec::new();
     let mut current = Pending::default();
     let mut builder = Builder::new(Where::Body, None);
     let mut stack = Vec::new();
     let mut in_text = false;
+    let mut in_transliteration = false;
+    let mut saw_line = false;
     let mut metadata = false;
     for event in &events {
         let outer = stack.last().copied().unwrap_or(Style::Syllable);
@@ -100,17 +106,23 @@ pub fn lines(doc: &Document<'_>) -> Vec<ReadingLine> {
             Event::Start(tag) => {
                 stack.push(style(&tag.local, outer));
                 match tag.local.as_ref() {
+                    // У ряда рукописей (KBo 44.17) строки продолжаются
+                    // после </text>, внутри того же раздела транслитерации.
+                    "div1" => in_transliteration = tag.attribute("type") == Some("transliteration"),
                     "text" => in_text = true,
-                    "Manuscripts" => metadata = true,
-                    "lb" | "l" if in_text => {
+                    "Manuscripts" if !saw_line => metadata = true,
+                    // Повторный блок может содержать саму транслитерацию
+                    // (KBo 64.205). Не смешиваем ее с предыдущей строкой.
+                    "Manuscripts" | "lb" | "l" if in_text || in_transliteration => {
+                        saw_line = true;
                         out.extend(current.finish(builder));
                         builder = Builder::new(Where::Body, None);
                         current = Pending::default();
-                        current.line.label = tag
-                            .attribute("lnr")
-                            .and_then(|v| displayed(v, Where::Value));
-                        current.line.cuneiform =
-                            tag.attribute("cu").and_then(|v| displayed(v, Where::Cu));
+                        current.line.label = tag.attribute("lnr").and_then(label);
+                        current.line.cuneiform = tag
+                            .attribute("cu")
+                            .map(|v| displayed(v, Where::Cu))
+                            .unwrap_or_default();
                         continue;
                     }
                     _ => {}
@@ -124,11 +136,20 @@ pub fn lines(doc: &Document<'_>) -> Vec<ReadingLine> {
                 if name == "text" {
                     in_text = false;
                 }
+                if name == "div1" {
+                    in_transliteration = false;
+                    saw_line = false;
+                }
                 continue;
             }
             Event::Text(_) => {}
         }
-        if !in_text || metadata {
+        if metadata && matches!(event, Event::Start(tag) if tag.local == "note") {
+            // Примечания к рукописи относятся ко всему тексту. Если поместить
+            // их в строку до первого lb, в читалке появится лишняя страница.
+            heading.event(event);
+        }
+        if !(in_text || in_transliteration) || metadata {
             continue;
         }
         let kind = stack.last().copied().unwrap_or(outer);
@@ -156,7 +177,14 @@ pub fn lines(doc: &Document<'_>) -> Vec<ReadingLine> {
         }
     }
     out.extend(current.finish(builder));
-    out
+    Manuscript {
+        notes: heading.sections().into_iter().flatten().flatten().collect(),
+        lines: out,
+    }
+}
+
+pub fn lines(doc: &Document<'_>) -> Vec<ReadingLine> {
+    manuscript(doc).lines
 }
 
 #[cfg(test)]
@@ -168,7 +196,11 @@ mod tests {
     }
 
     fn text(line: &ReadingLine) -> String {
-        line.runs.iter().map(|(_, part)| part.as_str()).collect()
+        let mut texts = Vec::new();
+        for (_, part) in &line.runs {
+            part.texts(&mut texts);
+        }
+        texts.concat()
     }
 
     #[test]
@@ -178,13 +210,26 @@ mod tests {
         );
         assert_eq!(page.len(), 3);
         assert_eq!(page[0].label.as_deref(), Some("Vs. 1′"));
-        assert_eq!(page[0].cuneiform.as_deref(), Some("𒀀"));
+        assert_eq!(page[0].cuneiform, [Piece::Text("𒀀".into())]);
         assert_eq!(text(&page[0]), "a-na");
         assert_eq!(page[1].label.as_deref(), Some("2"));
-        assert_eq!(page[1].cuneiform, None);
+        assert!(page[1].cuneiform.is_empty());
         assert_eq!(text(&page[1]), "nu");
         assert_eq!(page[2].label.as_deref(), Some("3"));
         assert!(page[2].runs.is_empty());
+    }
+
+    #[test]
+    fn continuation_lines_and_embedded_manuscript_text_stay_in_order() {
+        let lines = read(
+            r#"<doc><div1 type="transliteration"><text><lb lnr="1"/>A<Manuscripts><InvNr>Rs. 2</InvNr> <aGr>QA</aGr><corr c="?"/>-TI</Manuscripts></text><lb lnr="3" cu="𒀀"/>B<corr c="!"/></div1>footer</doc>"#,
+        );
+        assert_eq!(lines.len(), 3);
+        assert_eq!(text(&lines[0]), "A");
+        assert_eq!(text(&lines[1]), "Rs. 2 QA?-TI");
+        assert_eq!(text(&lines[2]), "B!");
+        assert_eq!(lines[2].label.as_deref(), Some("3"));
+        assert_eq!(lines[2].cuneiform, [Piece::Text("𒀀".into())]);
     }
 
     #[test]
@@ -207,6 +252,89 @@ mod tests {
         );
         assert_eq!(page.len(), 1);
         assert_eq!(page[0].label, None);
-        assert_eq!(text(&page[0]), "a b (𒀀 & x) [c] d");
+        assert!(matches!(page[0].runs[1].1, Piece::Tab));
+        assert_eq!(
+            page[0].runs[3].1,
+            Piece::Note(vec![vec![Piece::Text("𒀀 & x".into())]])
+        );
+        assert_eq!(text(&page[0]), "ab𒀀 & x[c] d");
+    }
+}
+
+#[cfg(test)]
+mod corpus {
+    use super::*;
+
+    // Сверяем последовательность индексов и абзацы каждой сноски. Заголовок и
+    // обычный текст здесь не сравниваем: у PDF и читалки разная верстка.
+    #[test]
+    #[ignore = "requires an exported TLHdig package in ARUNA_READER_PACKAGE"]
+    fn compare_reader_marks_to_pdf_model() {
+        use std::{fs, path::PathBuf};
+        let root = PathBuf::from(std::env::var_os("ARUNA_READER_PACKAGE").unwrap());
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+        let mut total = 0;
+        let mut refused = 0;
+        let mut notes = 0;
+        let mut upper = 0;
+        let mut lower = 0;
+        let mut mismatches = Vec::new();
+        for group in manifest["groups"].as_array().unwrap() {
+            for entry in group["documents"].as_array().unwrap() {
+                let file = entry["file"].as_str().unwrap();
+                let bytes = fs::read(root.join(file)).unwrap();
+                assert_eq!(crate::sha256::sha256_hex(&bytes), entry["sha256"]);
+                let doc = match Document::read(&bytes) {
+                    Ok(doc) => doc,
+                    Err(err) => {
+                        assert_eq!(
+                            entry["pdf"]["refused"],
+                            format!("the document model: {err}"),
+                            "{file}"
+                        );
+                        refused += 1;
+                        continue;
+                    }
+                };
+                assert!(entry["pdf"].is_string(), "{file}");
+                let rich = |p: &Piece| matches!(p, Piece::Note(_) | Piece::Sup(_) | Piece::Sub(_));
+                let pdf: Vec<_> = super::super::sections(&doc)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .filter(rich)
+                    .collect();
+                let manuscript = manuscript(&doc);
+                let reader: Vec<_> = manuscript
+                    .notes
+                    .into_iter()
+                    .chain(manuscript.lines.into_iter().flat_map(|line| {
+                        line.cuneiform
+                            .into_iter()
+                            .chain(line.runs.into_iter().map(|(_, p)| p))
+                    }))
+                    .filter(rich)
+                    .collect();
+                total += 1;
+                for part in &reader {
+                    match part {
+                        Piece::Note(_) => notes += 1,
+                        Piece::Sup(_) => upper += 1,
+                        Piece::Sub(_) => lower += 1,
+                        _ => unreachable!(),
+                    }
+                }
+                if reader != pdf {
+                    mismatches.push(file);
+                }
+            }
+        }
+        assert!(
+            total > 0 && mismatches.is_empty(),
+            "readable XML {total}, matching refusals {refused}, notes {notes}, superscripts {upper}, subscripts {lower}, differences {}: {:?}",
+            mismatches.len(),
+            &mismatches[..mismatches.len().min(10)]
+        );
     }
 }

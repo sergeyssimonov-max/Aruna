@@ -8,6 +8,7 @@ use aruna::{
 };
 use serde::Deserialize;
 use std::{
+    collections::HashMap,
     fs,
     io::Read,
     path::{Path, PathBuf},
@@ -37,6 +38,9 @@ pub(super) struct Entry {
     pub siglum: String,
     pub file: PathBuf,
     pub sha256: String,
+    source_entry: Option<PathBuf>,
+    #[serde(skip)]
+    pub detail: Option<String>,
     pdf: Option<Pdf>,
     #[serde(flatten)]
     pub meta: FragmentMeta,
@@ -92,7 +96,8 @@ impl Package {
     // трижды даже в одном CTH. Номер записи имеет смысл только в своей сборке.
     pub fn tree(self) -> Result<Vec<CthNode>, String> {
         let mut tree = Vec::with_capacity(self.groups.len());
-        for group in self.groups {
+        for mut group in self.groups {
+            group.distinguish();
             let cth = group.number()?;
             let fragments = group
                 .documents
@@ -109,6 +114,8 @@ impl Package {
                     FragmentRef {
                         id: format!("{}:{cth}:{i}", self.run.id),
                         label: doc.siglum,
+                        detail: doc.detail,
+                        fingerprint: doc.sha256,
                         lang,
                         corpus,
                         editor,
@@ -131,11 +138,12 @@ impl Package {
             .strip_prefix(&format!("{}:{cth}:", self.run.id))
             .and_then(|s| s.parse::<usize>().ok())
             .ok_or(NOT_FOUND)?;
-        let group = self
+        let mut group = self
             .groups
             .into_iter()
             .find(|g| g.number() == Ok(cth))
             .ok_or(NOT_FOUND)?;
+        group.distinguish();
         let dir = naming::dir_component(&group.label);
         let entry = group.documents.into_iter().nth(index).ok_or(NOT_FOUND)?;
         if entry.file.parent() != Some(Path::new(&dir))
@@ -148,6 +156,42 @@ impl Package {
 }
 
 impl Group {
+    // Различаем совпадения по корпусу, затем по имени исходного XML.
+    // Порядковый номер нужен только в старом или неполном манифесте.
+    fn distinguish(&mut self) {
+        let mut by_label = HashMap::<&str, Vec<usize>>::new();
+        for (index, doc) in self.documents.iter().enumerate() {
+            by_label.entry(&doc.siglum).or_default().push(index);
+        }
+        let duplicates: Vec<_> = by_label.into_values().filter(|ids| ids.len() > 1).collect();
+        for ids in duplicates {
+            let mut counts = HashMap::new();
+            for &i in &ids {
+                *counts.entry(&self.documents[i].meta.corpus).or_insert(0) += 1;
+            }
+            let details: Vec<_> = ids
+                .iter()
+                .map(|&i| {
+                    let doc = &self.documents[i];
+                    doc.detail_for(counts[&doc.meta.corpus] > 1)
+                })
+                .collect();
+            let mut repeats = HashMap::new();
+            for detail in &details {
+                *repeats.entry(detail).or_insert(0) += 1;
+            }
+            for (pos, (&i, detail)) in ids.iter().zip(&details).enumerate() {
+                self.documents[i].detail = Some(if detail.is_empty() {
+                    format!("№ {}", pos + 1)
+                } else if repeats[detail] > 1 {
+                    format!("{detail} · № {}", pos + 1)
+                } else {
+                    detail.clone()
+                });
+            }
+        }
+    }
+
     fn number(&self) -> Result<u32, String> {
         self.label
             .strip_prefix("CTH ")
@@ -157,6 +201,21 @@ impl Group {
 }
 
 impl Entry {
+    fn detail_for(&self, same_corpus: bool) -> String {
+        let corpus = self.meta.corpus.as_deref();
+        let source = self
+            .source_entry
+            .as_deref()
+            .and_then(Path::file_stem)
+            .and_then(|s| s.to_str())
+            .filter(|s| *s != self.siglum && (same_corpus || corpus.is_none()));
+        [corpus, source]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · ")
+    }
+
     pub fn pdf_path(&self, root: &Path) -> Option<PathBuf> {
         let Pdf::Ready(path) = self.pdf.as_ref()? else {
             return None;

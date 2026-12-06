@@ -26,9 +26,10 @@ fn fixture(xml: &[u8]) -> (tempfile::TempDir, String) {
 fn tree_keeps_homonyms_separate_and_shares_inventory_aliases() {
     let (_dir, pkg) = fixture(FIXTURE);
     let tree = corpus_tree(pkg.clone()).unwrap();
-    let row = json!({"id":"run:1:0","label":"test","lang":"Hit","corpus":"HAnn","editor":"DS","year":null,"editorAliases":["Daniel Schwemer"]});
+    let row = json!({"id":"run:1:0","label":"test","fingerprint":sha256_hex(FIXTURE),"detail":"HAnn · № 1","lang":"Hit","corpus":"HAnn","editor":"DS","year":null,"editorAliases":["Daniel Schwemer"]});
     let mut second = row.clone();
     second["id"] = json!("run:1:1");
+    second["detail"] = json!("HAnn · № 2");
     assert_eq!(
         to_value(tree).unwrap(),
         json!([{"cth":1,"name":"Proclamation of Anitta","fragments":[row,second]}])
@@ -49,7 +50,7 @@ fn fragment_dto_preserves_markup_and_missing_values() {
     assert_eq!(
         to_value(doc).unwrap(),
         json!({
-            "key":{"cth":1,"id":"run:1:0"},"cth":1,"cthName":"Proclamation of Anitta","label":"test","pdf":true,
+            "key":{"cth":1,"id":"run:1:0"},"cth":1,"cthName":"Proclamation of Anitta","label":"test","pdf":true,"detail":"HAnn · № 1",
             "meta":{"lang":"Hit","corpus":"HAnn","editor":"DS","year":null},
             "pages":[{"side":"obv.","lines":[{"n":1,"cuneiform":"𒀀▒","words":[
                 [{"t":"M","k":"det"},{"t":"ḫa-a+na","k":"syl"}],
@@ -151,4 +152,58 @@ fn installed_reader() {
         tree.len(),
         doc.pages.len()
     );
+}
+
+#[test]
+fn rich_text_keeps_line_labels_indices_and_notes_at_their_anchors() {
+    let xml = r#"<AOxml><text><Manuscripts>header<note c="title note"/></Manuscripts><lb lnr="rev. 1′" cu="𒀀&lt;corr c='x'/&gt;"/>A<subscr c="7"/><materlect c="a"/><note c="&lt;P_f_1&gt;first paragraph&lt;/P_f_1&gt;&lt;P_f_2&gt;B&lt;subscr c='2'/&gt;&lt;/P_f_2&gt;"/>C</text></AOxml>"#;
+    let (_dir, pkg) = fixture(xml.as_bytes());
+    let doc = corpus_fragment(pkg, 1, "run:1:0".into()).unwrap();
+    let line = &doc.pages[0].lines[0];
+    assert_eq!(doc.notes[0].t, "title note");
+    assert_eq!(doc.pages.len(), 1);
+    assert_eq!(doc.pages[0].side.as_deref(), Some("rev."));
+    assert_eq!(line.label.as_deref(), Some("1′"));
+    assert_eq!(line.cuneiform.as_deref(), Some("𒀀x"));
+    assert_eq!(
+        to_value(&line.cu_parts).unwrap(),
+        json!([{"k":"syl","t":"𒀀"},{"k":"sup","t":"x"}])
+    );
+    assert_eq!(
+        to_value(&line.words).unwrap(),
+        json!([[
+            {"k":"syl","t":"A"},{"k":"sub","t":"7"},{"k":"sup","t":"a"},
+            {"k":"note","t":"first paragraph\nB2","note":[
+                [{"k":"syl","t":"first paragraph"}],
+                [{"k":"syl","t":"B"},{"k":"sub","t":"2"}]
+            ]},{"k":"syl","t":"C"}
+        ]])
+    );
+}
+
+#[test]
+fn duplicate_sigla_show_only_the_needed_source_details() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let path = Path::new(&pkg).join("manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let docs = manifest["groups"][0]["documents"].as_array_mut().unwrap();
+    docs[0]["corpus"] = json!("TLH");
+    docs[1]["corpus"] = json!("SVH");
+    let mut last = docs[1].clone();
+    last["source_entry"] = json!("archive/CTH 76_XML_SVH/KBo 19.73a+.xml");
+    docs.push(last);
+    fs::write(path, manifest.to_string()).unwrap();
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let labels: Vec<_> = tree[0]
+        .fragments
+        .iter()
+        .map(|f| f.detail.as_deref())
+        .collect();
+    assert_eq!(
+        labels,
+        [Some("TLH"), Some("SVH"), Some("SVH · KBo 19.73a+")]
+    );
+    let doc = corpus_fragment(pkg, 1, "run:1:2".into()).unwrap();
+    assert_eq!(doc.detail.as_deref(), labels[2]);
 }

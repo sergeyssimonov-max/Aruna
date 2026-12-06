@@ -28,7 +28,8 @@ pub(super) fn corpus_fragment(pkg: String, cth: u32, id: String) -> Result<Fragm
         return Err(XML_ERROR.into());
     }
     let doc = Document::read(&bytes).map_err(|_| XML_ERROR)?;
-    let pages = dto::pages(reading::lines(&doc));
+    let manuscript = reading::manuscript(&doc);
+    let pages = dto::pages(manuscript.lines);
     if pages.is_empty() {
         return Err(XML_ERROR.into());
     }
@@ -36,9 +37,11 @@ pub(super) fn corpus_fragment(pkg: String, cth: u32, id: String) -> Result<Fragm
         key: FragmentKey { cth, id },
         cth,
         cth_name: package::title(cth),
+        notes: dto::parts(manuscript.notes),
         pages,
         pdf: entry.pdf_path(root).is_some(),
         label: entry.siglum,
+        detail: entry.detail,
         meta: entry.meta,
     })
 }
