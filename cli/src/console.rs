@@ -837,9 +837,17 @@ mod tests {
             let port = listener.local_addr().expect("addr").port();
             let proxy = std::thread::spawn(move || {
                 let (mut conn, _) = listener.accept().expect("accept");
-                let mut buf = [0u8; 1024];
-                let _ = conn.read(&mut buf);
-                let _ = conn.write_all(format!("HTTP/1.1 {status}\r\n\r\n").as_bytes());
+                // Один read может вернуть только начало CONNECT.
+                let mut head = [0u8; 4096];
+                let mut len = 0;
+                while !head[..len].ends_with(b"\r\n\r\n") {
+                    conn.read_exact(&mut head[len..len + 1])
+                        .expect("read CONNECT headers");
+                    len += 1;
+                }
+                assert!(head[..len].starts_with(b"CONNECT aruna-proxy-test.invalid:443 "));
+                conn.write_all(format!("HTTP/1.1 {status}\r\n\r\n").as_bytes())
+                    .expect("reply");
             });
             let agent = ureq::Agent::config_builder()
                 .proxy(Some(
@@ -851,7 +859,7 @@ mod tests {
                 .get("https://aruna-proxy-test.invalid/")
                 .call()
                 .expect_err("the proxy lets nothing through");
-            let _ = proxy.join();
+            proxy.join().expect("proxy");
             (network(&err), err.to_string())
         };
         let (told, err) = refused_by("502 Bad Gateway");
