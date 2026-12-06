@@ -1,4 +1,4 @@
-// Выбор читалки сохраняется между запусками и не меняет тему основного окна.
+// Читалка и окно сборки используют одно хранилище WKWebView.
 export type Theme = 'light' | 'dark'
 
 const KEY = 'aruna.theme'
@@ -18,16 +18,29 @@ function read(): Theme | null {
 let choice = $state<Theme | null>(read())
 let system = $state(systemTheme()?.matches ?? false)
 
+function apply(next: Theme | null) {
+  choice = next
+  if (next) document.documentElement.dataset.theme = next
+  else delete document.documentElement.dataset.theme
+}
+
+/** Событие storage приходит только в другие окна того же источника. */
+export function watchThemeChoice() {
+  const sync = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) apply(read())
+  }
+  window.addEventListener('storage', sync)
+  apply(read())
+  return () => window.removeEventListener('storage', sync)
+}
+
 export const theme = {
-  get override() {
-    return choice
-  },
   /** Действующая тема: явный выбор или то, что говорит система. */
   get current(): Theme {
     return choice ?? (system ? 'dark' : 'light')
   },
   set(next: Theme) {
-    choice = next
+    apply(next)
     try {
       localStorage.setItem(KEY, next)
     } catch {

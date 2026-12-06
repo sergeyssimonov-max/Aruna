@@ -1,23 +1,27 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
 import ReaderScreen from './ReaderScreen.svelte'
 import Tree from './Tree.svelte'
 import type { CthNode, FragmentDoc, FragmentRef, ReaderApi, WindowApi } from './types'
 
-// jsdom не знает ResizeObserver, на котором стоит `bind:clientHeight` дерева.
-beforeAll(() => {
+// jsdom не измеряет дерево и лист. Каждый тест получает своего наблюдателя.
+const disconnect = vi.fn()
+beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
       observe() {}
       unobserve() {}
-      disconnect() {}
+      disconnect = disconnect
     },
   )
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const doc = (pdf = true): FragmentDoc => ({
   key: { cth: 1, id: 'KBo 3.22' },
@@ -132,6 +136,36 @@ describe('Tree', () => {
     expect(screen.getByText('KBo 3.22')).toBeInTheDocument()
   })
 
+  it('находит Hat в любом месте списка и отличает язык от совпадения в названии', async () => {
+    const group = {
+      cth: 450,
+      name: 'Funerary rituals (šalliš waštaiš)',
+      fragments: [
+        frag('KBo 25.184', { lang: 'Hit, Hat' }),
+        frag('KUB 30.21+', { lang: 'Hit, Hat, Sum' }),
+        frag('другой', { lang: 'Hit' }),
+      ],
+    }
+    render(Tree, { tree: [cths[1], group], selected: null, onselect: vi.fn() })
+    const input = screen.getByRole('searchbox')
+    await userEvent.type(input, 'Hat')
+    expect(screen.getByText('KUB 1.1')).toBeInTheDocument()
+    expect(screen.getByText('KBo 25.184')).toBeInTheDocument()
+    expect(screen.getByText('KUB 30.21+')).toBeInTheDocument()
+    expect(screen.queryByText('другой')).not.toBeInTheDocument()
+    await userEvent.clear(input)
+    await userEvent.type(input, 'lang:Hat')
+    expect(screen.queryByText('KUB 1.1')).not.toBeInTheDocument()
+    expect(screen.getByText('KUB 30.21+')).toBeInTheDocument()
+  })
+
+  it('принимает клавиатурное написание индексов в названиях CTH, как опись', async () => {
+    const tree = [{ ...cths[0], name: 'Sᵃ UR.GI₇' }]
+    render(Tree, { tree, selected: null, onselect: vi.fn() })
+    await userEvent.type(screen.getByRole('searchbox'), 'Sa UR.GI7')
+    expect(screen.getByText('KBo 3.22')).toBeInTheDocument()
+  })
+
   it('не склеивает соседние столбцы в один запрос', async () => {
     render(Tree, { tree: cths, selected: null, onselect: vi.fn() })
     // конец sigla «KBo 3.22» и начало lang «Hit» в разных ячейках: вместе их не найти
@@ -196,6 +230,13 @@ describe('Reader', () => {
     expect(screen.queryByLabelText('Реквизиты документа')).not.toBeInTheDocument()
   })
 
+  it('сохраняет все языки и порядок из описи в нижней строке', () => {
+    const fragment = doc()
+    fragment.meta.lang = 'Hit, Hat, Sum'
+    render(Reader, { ...props, doc: fragment })
+    expect(screen.getByLabelText('Реквизиты документа')).toHaveTextContent('Hit, Hat, Sum')
+  })
+
   it('листает страницы и не выходит за края', async () => {
     render(Reader, { ...props, doc: doc() })
     expect(screen.getByText('Vs. · 1 / 2')).toBeInTheDocument()
@@ -203,6 +244,15 @@ describe('Reader', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
     expect(screen.getByText('Rs. · 2 / 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Следующая страница' })).toBeDisabled()
+  })
+
+  it('отключает наблюдение за листом при перелистывании и закрытии', async () => {
+    disconnect.mockClear()
+    const { unmount } = render(Reader, { ...props, doc: doc() })
+    await userEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
+    expect(disconnect).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(disconnect).toHaveBeenCalledTimes(2)
   })
 
   it('меняет масштаб и возвращает 100%', async () => {
@@ -254,21 +304,23 @@ describe('ReaderScreen', () => {
     savePdf: vi.fn().mockResolvedValue(undefined),
   })
 
-  it('меняет тему только внутри читалки и снимает слушатель при закрытии', async () => {
+  it('меняет тему окна и снимает слушатель при закрытии', async () => {
     const addEventListener = vi.fn()
     const removeEventListener = vi.fn()
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener, removeEventListener }))
-    try {
-      const { container, unmount } = render(ReaderScreen, { pkg: '/p', api: api() })
-      expect(addEventListener).toHaveBeenCalledExactlyOnceWith('change', expect.any(Function))
-      await userEvent.click(screen.getByRole('radio', { name: 'Ночная тема' }))
-      expect(container.querySelector('.screen')).toHaveAttribute('data-theme', 'dark')
-      expect(document.documentElement).not.toHaveAttribute('data-theme')
-      unmount()
-      expect(removeEventListener.mock.calls).toEqual(addEventListener.mock.calls)
-    } finally {
-      vi.unstubAllGlobals()
-    }
+    const { unmount } = render(ReaderScreen, { pkg: '/p', api: api() })
+    expect(addEventListener).toHaveBeenCalledExactlyOnceWith('change', expect.any(Function))
+    const change = addEventListener.mock.calls[0][1] as (event: { matches: boolean }) => void
+    change({ matches: true })
+    const night = screen.getByRole('radio', { name: 'Ночная тема' })
+    await vi.waitFor(() => expect(night).toBeChecked())
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+    await userEvent.click(night)
+    change({ matches: false })
+    expect(night).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    unmount()
+    expect(removeEventListener.mock.calls).toEqual(addEventListener.mock.calls)
   })
 
   it('открывает фрагмент из дерева и сворачивает дерево по ⌘B', async () => {

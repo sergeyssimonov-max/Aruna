@@ -67,6 +67,10 @@
     text-overflow: ellipsis;
     user-select: text;
   }
+  dl > div:first-child dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .corner {
     margin-left: auto;
   }

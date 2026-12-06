@@ -28,7 +28,7 @@ describe('ThemeToggle', () => {
     render(ThemeToggle)
     await userEvent.click(screen.getByRole('radio', { name: 'Дневная тема' }))
     expect(screen.getByRole('radio', { name: 'Дневная тема' })).toBeChecked()
-    expect(document.documentElement.dataset.theme).toBeUndefined()
+    expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem('aruna.theme')).toBe('light')
   })
 
@@ -36,7 +36,7 @@ describe('ThemeToggle', () => {
     render(ThemeToggle)
     await userEvent.click(screen.getByRole('radio', { name: 'Ночная тема' }))
     expect(screen.getByRole('radio', { name: 'Ночная тема' })).toBeChecked()
-    expect(document.documentElement.dataset.theme).toBeUndefined()
+    expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('aruna.theme')).toBe('dark')
   })
 })

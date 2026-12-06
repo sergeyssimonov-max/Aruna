@@ -79,6 +79,29 @@
     return { destroy: () => node.removeEventListener('wheel', h) }
   }
 
+  // После переноса самая длинная строка может оказаться короче колонки.
+  // Сдвигаем весь лист вместе с номерами, сохраняя единый левый край строк.
+  function centerText(sheet: HTMLElement) {
+    const range = document.createRange()
+    function align() {
+      const box = sheet.getBoundingClientRect()
+      let left = Infinity
+      let right = -Infinity
+      for (const text of sheet.querySelectorAll('.cu, .t')) {
+        range.selectNodeContents(text)
+        const bounds = range.getBoundingClientRect()
+        if (!bounds.width) continue
+        left = Math.min(left, bounds.left)
+        right = Math.max(right, bounds.right)
+      }
+      const shift = left < right ? (box.left + box.right - left - right) / 2 : 0
+      sheet.style.transform = `translateX(${shift}px)`
+    }
+    const observer = new ResizeObserver(align)
+    observer.observe(sheet)
+    return { destroy: () => observer.disconnect() }
+  }
+
   // Настоящий пробел между словами: текст должен копироваться целиком, а не склеиваться.
   const space = ' '
 
@@ -169,24 +192,26 @@
   {#key id}
     <div class="pages" bind:this={stage} use:wheelzoom>
       {#if doc && page}
-        <article class="sheet" style:--z={zoom}>
-          {#each page.lines as line, i (i)}
-            {#if line.cuneiform}
-              <div class="ln cu-row">
-                <span class="n"></span>
-                <span class="cu" lang="hit-Xsux">{line.cuneiform}</span>
+        {#key page}
+          <article class="sheet" style:--z={zoom} use:centerText>
+            {#each page.lines as line, i (i)}
+              {#if line.cuneiform}
+                <div class="ln cu-row">
+                  <span class="n"></span>
+                  <span class="cu" lang="hit-Xsux">{line.cuneiform}</span>
+                </div>
+              {/if}
+              <div class="ln">
+                <span class="n">{line.n !== null && showNumber(line.n) ? line.n : ''}</span>
+                <span class="t"
+                  >{#each line.words as word, w (w)}<span class="w"
+                      >{#each word as p, k (k)}<span data-k={p.k}>{p.t}</span>{/each}</span
+                    >{space}{/each}</span
+                >
               </div>
-            {/if}
-            <div class="ln">
-              <span class="n">{line.n !== null && showNumber(line.n) ? line.n : ''}</span>
-              <span class="t"
-                >{#each line.words as word, w (w)}<span class="w"
-                    >{#each word as p, k (k)}<span data-k={p.k}>{p.t}</span>{/each}</span
-                  >{space}{/each}</span
-              >
-            </div>
-          {/each}
-        </article>
+            {/each}
+          </article>
+        {/key}
       {:else if message}
         <p class="empty">{message}</p>
       {/if}
@@ -297,8 +322,10 @@
   }
   /* Засечки только здесь: хеттский текст на рабочем поле. */
   .sheet {
-    width: calc(100% - 3rem);
-    max-width: calc(42rem * var(--z));
+    /* Центрируем блок по самой длинной строке. Справа оставляем
+       такое же место, какое слева занимают номера строк. */
+    width: fit-content;
+    max-width: min(calc(100% - 3rem), calc(42rem * var(--z)));
     margin: 3rem auto 5rem;
     font-family: var(--r-serif);
     font-size: calc(1.2rem * var(--z));
@@ -309,7 +336,7 @@
   }
   .ln {
     display: grid;
-    grid-template-columns: 2.6em 1fr;
+    grid-template-columns: 2.6em minmax(0, 1fr) 2.6em;
     align-items: baseline;
   }
   .n {
@@ -347,6 +374,7 @@
     overflow-wrap: anywhere;
   }
   .t {
+    overflow-wrap: anywhere;
     letter-spacing: 0.01em;
     word-spacing: 0.14em;
   }

@@ -34,7 +34,10 @@
   const index = $derived(
     tree.map((node) => ({
       node,
-      head: fold(`CTH ${node.cth}\n${node.name}`),
+      head: fold(
+        `CTH ${node.cth}\n${node.name}\n${node.name.replace(/[ᵃ₀-₉]/g, (c) => c.normalize('NFKD'))}`,
+      ),
+      languages: node.fragments.map((f) => f.lang?.toLowerCase().split(', ')),
       texts: node.fragments.map((f) =>
         fold(
           [f.label, f.lang, f.corpus, [f.editor, ...f.editorAliases].join(' '), f.year]
@@ -47,10 +50,13 @@
 
   const rows = $derived.by<Row[]>(() => {
     const q = fold(query.trim())
+    const language = q.startsWith('lang:') ? q.slice(5).trim() : ''
     const out: Row[] = []
-    for (const { node, head, texts } of index) {
-      const headHit = q !== '' && head.includes(q)
-      const frags = node.fragments.filter((_, i) => q === '' || headHit || texts[i].includes(q))
+    for (const { node, head, texts, languages } of index) {
+      const headHit = !language && q !== '' && head.includes(q)
+      const frags = language
+        ? node.fragments.filter((_, i) => languages[i]?.includes(language))
+        : node.fragments.filter((_, i) => q === '' || headHit || texts[i].includes(q))
       if (q !== '' && !headHit && frags.length === 0) continue
       const isOpen = q !== '' || open.has(node.cth)
       out.push({ kind: 'cth', node, open: isOpen, shown: frags.length })
@@ -129,8 +135,9 @@
   <div class="search">
     <input
       type="search"
-      placeholder="CTH, siglum, lang, corpus, editor…"
+      placeholder="CTH, siglum, lang, corpus, editor"
       aria-label="Поиск по всем атрибутам"
+      title="Для поиска только по языку введите, например, lang:Hat"
       autocomplete="off"
       spellcheck="false"
       bind:value={query}

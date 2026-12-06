@@ -248,6 +248,29 @@ const markupWithoutLimits: XmlSummary = {
   objected_to: 0,
 }
 
+it('окно пересборки читает выбор читалки и реагирует на его изменение до закрытия', async () => {
+  const root = document.documentElement
+  const key = 'aruna.theme'
+  try {
+    localStorage.setItem(key, 'dark')
+    const builder = await overPackage()
+    expect(root.dataset.theme).toBe('dark')
+    expect(builder.querySelector('[role=radiogroup]')).toBeNull()
+    localStorage.setItem(key, 'light')
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'light' }))
+    expect(root.dataset.theme).toBe('light')
+    localStorage.removeItem(key)
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+    expect(root.dataset.theme).toBeUndefined()
+    cleanup()
+    localStorage.setItem(key, 'dark')
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'dark' }))
+    expect(root.dataset.theme).toBeUndefined()
+  } finally {
+    localStorage.removeItem(key)
+  }
+})
+
 /** Окно пересборки над готовым пакетом. */
 async function overPackage(
   stats: CorpusStats = bare,

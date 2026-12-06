@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { watchThemeChoice } from './theme.svelte'
   import ReaderScreen from './reader/ReaderScreen.svelte'
   import { readerApi } from './reader/api'
   import type { Stage } from './bindings'
@@ -11,6 +12,7 @@
   const { mode = 'startup' }: { mode?: 'startup' | 'rebuild' } = $props()
   const state = new WindowState()
   const { subscribe, load, build, pickFolder, stop, reveal } = windowActions(state)
+  onMount(watchThemeChoice)
   onMount(() => {
     const unsubscribe = subscribe()
     void load(mode)

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { theme, watchSystemTheme } from '../theme.svelte'
+  import { watchSystemTheme } from '../theme.svelte'
   import Reader from './Reader.svelte'
   import Tree from './Tree.svelte'
   import type { CthNode, FragmentDoc, FragmentKey, ReaderApi, WindowApi } from './types'
@@ -103,7 +103,7 @@
 
 <svelte:window {onkeydown} bind:innerWidth={width} />
 
-<div class="screen" data-theme={theme.override} class:collapsed class:open={drawer}>
+<div class="screen" class:collapsed class:open={drawer}>
   <aside inert={!treeShown}>
     <Tree {tree} {selected} onselect={select} />
   </aside>
@@ -118,25 +118,6 @@
 </div>
 
 <style>
-  /* Явный выбор действует только в пределах читалки. */
-  .screen[data-theme='light'] {
-    color-scheme: light;
-    --text: #6b6375;
-    --text-h: #08060d;
-    --bg: #fff;
-    --control: #d9d8dc;
-    --control-hover: #b9b8be;
-  }
-
-  .screen[data-theme='dark'] {
-    color-scheme: dark;
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --control: #3a3c47;
-    --control-hover: #565964;
-  }
-
   /*
    * Токены экрана выведены из палитры `app.css`: текст, заголовок, фон и рамка контрола.
    * Без явного выбора экран наследует системную тему.
@@ -157,7 +138,7 @@
     display: grid;
     flex: 1;
     min-width: 0;
-    grid-template-columns: 15rem 1fr;
+    grid-template-columns: 21rem 1fr;
     height: 100svh;
     min-height: 0;
     color: var(--r-ink);
@@ -198,7 +179,8 @@
     }
     aside {
       position: fixed;
-      inset: 0 20% 0 0;
+      inset: 0 auto 0 0;
+      width: min(100%, max(21rem, 80%));
       z-index: 5;
       background: var(--r-paper);
       transform: translateX(-102%);
