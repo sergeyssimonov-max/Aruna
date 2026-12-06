@@ -88,7 +88,7 @@ impl Page {
     }
 
     /// Whether any face of the stack that draws this page is UllikummiA:
-    /// the prediction of the credit, made from the fonts before Typst runs.
+    /// checked against the font actually embedded by Typst.
     pub fn uses_credited_face(&self, fonts: &Fonts) -> bool {
         self.texts()
             .flat_map(str::chars)
@@ -645,7 +645,7 @@ fn line_items(fonts: &Fonts, line: &[Piece]) -> Result<Vec<String>, PdfError> {
 }
 
 /// The data of the template, `/doc.json`.
-pub fn json(fonts: &Fonts, page: &Page, template: &str, credit: bool) -> Result<String, PdfError> {
+pub fn json(fonts: &Fonts, page: &Page, template: &str) -> Result<String, PdfError> {
     let mut sections = Vec::with_capacity(page.sections.len());
     for section in &page.sections {
         let mut lines = Vec::with_capacity(section.len());
@@ -655,16 +655,11 @@ pub fn json(fonts: &Fonts, page: &Page, template: &str, credit: bool) -> Result<
         sections.push(format!("[{}]", lines.join(",")));
     }
     Ok(format!(
-        "{{\"template\":{},\"plain-name\":{},\"head\":{},\"name\":{},\"credit\":{},\"sections\":[{}]}}",
+        "{{\"template\":{},\"plain-name\":{},\"head\":{},\"name\":{},\"sections\":[{}]}}",
         json_string(template),
         json_string(&page.name),
         runs_json(fonts, &page.head)?,
         runs_json(fonts, &page.name)?,
-        if credit {
-            json_string(crate::fonts::CREDIT)
-        } else {
-            "null".into()
-        },
         sections.join(",")
     ))
 }

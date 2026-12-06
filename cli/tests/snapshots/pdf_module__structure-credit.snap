@@ -1,8 +1,9 @@
 ---
 source: cli/tests/pdf_module.rs
+assertion_line: 381
 expression: structure(&r.pdf)
 ---
 info Title: credit
-info Keywords: aruna-pdf-template 2
+info Keywords: aruna-pdf-template 3
 info Creator: Aruna {version}
-page 1: 595.28 × 841.89 pt, 136 glyphs, fonts LEFAKY+UllikummiA, QIGYIM+NotoSerif-Bold, SXVFKK+NotoSerif-Regular
+page 1: 595.28 × 841.89 pt, 58 glyphs, fonts LEFAKY+UllikummiA, LUJFAW+NotoSerif-Regular, QIGYIM+NotoSerif-Bold

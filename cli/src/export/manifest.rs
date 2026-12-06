@@ -1326,7 +1326,7 @@ mod tests {
     fn the_head_names_the_run_and_what_it_is_made_of() {
         let version = env!("CARGO_PKG_VERSION");
         let expected = format!(
-            "  \"run\": {{\n    \"id\": \"{}\",\n    \"aruna\": \"{version}\",\n    \"template\": \"aruna-pdf-template 2\"\n  }},\n",
+            "  \"run\": {{\n    \"id\": \"{}\",\n    \"aruna\": \"{version}\",\n    \"template\": \"aruna-pdf-template 3\"\n  }},\n",
             run_id("abc123", version, crate::pdf::TEMPLATE_VERSION)
         );
         assert!(manifest().contains(&expected), "{}", manifest());
@@ -1361,7 +1361,7 @@ mod tests {
             let pdf = entry.find("\"pdf\": ").expect(entry);
             // The entry is cut at its first `}`, the close of this object.
             let completeness = entry
-                .find("\"completeness\": { \"world\": \"passed\", \"labels\": \"passed\", \"clusters\": \"passed\", \"credit\": \"passed\" ")
+                .find("\"completeness\": { \"world\": \"passed\", \"labels\": \"passed\", \"clusters\": \"passed\", \"font\": \"passed\" ")
                 .expect(entry);
             assert!(sha < source && source < named && named < pdf, "{entry}");
             assert!(pdf < completeness, "{entry}");

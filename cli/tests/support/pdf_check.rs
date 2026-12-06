@@ -149,12 +149,7 @@ impl Checked {
     /// Whether the credit is where the decision puts it: once, on page one,
     /// in a file that embeds UllikummiA, and nowhere in a file that does not.
     pub fn credit_ok(&self) -> bool {
-        let total: usize = self.credit_pages.iter().sum();
-        if self.ullikummi_embedded {
-            total == 1 && self.credit_pages.first() == Some(&1)
-        } else {
-            total == 0
-        }
+        self.credit_pages.iter().sum::<usize>() == 0
     }
 
     /// The stream's code points and the source's are one multiset: nothing
@@ -580,7 +575,7 @@ pub fn tree_text(xml: &str) -> String {
 
 /// The tag tree the document model gives through the map of `template.typ`
 /// (see the table at its head).
-pub fn expected_tree(fonts: &Fonts, page: &Page, credit: bool) -> String {
+pub fn expected_tree(fonts: &Fonts, page: &Page, _credit: bool) -> String {
     fn text(out: &mut String, buf: &mut String) {
         out.push_str(&escape(&squeeze(buf)));
         buf.clear();
@@ -601,9 +596,6 @@ pub fn expected_tree(fonts: &Fonts, page: &Page, credit: bool) -> String {
     }
     let mut out = String::from("<Tree><StructTreeRoot><Document>");
     let mut buf = String::new();
-    if credit {
-        out.push_str(&format!("<P>{}</P>", escape(aruna::fonts::CREDIT)));
-    }
     for (tag, s) in [("H1", &page.head), ("H2", &page.name)] {
         out.push_str(&format!("<{tag}>"));
         runs_into(fonts, s, &mut out, &mut buf);

@@ -120,7 +120,7 @@ fn every_pdf_lies_beside_its_document_and_the_package_names_it() {
         manifest.contains("\"pdf\": { \"refused\": \"the document model: "),
         "{manifest}"
     );
-    assert!(manifest.contains("\"template\": \"aruna-pdf-template 2\""));
+    assert!(manifest.contains("\"template\": \"aruna-pdf-template 3\""));
     let inventory =
         String::from_utf8_lossy(&b[&PathBuf::from(format!("{PACKAGE}.html"))]).into_owned();
     // Was: a second link at the PDF after the name, and no link at the refused one's
@@ -320,7 +320,7 @@ fn each_pdf_and_only_a_pdf_carries_the_outcome_of_the_completeness_check() {
             .expect("manifest")
     };
     let on = read("on");
-    let checks = "\"completeness\": { \"world\": \"passed\", \"labels\": \"passed\", \"clusters\": \"passed\", \"credit\": \"passed\" },";
+    let checks = "\"completeness\": { \"world\": \"passed\", \"labels\": \"passed\", \"clusters\": \"passed\", \"font\": \"passed\" },";
     let lines: Vec<&str> = on.lines().map(str::trim_start).collect();
     let mut built = 0;
     for (i, line) in lines.iter().enumerate() {

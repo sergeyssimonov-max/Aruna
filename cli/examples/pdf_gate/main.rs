@@ -387,13 +387,7 @@ fn check_tree(
     if got.orphans + got.twice > 0 {
         t.orphans_or_twice.push(file.to_string());
     }
-    // The credit is the tree's first paragraph where it stands: a known
-    // addition to the text (PDF-ACCEPTANCE §7), expected once.
-    let logical = if credit {
-        format!("{}\n{}", aruna::fonts::CREDIT, expected_text(page))
-    } else {
-        expected_text(page)
-    };
+    let logical = expected_text(page);
     if first_difference(&cps(&logical), &cps(&tree_text(&got.xml))).is_some() {
         t.logical.push(file.to_string());
     }
@@ -710,8 +704,11 @@ fn report(t: &Tally, c14n: bool, pdfkit: bool) -> bool {
     for line in &t.unknown_names {
         println!("| warning | {line} |");
     }
-    ok &= row("credit not where the decision puts it", &t.credit);
-    println!("| files with the credit | {} |", t.credits);
+    ok &= row(
+        "font credit present or embedded font differs from prediction",
+        &t.credit,
+    );
+    println!("| files with UllikummiA embedded | {} |", t.credits);
     ok &= row("stream code points not the source's", &t.composition);
     ok &= row("tag tree not the model's (string)", &t.tree);
     ok &= row("MCID outside the tree or twice in it", &t.orphans_or_twice);

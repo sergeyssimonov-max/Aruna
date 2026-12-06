@@ -3,7 +3,6 @@
 // markup. What it sets, and the tag each part becomes (reading 1 of the
 // structural criterion, PDF-ACCEPTANCE §2):
 //
-//   the credit, when UllikummiA is used   a float at the foot of page one   P
 //   folder CTH and its title              heading, level 1                  H1
 //   file name, the siglum                 heading, level 2                  H2
 //   a run between parsep markers          a one-column grid of one cell     Div > Div
@@ -34,13 +33,7 @@
 )
 #let series(s) = s.clusters().chunks(16).map(c => box(c.join())).join()
 #let runs(rs) = rs.map(r => if r.k == "u" { label(r) } else if r.k == "s" { series(r.s) } else { r.s }).join()
-#if d.credit != none {
-  place(bottom, float: true, clearance: 1.2em, block(width: 100%, {
-    line(length: 25%, stroke: 0.4pt)
-    v(0.3em, weak: true)
-    text(size: 8pt, d.credit)
-  }))
-}
+
 #set footnote(numbering: n => [])
 #set footnote.entry(separator: line(length: 25%, stroke: 0.4pt))
 // Raised and lowered as HPMxml.css sets corr, materlect (80 %, super) and

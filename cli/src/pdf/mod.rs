@@ -11,7 +11,7 @@
 //! is already there (4.10, owner's decision of 2026-09-30, question 6):
 //! Typst asks for the template and the data and nothing else; every label
 //! found its image in the file; a repeated cluster is wrapped where the rule
-//! finds one; the credit stands in exactly the files that embed UllikummiA.
+//! finds one; the predicted UllikummiA font is embedded where needed.
 //! A failure of any of these is a defect of this program, not of the
 //! document, and stops the whole build ([`PdfError::Invariant`]). A document
 //! Typst refuses is the document's failure and is recorded, not fatal
@@ -46,20 +46,20 @@ pub const TEMPLATE: &str = include_str!("template.typ");
 
 /// The version of the template, written into every PDF as its keywords. Raised
 /// with every change of `template.typ` that changes what a page shows.
-pub const TEMPLATE_VERSION: &str = "aruna-pdf-template 2";
+pub const TEMPLATE_VERSION: &str = "aruna-pdf-template 3";
 
 /// The checks of nearly no cost every built PDF has passed, under the keys
 /// the manifest gives them (`XML-CONTRACT.md` §4, owner's decisions 1 and 2 of
 /// 2026-10-11): (a) `world` – Typst asked the world for `/main.typ` and
 /// `/doc.json` and nothing else; (b) `labels` – every label found its place in
 /// the file; (c) `clusters` – the ActualText wrapper stands at exactly every
-/// repeated cluster the rule finds; (d) `credit` – the credit was predicted
-/// exactly where UllikummiA is embedded. A failure of any of them is an
+/// repeated cluster the rule finds; (d) `font` – UllikummiA was predicted
+/// exactly where it is embedded. A failure of any of them is an
 /// [`Invariant`] and stops the build, so a PDF that exists has passed all
 /// four: the manifest records which checks ran, and their outcome is always
 /// passed. A document with no label, or with no combining mark, gives (b) or
 /// (c) nothing to find – the property holds all the same.
-pub const COMPLETENESS: [&str; 4] = ["world", "labels", "clusters", "credit"];
+pub const COMPLETENESS: [&str; 4] = ["world", "labels", "clusters", "font"];
 
 /// The width of the shift one `text:tab` makes, as `template.typ` writes it:
 /// 2 em, 20 pt at the body size of 10 pt. Chosen against the page of
@@ -78,9 +78,9 @@ pub enum Invariant {
     #[error("{0} label spans not found exactly once in their stream")]
     LabelSpans(usize),
     #[error("{}", if *predicted {
-        "the credit was predicted and UllikummiA is not embedded"
+        "UllikummiA was predicted but is not embedded"
     } else {
-        "UllikummiA is embedded and the credit was not predicted"
+        "UllikummiA is embedded but was not predicted"
     })]
     Credit { predicted: bool, embedded: bool },
     #[error("the main face cannot draw a label: {0}")]
@@ -129,7 +129,7 @@ pub struct Rendered {
     pub labels: Vec<u32>,
     /// Repeated clusters wrapped in an `/ActualText`.
     pub clusters: usize,
-    /// Whether the credit stands on page one.
+    /// Whether UllikummiA was predicted and verified as embedded.
     pub credit: bool,
     /// The paths Typst asked the world for: the template and the data.
     pub asked: std::collections::BTreeSet<String>,
@@ -192,7 +192,7 @@ fn render_page_with_template(
 ) -> Result<Rendered, PdfError> {
     let credit = page.uses_credited_face(fonts);
     let labels = page.labels(fonts);
-    let json = layout::json(fonts, page, TEMPLATE_VERSION, credit)?;
+    let json = layout::json(fonts, page, TEMPLATE_VERSION)?;
     let world =
         world::PdfWorld::new(fonts, template, json).ok_or(PdfError::Invariant(Invariant::World))?;
     let document = compile(&world)?;

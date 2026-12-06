@@ -116,7 +116,7 @@ fn a_plain_document_is_not_patched() {
 /// here on a later page, as `U+100000` stands on the second page of
 /// `CTH 569/KBo 54.99+` – and in no other file.
 #[test]
-fn the_credit_stands_once_on_the_first_page() {
+fn font_credit_is_absent_even_when_ullikummi_is_embedded() {
     let mut body = String::new();
     for n in 0..120 {
         body.push_str(&format!("<lb/> <w>line {n} a-na be-li-ia</w>"));
@@ -126,8 +126,7 @@ fn the_credit_stands_once_on_the_first_page() {
     assert!(r.credit);
     let c = assert_whole(&page, &r);
     assert!(c.pages > 1, "the sign is on a later page");
-    assert_eq!(c.credit_pages.iter().sum::<usize>(), 1);
-    assert_eq!(c.credit_pages[0], 1);
+    assert_eq!(c.credit_pages.iter().sum::<usize>(), 0);
     let (page, r) = build(&doc("<lb/> <w>\u{12000}</w>"), "KBo 0.1");
     assert!(!r.credit);
     assert_eq!(assert_whole(&page, &r).credit_pages, [0]);
