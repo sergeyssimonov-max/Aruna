@@ -4,7 +4,15 @@
   import Reader from './Reader.svelte'
   import Tree from './Tree.svelte'
   import { Pane } from './pane.svelte'
-  import { readSession, resolvePlace, sessionKey, type Place, type TreeState } from './session'
+  import {
+    DEFAULT_TREE_WIDTH,
+    MAX_TREE_WIDTH,
+    readSession,
+    resolvePlace,
+    sessionKey,
+    type Place,
+    type TreeState,
+  } from './session'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
@@ -32,7 +40,7 @@
   let dialog: HTMLDialogElement
   const narrow = $derived(width <= 760)
   const treeShown = $derived(narrow ? drawer : !collapsed)
-  const maxWidth = $derived(Math.max(315, Math.min(620, width - 440)))
+  const maxWidth = $derived(Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, width - 440)))
   let disposed = false
   let ready = false
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
@@ -243,7 +251,7 @@
     } else if (e.key === 'Escape' && drawer) drawer = false
   }
   function resize(value: number) {
-    sidebar = Math.min(maxWidth, Math.max(315, value))
+    sidebar = Math.min(maxWidth, Math.max(DEFAULT_TREE_WIDTH, value))
     schedule()
   }
 </script>
@@ -254,7 +262,7 @@
   class="screen"
   class:collapsed
   class:open={drawer}
-  style:--sidebar="{Math.min(sidebar, maxWidth)}px"
+  style:--sidebar="{narrow ? DEFAULT_TREE_WIDTH : Math.min(sidebar, maxWidth)}px"
 >
   <aside inert={!treeShown}>
     <Tree
@@ -278,7 +286,7 @@
           resize(sidebar + (e.key === 'ArrowLeft' ? -15 : 15))
         }
       }}
-      ondblclick={() => resize(315)}
+      ondblclick={() => resize(DEFAULT_TREE_WIDTH)}
     ></button>
   </aside>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -502,7 +510,7 @@
     aside {
       position: fixed;
       inset: 0 auto 0 0;
-      width: min(100%, max(21rem, 80%));
+      width: min(100%, var(--sidebar));
       z-index: 5;
       background: var(--r-paper);
       transform: translateX(-102%);

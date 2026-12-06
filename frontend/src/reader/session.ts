@@ -1,5 +1,8 @@
 import type { CthNode, FragmentKey } from './types'
 
+export const DEFAULT_TREE_WIDTH = 300
+export const MAX_TREE_WIDTH = 620
+
 export type Mode = 'both' | 'text' | 'signs'
 export interface Position {
   page: number
@@ -65,7 +68,7 @@ export function sessionKey(pkg: string) {
 }
 
 export function readSession(pkg: string): Session {
-  const empty = { bookmarks: [], width: 315, collapsed: false, numbers: false }
+  const empty = { bookmarks: [], width: DEFAULT_TREE_WIDTH, collapsed: false, numbers: false }
   try {
     const s = JSON.parse(localStorage.getItem(sessionKey(pkg)) ?? 'null') as Session | null
     if (!s || !Array.isArray(s.bookmarks)) return empty
@@ -82,7 +85,11 @@ export function readSession(pkg: string): Session {
         Number.isFinite(t.scrollTop)
           ? t
           : undefined,
-      width: Number.isFinite(s.width) ? Math.max(315, Math.min(620, s.width)) : 315,
+      // В прежней версии 315 было начальной и минимальной шириной.
+      width:
+        Number.isFinite(s.width) && s.width !== 315
+          ? Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, s.width))
+          : DEFAULT_TREE_WIDTH,
       collapsed: s.collapsed === true,
       numbers: s.numbers === true,
     }

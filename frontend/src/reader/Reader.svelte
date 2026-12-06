@@ -383,28 +383,6 @@
         <span class="sep"></span>
         <WindowControls api={windowApi} {onfail} />
       {/if}
-      <button
-        type="button"
-        aria-label="Копировать текст страницы"
-        title="Копировать текст страницы"
-        disabled={!canCopy}
-        onclick={() => stage && copy(visibleText(stage))}
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          ><rect x="8" y="3" width="13" height="13" rx="1.8" /><path
-            d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
-          /></svg
-        >
-      </button>
     </div>
   </header>
   {#if searching}
@@ -449,37 +427,64 @@
       <button type="button" aria-label="Закрыть поиск" onclick={closeSearch}>×</button>
     </div>
   {/if}
-  {#key id}
-    <div class="pages" tabindex="-1" bind:this={stage} {@attach wheelzoom} onscroll={report}>
-      {#if doc && page}
-        {#key page}
-          {#if index === 0 && doc.notes?.length}
-            <aside>
-              {#each doc.notes as part, j (j)}
-                <div class="preamble"><Note {part} title /></div>
+  <div class="reading-field">
+    {#if page}
+      <button
+        type="button"
+        class="page-copy"
+        aria-label="Копировать текст страницы"
+        title="Копировать текст страницы"
+        disabled={!canCopy}
+        onclick={() => stage && copy(visibleText(stage))}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          ><rect x="8" y="3" width="13" height="13" rx="1.8" /><path
+            d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
+          /></svg
+        >
+      </button>
+    {/if}
+    {#key id}
+      <div class="pages" tabindex="-1" bind:this={stage} {@attach wheelzoom} onscroll={report}>
+        {#if doc && page}
+          {#key page}
+            {#if index === 0 && doc.notes?.length}
+              <aside>
+                {#each doc.notes as part, j (j)}
+                  <div class="preamble"><Note {part} title /></div>
+                {/each}
+              </aside>
+            {/if}
+            <article class="sheet" style:--z={zoom} {@attach centerText}>
+              {#each page.lines as line, i (i)}
+                <ReadingRow
+                  {line}
+                  {mode}
+                  {allNumbers}
+                  address={[siglum, [page.side, labelOf(line)].filter(Boolean).join(' ')]
+                    .filter(Boolean)
+                    .join(', ')}
+                  {copy}
+                  hit={hit && hit.page === index && hit.line === i ? hit : undefined}
+                />
               {/each}
-            </aside>
-          {/if}
-          <article class="sheet" style:--z={zoom} {@attach centerText}>
-            {#each page.lines as line, i (i)}
-              <ReadingRow
-                {line}
-                {mode}
-                {allNumbers}
-                address={[siglum, [page.side, labelOf(line)].filter(Boolean).join(' ')]
-                  .filter(Boolean)
-                  .join(', ')}
-                {copy}
-                hit={hit && hit.page === index && hit.line === i ? hit : undefined}
-              />
-            {/each}
-          </article>
-        {/key}
-      {:else if message}
-        <p class="empty">{message}</p>
-      {/if}
-    </div>
-  {/key}
+            </article>
+          {/key}
+        {:else if message}
+          <p class="empty">{message}</p>
+        {/if}
+      </div>
+    {/key}
+  </div>
   <StatusBar {secondary} meta={doc?.meta ?? null} />
 </section>
 
@@ -522,7 +527,8 @@
     gap: 0.25rem;
   }
   header button,
-  .find button {
+  .find button,
+  .page-copy {
     display: grid;
     place-items: center;
     width: 1.9rem;
@@ -536,14 +542,17 @@
   }
   header button:hover:not(:disabled),
   .find button:hover,
-  .find button[aria-pressed='true'] {
+  .find button[aria-pressed='true'],
+  .page-copy:hover:not(:disabled) {
     background: var(--r-sel);
   }
-  header button:disabled {
+  header button:disabled,
+  .page-copy:disabled {
     color: var(--r-lac);
     cursor: default;
   }
-  header button:focus-visible {
+  header button:focus-visible,
+  .page-copy:focus-visible {
     outline: 1.5px solid var(--r-ink);
     outline-offset: 2px;
   }
@@ -582,6 +591,18 @@
     background: var(--r-line);
   }
 
+  .reading-field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .page-copy {
+    align-self: flex-end;
+    flex: none;
+    margin: 0.55rem 1rem 0.15rem;
+    color: var(--r-mute);
+  }
   .pages {
     flex: 1;
     min-height: 0;
@@ -593,7 +614,7 @@
        такое же место, какое слева занимают номера строк. */
     width: fit-content;
     max-width: min(calc(100% - 3rem), calc(42rem * var(--z)));
-    margin: 3rem auto 5rem;
+    margin: 0.4rem auto 5rem;
     font-family: var(--r-serif);
     font-size: calc(1.2rem * var(--z));
     line-height: 1.6;

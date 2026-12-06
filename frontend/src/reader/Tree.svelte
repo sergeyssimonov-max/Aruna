@@ -356,7 +356,7 @@
   }
   .search {
     position: relative;
-    margin: 1.05rem 0.75rem 1rem 1.5rem;
+    margin: 1.05rem 0.5rem 1rem 0.75rem;
     padding-right: 2rem;
   }
   .collapse {
