@@ -1,6 +1,6 @@
 [package]
 name = "aruna"
-version = "4.0.1"
+version = "4.0.2"
 edition = "2021"
 description = "Библиотека и утилита на Rust для сборки локального корпуса TLHdig с рукописями в XML и PDF и HTML-описью с поиском."
 authors = ["Sergey Simonov"]
