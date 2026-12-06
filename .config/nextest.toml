@@ -81,3 +81,12 @@ leak-timeout = "100ms"
 failure-output = "immediate-final"
 status-level = "all"
 final-status-level = "slow"
+
+# На macOS один тайминговый тест проверяет общий дедлайн загрузки с запасом
+# 100 мс. В двух параллельных прогонах CI он вышел за предел 500 мс.
+# Выделяем ему все слоты nextest. Дедлайн и проверка времени сохраняются.
+[[profile.ci.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = 'package(aruna) & kind(lib) & test(=download::tests::a_server_that_dribbles_for_ever_is_given_up_on)'
+threads-required = "num-test-threads"
+priority = 100
