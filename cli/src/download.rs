@@ -29,15 +29,10 @@ pub fn download_file(url: &str, dest: &Path, job: &Job<'_>) -> Result<()> {
 
 /// Longest one attempt may take, counted from the request to the last byte.
 ///
-/// The read timeout ([`DOWNLOAD_TIMEOUTS`]) bounds a single read, not the
-/// transfer: a server that dribbles a byte before each read timeout keeps the
-/// connection alive for as long as it likes, and the program sits there looking
-/// frozen. This is the ceiling on that, and it is kept by [`stream_to_file`]
-/// between reads of the body. It is not handed to the HTTP client as its
-/// overall timeout: ureq 2 lets an overall timeout override the read timeout,
-/// and until 2026-09-22 that is how the read timeout this comment promised was
-/// in force nowhere. The response head is bounded by the connect timeout and by
-/// the read timeout on each read, and ureq refuses a head over 100 KiB.
+/// The connect and per-read timeouts bound individual waits. The attempt
+/// deadline is checked between reads by [`stream_to_file`], so a server that
+/// keeps sending small chunks cannot hold the transfer open indefinitely.
+/// The client caps the response head at 64 KiB.
 ///
 /// Fifteen minutes is 71 MiB at 79 KiB/s sustained — a floor no working
 /// connection is under, and twelve times slower than the archive actually
@@ -230,8 +225,7 @@ pub(crate) fn is_retryable(err: &ArunaError) -> bool {
 fn is_redirect_loop(source: &(dyn std::error::Error + Send + Sync + 'static)) -> bool {
     matches!(
         source.downcast_ref::<ureq::Error>(),
-        Some(ureq::Error::Transport(transport))
-            if transport.kind() == ureq::ErrorKind::TooManyRedirects
+        Some(ureq::Error::TooManyRedirects)
     )
 }
 
@@ -299,7 +293,9 @@ fn attempt_download(
     // Announced size, when the server sends one — used below to catch a body
     // cut short by a dropped connection.
     let announced: Option<u64> = response
-        .header("Content-Length")
+        .headers()
+        .get("Content-Length")
+        .and_then(|h| h.to_str().ok())
         .and_then(|v| v.trim().parse().ok());
 
     // A body this program will not accept is refused before a byte of it is
@@ -311,7 +307,7 @@ fn attempt_download(
     // like a complete one.
     let scratch = Scratch::beside(dest);
     let transfer = stream_bounded(
-        response.into_reader(),
+        response.into_body().into_reader(),
         limit,
         announced,
         scratch.path(),
@@ -401,25 +397,18 @@ fn create_parent(dest: &Path) -> Result<()> {
 
 /// Start one download attempt: the response head, within `timeouts.read`.
 ///
-/// No overall `timeout` on this agent, and that is the point. ureq 2 lets an
-/// overall timeout take precedence over the read timeout: it sets the socket's
-/// read timeout to whatever is left of the overall one (`stream.rs` of the
-/// crate), so with both set the read timeout was never in force — a server
-/// that went silent held the attempt, and a cancel with it, until the attempt
-/// deadline, fifteen minutes. The attempt deadline is kept by
-/// [`stream_to_file`] between reads instead.
-///
-/// A proxy named in the environment is used – see [`proxy_from_env`].
-/// `NO_PROXY` is not supported by `ureq` 2. An application started from
-/// Finder sees no shell variables, so this serves the console.
-fn request_within(url: &str, timeouts: Timeouts) -> Result<ureq::Response> {
-    let agent = with_proxy(
-        ureq::AgentBuilder::new()
-            .timeout_connect(Duration::from_secs(30))
-            .timeout_read(timeouts.read)
-            .user_agent(&user_agent()),
-    )
-    .build();
+/// The transfer checks its own deadline between reads. An explicit proxy
+/// selection preserves Aruna's rules for environment variables.
+fn request_within(url: &str, timeouts: Timeouts) -> Result<ureq::http::Response<ureq::Body>> {
+    let agent = ureq::Agent::config_builder()
+        .proxy(selected_proxy())
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(timeouts.read))
+        .user_agent(user_agent())
+        .max_redirects(5)
+        .http_status_as_error(false)
+        .build()
+        .new_agent();
     call(&agent, url)
 }
 
@@ -430,6 +419,18 @@ fn request_within(url: &str, timeouts: Timeouts) -> Result<ureq::Response> {
 /// with a gigabyte is not answering the question.
 pub(crate) fn fetch_text(url: &str, deadline: Duration) -> Result<String> {
     fetch_text_within(url, deadline, MAX_METADATA)
+}
+
+// The body reader wraps ureq's timeouts in io::ErrorKind::Other.
+fn body_error(e: std::io::Error) -> std::io::Error {
+    if matches!(
+        e.get_ref().and_then(|v| v.downcast_ref::<ureq::Error>()),
+        Some(ureq::Error::Timeout(_))
+    ) {
+        std::io::Error::new(std::io::ErrorKind::TimedOut, e)
+    } else {
+        e
+    }
 }
 
 /// The limit as an argument, so the boundary can be tested with six bytes
@@ -455,9 +456,11 @@ fn fetch_text_within(url: &str, deadline: Duration, limit: u64) -> Result<String
     // of Hittite sigla is exactly where that cut lands mid-character.
     let mut bytes = Vec::new();
     response
+        .into_body()
         .into_reader()
         .take(limit.saturating_add(1))
         .read_to_end(&mut bytes)
+        .map_err(body_error)
         .map_err(|source| ArunaError::Network {
             url: url.to_string(),
             source: Box::new(source),
@@ -497,11 +500,8 @@ pub(crate) fn user_agent() -> String {
 /// same way behind a proxy. One that is named and not usable is passed over
 /// here and reported by the caller that has a job to report to
 /// ([`unusable_proxy`]).
-fn with_proxy(builder: ureq::AgentBuilder) -> ureq::AgentBuilder {
-    match proxy_among(|name| std::env::var(name).ok()).map(ureq::Proxy::new) {
-        Some(Ok(proxy)) => builder.proxy(proxy),
-        _ => builder,
-    }
+fn selected_proxy() -> Option<ureq::Proxy> {
+    proxy_among(|name| std::env::var(name).ok()).and_then(|s| ureq::Proxy::new(&s).ok())
 }
 
 /// Which proxy the environment names for a request, as `curl` would choose it.
@@ -590,45 +590,44 @@ pub(crate) fn unusable_proxy() -> Option<&'static str> {
     }
 }
 
-/// GET `url` under one overall deadline – for asking questions ([`fetch_text`]),
-/// where the answer is small and nobody is waiting to cancel it.
-fn request_answer(url: &str, deadline: Duration) -> Result<ureq::Response> {
-    // Every wait is held to the deadline as well, not only the whole: ureq 2
-    // does not keep the overall timeout over a TLS handshake through a proxy,
-    // and there the read timeout was what applied – 300 s against a 10 s
-    // question (release gate 25.09.2026, Н1).
-    let agent = with_proxy(ureq::AgentBuilder::new())
-        .timeout_connect(deadline.min(Duration::from_secs(30)))
-        .timeout_read(deadline)
-        .timeout(deadline)
+/// GET `url` under one overall deadline for the metadata request.
+/// DNS and connection setup also have their own bounded budgets.
+fn request_answer(url: &str, deadline: Duration) -> Result<ureq::http::Response<ureq::Body>> {
+    let agent = ureq::Agent::config_builder()
+        .proxy(selected_proxy())
+        .timeout_connect(Some(deadline.min(Duration::from_secs(30))))
+        .timeout_per_read(Some(deadline))
+        .timeout_global(Some(deadline))
         // Built from the manifest rather than written out. It said `Aruna/1.0`
         // through every release of the 2.x line — a version string that stopped
         // being true at v1.0.9 and would have gone on being wrong forever,
         // because nothing ever fails when it is. Zenodo's logs are the one place
         // this shows, which is exactly why nobody would have noticed.
-        .user_agent(&user_agent())
-        .build();
+        .user_agent(user_agent())
+        .max_redirects(5)
+        .http_status_as_error(false)
+        .build()
+        .new_agent();
     call(&agent, url)
 }
 
 /// GET `url`, turning a refusal into the error that describes it.
 ///
-/// ureq hands back every non-2xx as `Error::Status`, so the status has to be
-/// pulled out of the error rather than off a response. Mapping the whole error
-/// to `Network` — as this did — buried the status: a 404 was reported as a
-/// network failure and, because network failures are retried, fetched three
-/// times before the user heard about it.
-fn call(agent: &ureq::Agent, url: &str) -> Result<ureq::Response> {
+/// Read unsuccessful responses here so Aruna keeps both the status and
+/// Retry-After for its own retry policy.
+fn call(agent: &ureq::Agent, url: &str) -> Result<ureq::http::Response<ureq::Body>> {
     match agent.get(url).call() {
-        Ok(response) => Ok(response),
-        Err(ureq::Error::Status(status, response)) => Err(ArunaError::Http {
+        Ok(response) if response.status().is_success() => Ok(response),
+        Ok(response) => Err(ArunaError::Http {
             url: url.to_string(),
-            status,
+            status: response.status().as_u16(),
             // Only the delta-seconds form is read. `Retry-After` may also carry
             // an HTTP-date, but parsing dates to shave a few seconds off a
             // backoff is not worth a date parser.
             retry_after: response
-                .header("Retry-After")
+                .headers()
+                .get("Retry-After")
+                .and_then(|h| h.to_str().ok())
                 .and_then(|v| v.trim().parse().ok()),
         }),
         Err(source) => Err(ArunaError::Network {
@@ -760,7 +759,7 @@ fn stream_to_file(
             // повтор стоял уровнем выше, чем нужно. Отмена при этом не
             // теряется – ее спрашивают в начале каждого круга.
             Err(source) if source.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(source) => return Err(network(source)),
+            Err(source) => return Err(network(body_error(source))),
         };
         if let Err(source) = file.write_all(&buf[..n]) {
             break Err(source);
@@ -1044,7 +1043,9 @@ mod tests {
         let head = server.first_head();
         let expected = format!("User-Agent: {}", user_agent());
         assert!(
-            head.contains(&expected),
+            head.lines().any(|l| l
+                .split_once(": ")
+                .is_some_and(|(k, v)| k.eq_ignore_ascii_case("user-agent") && v == user_agent())),
             "the request should carry {expected:?}; it carried:\n{head}"
         );
         assert!(
@@ -1136,23 +1137,8 @@ mod tests {
     /// **A question behind a proxy that went silent is given up on by its own
     /// deadline.**
     ///
-    /// The proxy answers CONNECT and then says nothing, so the TLS handshake
-    /// waits on a read. ureq 2 does not hold the overall timeout over that
-    /// handshake: the read timeout is what applies there, and it was 300 s
-    /// against the 10 s the Zenodo question asks for – measured 300 s by the
-    /// release gate of 25.09.2026 (Н1), with a cancel unable to reach it. The
-    /// proxy here holds the line for 60 s, past the deadline below, so the old
-    /// code fails in 60 s rather than 300.
-    ///
-    /// Asserted: the proxy was asked to `CONNECT`, the refusal is the TLS
-    /// handshake's read running out – `ConnectionFailed` "tls connection init
-    /// failed" over `WouldBlock` or `TimedOut`, not a connect to the proxy
-    /// that did not go through, nor a proxy that hung up (`UnexpectedEof`) –
-    /// and it came no earlier than the deadline from the call and no later
-    /// than the deadline from the ClientHello, where the handshake's timer
-    /// starts, see [`FETCH_PAST_DEADLINE`]. The deadline is [`QUESTION_GUARD`], not the 1 s it
-    /// was, and the test takes that long: [`fetch_text`] has one deadline for
-    /// the connect to the proxy and the handshake alike.
+    /// The proxy acknowledges CONNECT and stays silent after the ClientHello.
+    /// The connection budget bounds tunnel setup and the TLS handshake.
     #[test]
     fn a_question_behind_a_silent_proxy_ends_by_its_deadline() {
         use std::io::{Read as _, Write as _};
@@ -1165,7 +1151,11 @@ mod tests {
         std::thread::spawn(move || {
             let (mut conn, _) = listener.accept().expect("accept");
             let mut buf = [0u8; 4096];
-            let n = conn.read(&mut buf).expect("read");
+            let mut n = 0;
+            while !buf[..n].ends_with(b"\r\n\r\n") {
+                conn.read_exact(&mut buf[n..n + 1]).unwrap();
+                n += 1;
+            }
             if let Ok(mut seen) = recorder.lock() {
                 *seen = Some(String::from_utf8_lossy(&buf[..n]).into_owned());
             }
@@ -1203,46 +1193,19 @@ mod tests {
             request.starts_with("CONNECT aruna-proxy-test.invalid:443 "),
             "{request:?}"
         );
-        let ArunaError::Network { source, .. } = &err else {
-            panic!("not the handshake's deadline: {err:?}");
-        };
-        let Some(ureq::Error::Transport(transport)) = source.downcast_ref::<ureq::Error>() else {
-            panic!("not the handshake's deadline: {err:?}");
-        };
-        assert_eq!(
-            transport.kind(),
-            ureq::ErrorKind::ConnectionFailed,
-            "{err:?}"
-        );
-        assert_eq!(
-            transport.message(),
-            Some("tls connection init failed"),
-            "{err:?}"
-        );
-        assert!(
-            std::error::Error::source(transport)
-                .and_then(|io| io.downcast_ref::<std::io::Error>())
-                .is_some_and(|io| matches!(
-                    io.kind(),
-                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-                )),
-            "not the handshake's deadline: {err:?}"
-        );
-        // The handshake's timer, as [`FETCH_PAST_DEADLINE`] says: it starts
-        // with the read after the ClientHello and runs no longer than the
-        // deadline.
+        assert!(is_a_read_timeout(&err), "{err:?}");
         let hello = greeted
             .lock()
             .expect("the recorder is not poisoned")
             .expect("the handshake began");
         let waited = returned.duration_since(hello);
         assert!(
-            returned.duration_since(started) >= QUESTION_GUARD,
+            returned.duration_since(started) >= QUESTION_GUARD.min(Duration::from_secs(30)),
             "gave up {:?} after the call, before its deadline",
             returned.duration_since(started)
         );
         assert!(
-            waited < QUESTION_GUARD + FETCH_PAST_DEADLINE,
+            waited < QUESTION_GUARD.min(Duration::from_secs(30)) + FETCH_PAST_DEADLINE,
             "the handshake ran {waited:?} from the ClientHello"
         );
     }
@@ -1252,7 +1215,7 @@ mod tests {
     /// Until 2026-09-24 nothing read the proxy variables: behind a proxy the download
     /// could not go anywhere, and there was nothing to set. The host here does
     /// not resolve, so without the proxy the request fails at DNS; with it the
-    /// request line reaches the proxy in absolute form. nextest runs each test
+    /// request travels through a CONNECT tunnel. nextest runs each test
     /// in its own process, so the variable set here reaches no other test.
     #[test]
     fn a_proxy_named_in_the_environment_carries_the_request() {
@@ -1262,7 +1225,19 @@ mod tests {
         let proxy = std::thread::spawn(move || {
             let (mut conn, _) = listener.accept().expect("accept");
             let mut buf = [0u8; 4096];
-            let n = conn.read(&mut buf).expect("read");
+            let mut n = 0;
+            while !buf[..n].ends_with(b"\r\n\r\n") {
+                conn.read_exact(&mut buf[n..n + 1]).unwrap();
+                n += 1;
+            }
+            assert!(buf[..n].starts_with(b"CONNECT aruna-proxy-test.invalid:80 "));
+            conn.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                .unwrap();
+            let mut n = 0;
+            while !buf[..n].ends_with(b"\r\n\r\n") {
+                conn.read_exact(&mut buf[n..n + 1]).unwrap();
+                n += 1;
+            }
             let line = String::from_utf8_lossy(&buf[..n])
                 .lines()
                 .next()
@@ -1285,7 +1260,7 @@ mod tests {
             proxy
                 .join()
                 .expect("proxy")
-                .starts_with("GET http://aruna-proxy-test.invalid/record"),
+                .starts_with("GET /record HTTP/1.1"),
             "the request did not go through the proxy"
         );
     }
@@ -2026,25 +2001,19 @@ mod tests {
     /// Whether `err` is a read that timed out, rather than a refusal of the
     /// connection, a hang-up or anything else the transport can report.
     ///
-    /// A read timeout reaches `ureq` as `WouldBlock` – `EAGAIN` from
-    /// `SO_RCVTIMEO`, on macOS and on Linux alike – and `TimedOut` is taken too,
-    /// the kind the standard library gives it elsewhere.
+    /// ureq may report the timeout itself or wrap a socket read error.
     fn is_a_read_timeout(err: &ArunaError) -> bool {
         let ArunaError::Network { source, .. } = err else {
             return false;
         };
-        let Some(ureq::Error::Transport(transport)) = source.downcast_ref::<ureq::Error>() else {
-            return false;
-        };
-        transport.kind() == ureq::ErrorKind::Io
-            && std::error::Error::source(transport)
-                .and_then(|io| io.downcast_ref::<std::io::Error>())
-                .is_some_and(|io| {
-                    matches!(
-                        io.kind(),
-                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-                    )
-                })
+        match source.downcast_ref::<ureq::Error>() {
+            Some(ureq::Error::Timeout(_)) => true,
+            Some(ureq::Error::Io(io)) => matches!(
+                io.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ),
+            _ => false,
+        }
     }
 
     /// A server that never stops sending must not stop the program either.
@@ -2145,7 +2114,7 @@ mod tests {
     /// ограничивало ожидание ответа целиком. Теперь его ограничивает таймаут
     /// чтения: сервер, принявший соединение и не сказавший ни байта, отпускает
     /// попытку через него, и отказ – сетевой, то есть повторяемый. Отрицательный
-    /// контроль сделан при добавлении: с возвращенным `.timeout(attempt)` тест
+    /// контроль сделан при добавлении на ureq 2: с возвращенным `.timeout(attempt)` тест
     /// ждет весь срок попытки и падает.
     #[test]
     fn a_server_that_never_answers_is_given_up_on_within_the_read_timeout() {

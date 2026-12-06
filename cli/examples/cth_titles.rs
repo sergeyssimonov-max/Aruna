@@ -85,16 +85,18 @@ fn run(target: &Path, saved_page: Option<PathBuf>) -> Result<String, String> {
 }
 
 fn fetch() -> Result<Vec<u8>, String> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(30))
-        .timeout(Duration::from_secs(120))
-        .build();
+    let agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_global(Some(Duration::from_secs(120)))
+        .build()
+        .new_agent();
     let response = agent
         .get(SOURCE_URL)
         .call()
         .map_err(|e| format!("fetch {SOURCE_URL}: {e}"))?;
     let mut body = Vec::new();
     response
+        .into_body()
         .into_reader()
         .take(PAGE_LIMIT + 1)
         .read_to_end(&mut body)

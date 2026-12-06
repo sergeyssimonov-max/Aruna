@@ -239,16 +239,18 @@ fn network(source: &(dyn std::error::Error + 'static)) -> String {
     if let Some(err) = source.downcast_ref::<std::io::Error>() {
         return io(err);
     }
-    // Прокси – по виду ошибки `ureq`, а не по тексту: с 24.09 запрос может
-    // идти через прокси из окружения, и его отказ назывался «сетевым сбоем»,
-    // а совет посылал проверять Zenodo (ревью 25.09).
-    if let Some(ureq::Error::Transport(transport)) = source.downcast_ref::<ureq::Error>() {
-        match transport.kind() {
-            ureq::ErrorKind::ProxyConnect => return "прокси не пропустил соединение".into(),
-            ureq::ErrorKind::ProxyUnauthorized => return "прокси не принял учетные данные".into(),
-            ureq::ErrorKind::InvalidProxyUrl => return "адрес прокси записан неверно".into(),
-            _ => {}
+    // ureq 3.6.0 передает код ответа CONNECT внутри строки ошибки.
+    // Различаем отказ в авторизации (407) и другие отказы прокси.
+    match source.downcast_ref::<ureq::Error>() {
+        Some(ureq::Error::ConnectProxyFailed(reason))
+            if reason.starts_with("proxy server responded 407/") =>
+        {
+            return "прокси не принял учетные данные".into()
         }
+        Some(ureq::Error::ConnectProxyFailed(_)) => return "прокси не пропустил соединение".into(),
+        Some(ureq::Error::Timeout(_)) => return "сервер не ответил вовремя".into(),
+        Some(ureq::Error::InvalidProxyUrl) => return "адрес прокси записан неверно".into(),
+        _ => {}
     }
     let text = source.to_string();
     let lower = text.to_ascii_lowercase();
@@ -839,9 +841,12 @@ mod tests {
                 let _ = conn.read(&mut buf);
                 let _ = conn.write_all(format!("HTTP/1.1 {status}\r\n\r\n").as_bytes());
             });
-            let agent = ureq::AgentBuilder::new()
-                .proxy(ureq::Proxy::new(format!("http://127.0.0.1:{port}")).expect("proxy"))
-                .build();
+            let agent = ureq::Agent::config_builder()
+                .proxy(Some(
+                    ureq::Proxy::new(&format!("http://127.0.0.1:{port}")).expect("proxy"),
+                ))
+                .build()
+                .new_agent();
             let err = agent
                 .get("https://aruna-proxy-test.invalid/")
                 .call()
