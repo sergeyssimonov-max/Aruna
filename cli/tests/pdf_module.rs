@@ -525,3 +525,78 @@ fn the_markup_samples_of_the_corpus_pass_every_check() {
         assert!(text.contains(want), "{name}: {want} not in the text");
     }
 }
+
+// Сверяем последовательность индексов и абзацы каждой сноски. Заголовок и
+// обычный текст здесь не сравниваем: у PDF и читалки разная верстка.
+#[test]
+#[ignore = "requires an exported TLHdig package in ARUNA_READER_PACKAGE"]
+fn compare_reader_marks_to_pdf_model() {
+    use aruna::pdf::layout::{self, reading, Piece};
+    use aruna::sha256::sha256_hex;
+    use std::fs;
+    let root = PathBuf::from(std::env::var_os("ARUNA_READER_PACKAGE").unwrap());
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let mut total = 0;
+    let mut refused = 0;
+    let mut notes = 0;
+    let mut upper = 0;
+    let mut lower = 0;
+    let mut mismatches = Vec::new();
+    for group in manifest["groups"].as_array().unwrap() {
+        for entry in group["documents"].as_array().unwrap() {
+            let file = entry["file"].as_str().unwrap();
+            let bytes = fs::read(root.join(file)).unwrap();
+            assert_eq!(sha256_hex(&bytes), entry["sha256"]);
+            let doc = match Document::read(&bytes) {
+                Ok(doc) => doc,
+                Err(err) => {
+                    assert_eq!(
+                        entry["pdf"]["refused"],
+                        format!("the document model: {err}"),
+                        "{file}"
+                    );
+                    refused += 1;
+                    continue;
+                }
+            };
+            assert!(entry["pdf"].is_string(), "{file}");
+            let rich = |p: &Piece| matches!(p, Piece::Note(_) | Piece::Sup(_) | Piece::Sub(_));
+            let pdf: Vec<_> = layout::sections(&doc)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(rich)
+                .collect();
+            let manuscript = reading::manuscript(&doc);
+            let reader: Vec<_> = manuscript
+                .notes
+                .into_iter()
+                .chain(manuscript.lines.into_iter().flat_map(|line| {
+                    line.cuneiform
+                        .into_iter()
+                        .chain(line.runs.into_iter().map(|(_, p)| p))
+                }))
+                .filter(rich)
+                .collect();
+            total += 1;
+            for part in &reader {
+                match part {
+                    Piece::Note(_) => notes += 1,
+                    Piece::Sup(_) => upper += 1,
+                    Piece::Sub(_) => lower += 1,
+                    _ => unreachable!(),
+                }
+            }
+            if reader != pdf {
+                mismatches.push(file);
+            }
+        }
+    }
+    assert!(
+        total > 0 && mismatches.is_empty(),
+        "readable XML {total}, matching refusals {refused}, notes {notes}, superscripts {upper}, subscripts {lower}, differences {}: {:?}",
+        mismatches.len(),
+        &mismatches[..mismatches.len().min(10)]
+    );
+}

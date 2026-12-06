@@ -259,82 +259,115 @@ mod tests {
         );
         assert_eq!(text(&page[0]), "ab𒀀 & x[c] d");
     }
-}
 
-#[cfg(test)]
-mod corpus {
-    use super::*;
-
-    // Сверяем последовательность индексов и абзацы каждой сноски. Заголовок и
-    // обычный текст здесь не сравниваем: у PDF и читалки разная верстка.
     #[test]
-    #[ignore = "requires an exported TLHdig package in ARUNA_READER_PACKAGE"]
-    fn compare_reader_marks_to_pdf_model() {
-        use std::{fs, path::PathBuf};
-        let root = PathBuf::from(std::env::var_os("ARUNA_READER_PACKAGE").unwrap());
-        let manifest: serde_json::Value =
-            serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
-        let mut total = 0;
-        let mut refused = 0;
-        let mut notes = 0;
-        let mut upper = 0;
-        let mut lower = 0;
-        let mut mismatches = Vec::new();
-        for group in manifest["groups"].as_array().unwrap() {
-            for entry in group["documents"].as_array().unwrap() {
-                let file = entry["file"].as_str().unwrap();
-                let bytes = fs::read(root.join(file)).unwrap();
-                assert_eq!(crate::sha256::sha256_hex(&bytes), entry["sha256"]);
-                let doc = match Document::read(&bytes) {
-                    Ok(doc) => doc,
-                    Err(err) => {
-                        assert_eq!(
-                            entry["pdf"]["refused"],
-                            format!("the document model: {err}"),
-                            "{file}"
-                        );
-                        refused += 1;
-                        continue;
-                    }
-                };
-                assert!(entry["pdf"].is_string(), "{file}");
-                let rich = |p: &Piece| matches!(p, Piece::Note(_) | Piece::Sup(_) | Piece::Sub(_));
-                let pdf: Vec<_> = super::super::sections(&doc)
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .filter(rich)
-                    .collect();
-                let manuscript = manuscript(&doc);
-                let reader: Vec<_> = manuscript
-                    .notes
-                    .into_iter()
-                    .chain(manuscript.lines.into_iter().flat_map(|line| {
-                        line.cuneiform
-                            .into_iter()
-                            .chain(line.runs.into_iter().map(|(_, p)| p))
-                    }))
-                    .filter(rich)
-                    .collect();
-                total += 1;
-                for part in &reader {
-                    match part {
-                        Piece::Note(_) => notes += 1,
-                        Piece::Sup(_) => upper += 1,
-                        Piece::Sub(_) => lower += 1,
-                        _ => unreachable!(),
-                    }
-                }
-                if reader != pdf {
-                    mismatches.push(file);
-                }
-            }
-        }
-        assert!(
-            total > 0 && mismatches.is_empty(),
-            "readable XML {total}, matching refusals {refused}, notes {notes}, superscripts {upper}, subscripts {lower}, differences {}: {:?}",
-            mismatches.len(),
-            &mismatches[..mismatches.len().min(10)]
+    fn manuscript_notes_keep_paragraphs_and_do_not_create_a_reading_line() {
+        let xml = r#"<doc xmlns:AO="urn:ao">
+            <AO:Manuscripts>
+              <AO:InvNr>Ignored catalogue text</AO:InvNr>
+              <note c="&lt;P_f_Footnote&gt;First&lt;corr c='?'/&gt;&lt;/P_f_Footnote&gt;&lt;P_f_Footnote&gt;Second&lt;subscr c='2'/&gt;&lt;/P_f_Footnote&gt;"/>
+            </AO:Manuscripts>
+            <div1 type="transliteration"><text><lb lnr="1"/>a-na<note c="Inline"/></text></div1>
+            <div1 type="translation"><lb lnr="2"/>Not a transliteration<note c="Not a manuscript note"/></div1>
+        </doc>"#;
+        let document = Document::read(xml.as_bytes()).unwrap();
+        let reading = manuscript(&document);
+
+        assert_eq!(
+            reading.notes,
+            [Piece::Note(vec![
+                vec![Piece::Text("First".into()), Piece::Sup("?".into())],
+                vec![Piece::Text("Second".into()), Piece::Sub("2".into())],
+            ])]
         );
+        assert_eq!(reading.lines.len(), 1);
+        assert_eq!(reading.lines[0].label.as_deref(), Some("1"));
+        assert_eq!(
+            reading.lines[0].runs.last().map(|(_, p)| p),
+            Some(&Piece::Note(vec![vec![Piece::Text("Inline".into())]]))
+        );
+        assert_eq!(text(&reading.lines[0]), "a-naInline");
+    }
+
+    #[test]
+    fn line_attributes_keep_scientific_marks_and_join_separate_pieces() {
+        let page = read(
+            r#"<text><lb lnr="Vs. I&lt;parsep/&gt;2′" cu="𒀀&lt;corr c='?'/&gt;&lt;subscr c='2'/&gt;&lt;gap t='line' c='…'/&gt;𒁹"/>nu</text>"#,
+        );
+
+        assert_eq!(page.len(), 1);
+        assert_eq!(page[0].label.as_deref(), Some("Vs. I 2′"));
+        assert_eq!(
+            page[0].cuneiform,
+            [
+                Piece::Text("𒀀".into()),
+                Piece::Sup("?".into()),
+                Piece::Sub("2".into()),
+                Piece::Text(" ".into()),
+                Piece::Text("…".into()),
+                Piece::Text(" ".into()),
+                Piece::Text("𒁹".into()),
+            ]
+        );
+        assert_eq!(text(&page[0]), "nu");
+    }
+
+    #[test]
+    fn gaps_and_paragraph_numbers_keep_their_text_between_words() {
+        let page = read(
+            r#"<text xmlns:AO="urn:ao"><lb lnr="1"/>A<gap t="line" c="…"/>B<AO:ParagrNr c="§ 2"/>C<gap c="&lt;parsep/&gt;"/>D<lb lnr="2"/>E</text>"#,
+        );
+        assert_eq!(page.len(), 2);
+        assert_eq!(page[0].label.as_deref(), Some("1"));
+        assert_eq!(text(&page[0]), "A … B § 2 C D");
+        assert_eq!(page[1].label.as_deref(), Some("2"));
+        assert_eq!(text(&page[1]), "E");
+    }
+
+    #[test]
+    fn determinatives_logograms_and_damage_keep_their_style_across_wrappers() {
+        use Style::*;
+        let page = read(
+            r#"<text><lb/><d>D</d><det>m</det><Det>f</Det><sGr>URU</sGr><aGr><w>QA</w></aGr><SumGRAM>LUGAL</SumGRAM><AkkGRAM>EN</AkkGRAM><laes_in/>a<laes_fin/><gap c="…"/></text>"#,
+        );
+
+        assert_eq!(page.len(), 1);
+        let expected = [
+            (Determinative, "D"),
+            (Determinative, "m"),
+            (Determinative, "f"),
+            (Logogram, "URU"),
+            (Logogram, "QA"),
+            (Logogram, "LUGAL"),
+            (Logogram, "EN"),
+            (Damage, "⸢"),
+            (Syllable, "a"),
+            (Damage, "⸣"),
+            (Damage, "…"),
+        ];
+        assert_eq!(page[0].runs.len(), expected.len());
+        for ((style, piece), (expected_style, expected_text)) in page[0].runs.iter().zip(expected) {
+            assert!(*style == expected_style, "{expected_text}");
+            assert!(matches!(piece, Piece::Text(t) if t == expected_text));
+        }
+    }
+
+    #[test]
+    fn empty_editorial_lines_are_skipped_but_notes_and_signs_are_retained() {
+        let page = read(
+            r#"<text xmlns:text="urn:test"><lb lnr=" "/> <text:tab/><lb/><note c="Witness note"/><lb cu="𒀀"/><lb lnr="4"/>a</text>"#,
+        );
+
+        assert_eq!(page.len(), 3);
+        assert!(page[0].label.is_none());
+        assert_eq!(page[0].runs.len(), 1);
+        assert_eq!(
+            page[0].runs[0].1,
+            Piece::Note(vec![vec![Piece::Text("Witness note".into())]])
+        );
+        assert!(page[1].runs.is_empty());
+        assert_eq!(page[1].cuneiform, [Piece::Text("𒀀".into())]);
+        assert_eq!(page[2].label.as_deref(), Some("4"));
+        assert_eq!(text(&page[2]), "a");
     }
 }
