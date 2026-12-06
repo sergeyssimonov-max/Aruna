@@ -1,5 +1,5 @@
 use super::dto::{CthNode, FragmentMeta, FragmentRef};
-use crate::read::{named_package, read_manifest};
+use crate::read::read_manifest;
 use aruna::{
     cth_titles::{title_text, Catalog, Match},
     export::{naming, MAX_DOCUMENT},
@@ -18,11 +18,30 @@ use std::{
 const BAD_PACKAGE: &str = "Не удалось прочитать каталог библиотеки.";
 const NOT_FOUND: &str = "Рукопись не найдена в этом издании.";
 
+#[cfg(unix)]
+mod cache;
+
+pub(super) fn with_package<T>(
+    root: &Path,
+    read: impl FnOnce(&Package) -> Result<T, String>,
+) -> Result<T, String> {
+    crate::read::named_package(root).map_err(|_| BAD_PACKAGE)?;
+    #[cfg(unix)]
+    {
+        static CACHE: cache::Cache = cache::Cache::new();
+        CACHE.with(root, read)
+    }
+    #[cfg(not(unix))]
+    read(&Package::read(root)?)
+}
+
 #[derive(Deserialize)]
 pub(super) struct Package {
     package: String,
     run: Run,
     groups: Vec<Group>,
+    #[serde(skip)]
+    by_cth: HashMap<u32, usize>,
 }
 #[derive(Deserialize)]
 struct Run {
@@ -67,8 +86,7 @@ pub(super) fn title(cth: u32) -> String {
 }
 
 impl Package {
-    pub fn read(root: &Path) -> Result<Self, String> {
-        named_package(root).map_err(|_| BAD_PACKAGE)?;
+    fn read(root: &Path) -> Result<Self, String> {
         let json = read_manifest(root).ok_or(BAD_PACKAGE)?;
         let mut package: Self = serde_json::from_str(&json).map_err(|_| BAD_PACKAGE)?;
         if root.file_name().and_then(|n| n.to_str()) != Some(&package.package)
@@ -76,7 +94,11 @@ impl Package {
         {
             return Err(BAD_PACKAGE.into());
         }
-        for group in &mut package.groups {
+        for (pos, group) in package.groups.iter_mut().enumerate() {
+            // Для прямого запроса, как и раньше, выбираем первую подходящую группу.
+            if let Ok(cth) = group.number() {
+                package.by_cth.entry(cth).or_insert(pos);
+            }
             for doc in &mut group.documents {
                 let m = &mut doc.meta;
                 for field in [&mut m.lang, &mut m.corpus, &mut m.editor, &mut m.year] {
@@ -88,20 +110,23 @@ impl Package {
                     }
                 }
             }
+            group.distinguish();
+            for doc in &mut group.documents {
+                doc.source_entry = None;
+            }
         }
         Ok(package)
     }
 
     // Порядок внутри группы определен манифестом. Одна сигла может встречаться
     // трижды даже в одном CTH. Номер записи имеет смысл только в своей сборке.
-    pub fn tree(self) -> Result<Vec<CthNode>, String> {
+    pub fn tree(&self) -> Result<Vec<CthNode>, String> {
         let mut tree = Vec::with_capacity(self.groups.len());
-        for mut group in self.groups {
-            group.distinguish();
+        for group in &self.groups {
             let cth = group.number()?;
             let fragments = group
                 .documents
-                .into_iter()
+                .iter()
                 .enumerate()
                 .map(|(i, doc)| {
                     let FragmentMeta {
@@ -109,13 +134,13 @@ impl Package {
                         corpus,
                         editor,
                         year,
-                    } = doc.meta;
+                    } = doc.meta.clone();
                     let editor_aliases = other_spellings(editor.as_deref().unwrap_or_default());
                     FragmentRef {
                         id: format!("{}:{cth}:{i}", self.run.id),
-                        label: doc.siglum,
-                        detail: doc.detail,
-                        fingerprint: doc.sha256,
+                        label: doc.siglum.clone(),
+                        detail: doc.detail.clone(),
+                        fingerprint: doc.sha256.clone(),
                         lang,
                         corpus,
                         editor,
@@ -133,19 +158,14 @@ impl Package {
         Ok(tree)
     }
 
-    pub fn find(self, cth: u32, id: &str) -> Result<Entry, String> {
+    pub fn find(&self, cth: u32, id: &str) -> Result<&Entry, String> {
         let index = id
             .strip_prefix(&format!("{}:{cth}:", self.run.id))
             .and_then(|s| s.parse::<usize>().ok())
             .ok_or(NOT_FOUND)?;
-        let mut group = self
-            .groups
-            .into_iter()
-            .find(|g| g.number() == Ok(cth))
-            .ok_or(NOT_FOUND)?;
-        group.distinguish();
+        let group = &self.groups[*self.by_cth.get(&cth).ok_or(NOT_FOUND)?];
         let dir = naming::dir_component(&group.label);
-        let entry = group.documents.into_iter().nth(index).ok_or(NOT_FOUND)?;
+        let entry = group.documents.get(index).ok_or(NOT_FOUND)?;
         if entry.file.parent() != Some(Path::new(&dir))
             || entry.file.extension().is_none_or(|ext| ext != "xml")
         {

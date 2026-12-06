@@ -5,7 +5,7 @@ use std::fs;
 const FIXTURE: &[u8] = include_bytes!("../../../../cli/fixtures/xml/valid/typical.xml");
 const PDF: &[u8] = b"%PDF-1.7\nfixture\n%%EOF\n";
 
-fn fixture(xml: &[u8]) -> (tempfile::TempDir, String) {
+pub(super) fn fixture(xml: &[u8]) -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("TLHdig_Beta_0.4");
     fs::create_dir_all(root.join("CTH 1")).unwrap();
@@ -20,6 +20,73 @@ fn fixture(xml: &[u8]) -> (tempfile::TempDir, String) {
     let m = json!({"package":"TLHdig_Beta_0.4","run":{"id":"run"},"groups":[{"label":"CTH 1","documents":[entry,other]}]});
     fs::write(root.join("manifest.json"), m.to_string()).unwrap();
     (dir, root.to_str().unwrap().into())
+}
+
+#[test]
+fn cached_tree_does_not_authorize_changed_xml_or_an_old_run() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let id = &tree[0].fragments[0].id;
+    let xml = root.join("CTH 1/test.xml");
+    fs::write(&xml, [FIXTURE, b" "].concat()).unwrap();
+    assert_eq!(
+        corpus_fragment(pkg.clone(), 1, id.clone()).err().unwrap(),
+        XML_ERROR
+    );
+    fs::write(xml, FIXTURE).unwrap();
+    let path = root.join("manifest.json");
+    let next = root.join("new.json");
+    let original = fs::read_to_string(&path).unwrap();
+    fs::write(
+        &next,
+        original.replace("\"run\":{\"id\":\"run\"}", "\"run\":{\"id\":\"new\"}"),
+    )
+    .unwrap();
+    fs::rename(next, &path).unwrap();
+    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
+    assert!(save_with(root, 1, id, |_| panic!()).is_err());
+    assert!(corpus_fragment(pkg, 1, "new:1:0".into()).unwrap().pdf);
+}
+
+#[test]
+fn changes_with_the_same_run_size_and_mtime_refresh_the_index() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let path = Path::new(&pkg).join("manifest.json");
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let id = &tree[0].fragments[0].id;
+    let original = fs::read_to_string(&path).unwrap();
+    let modified = fs::metadata(&path).unwrap().modified().unwrap();
+    fs::write(&path, original.replace("Hit", "Hat")).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
+    let doc = corpus_fragment(pkg.clone(), 1, id.clone()).unwrap();
+    assert_eq!(doc.meta.lang.as_deref(), Some("Hat"));
+    fs::write(&path, "{").unwrap();
+    assert!(corpus_tree(pkg.clone()).is_err());
+    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
+    fs::write(path, original).unwrap();
+    let doc = corpus_fragment(pkg, 1, id.clone()).unwrap();
+    assert_eq!(doc.meta.lang.as_deref(), Some("Hit"));
+}
+
+#[cfg(unix)]
+#[test]
+fn cached_manifest_cannot_be_replaced_by_a_link() {
+    let (dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    let manifest = root.join("manifest.json");
+    let outside = dir.path().join("other.json");
+    corpus_tree(pkg.clone()).unwrap();
+    fs::rename(&manifest, &outside).unwrap();
+    std::os::unix::fs::symlink(outside, manifest).unwrap();
+    assert!(corpus_tree(pkg.clone()).is_err());
+    assert!(corpus_fragment(pkg.clone(), 1, "run:1:0".into()).is_err());
+    assert!(save_with(root, 1, "run:1:0", |_| panic!()).is_err());
 }
 
 #[test]
@@ -104,6 +171,7 @@ fn linked_group_is_not_read_or_copied() {
     let (dir, pkg) = fixture(FIXTURE);
     let root = Path::new(&pkg);
     let outside = dir.path().join("other");
+    corpus_tree(pkg.clone()).unwrap();
     fs::rename(root.join("CTH 1"), &outside).unwrap();
     std::os::unix::fs::symlink(outside, root.join("CTH 1")).unwrap();
     assert!(corpus_fragment(pkg.clone(), 1, "run:1:0".into()).is_err());

@@ -30,7 +30,7 @@ pub(crate) struct FragmentRef {
     pub editor_aliases: Vec<&'static str>,
 }
 
-#[derive(Deserialize, Serialize, Type)]
+#[derive(Clone, Deserialize, Serialize, Type)]
 pub(crate) struct FragmentMeta {
     pub lang: Option<String>,
     pub corpus: Option<String>,

@@ -4,7 +4,7 @@ mod package;
 
 use aruna::{document::Document, pdf::layout::reading, sha256::sha256_hex};
 use dto::{CthNode, FragmentDoc, FragmentKey};
-use package::Package;
+use package::{with_package, Entry, Package};
 use std::path::{Path, PathBuf};
 use tauri_plugin_dialog::DialogExt;
 
@@ -15,14 +15,20 @@ const SAVE_ERROR: &str = "Не удалось сохранить PDF.";
 #[tauri::command(async)]
 #[specta::specta]
 pub(super) fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
-    Package::read(Path::new(&pkg))?.tree()
+    with_package(Path::new(&pkg), Package::tree)
 }
 
 #[tauri::command(async)]
 #[specta::specta]
 pub(super) fn corpus_fragment(pkg: String, cth: u32, id: String) -> Result<FragmentDoc, String> {
     let root = Path::new(&pkg);
-    let entry = Package::read(root)?.find(cth, &id)?;
+    with_package(root, |package| {
+        let entry = package.find(cth, &id)?;
+        read_fragment(root, entry, cth, id)
+    })
+}
+
+fn read_fragment(root: &Path, entry: &Entry, cth: u32, id: String) -> Result<FragmentDoc, String> {
     let bytes = package::read_file(&root.join(&entry.file)).ok_or(XML_ERROR)?;
     if sha256_hex(&bytes) != entry.sha256 {
         return Err(XML_ERROR.into());
@@ -40,9 +46,9 @@ pub(super) fn corpus_fragment(pkg: String, cth: u32, id: String) -> Result<Fragm
         notes: dto::parts(manuscript.notes),
         pages,
         pdf: entry.pdf_path(root).is_some(),
-        label: entry.siglum,
-        detail: entry.detail,
-        meta: entry.meta,
+        label: entry.siglum.clone(),
+        detail: entry.detail.clone(),
+        meta: entry.meta.clone(),
     })
 }
 
@@ -72,11 +78,13 @@ fn save_with(
     id: &str,
     choose: impl FnOnce(&str) -> Result<Option<PathBuf>, String>,
 ) -> Result<(), String> {
-    let entry = Package::read(root)?.find(cth, id)?;
-    let pdf = entry.pdf_path(root).ok_or(NO_PDF)?;
-    let bytes = package::read_file(&pdf)
-        .filter(|b| b.starts_with(b"%PDF-"))
-        .ok_or(NO_PDF)?;
+    let (pdf, bytes) = with_package(root, |package| {
+        let pdf = package.find(cth, id)?.pdf_path(root).ok_or(NO_PDF)?;
+        let bytes = package::read_file(&pdf)
+            .filter(|b| b.starts_with(b"%PDF-"))
+            .ok_or(NO_PDF)?;
+        Ok((pdf, bytes))
+    })?;
     let name = pdf.file_name().and_then(|n| n.to_str()).ok_or(NO_PDF)?;
     let Some(target) = choose(name)? else {
         return Ok(());
