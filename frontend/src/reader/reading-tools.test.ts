@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
-import { matches } from './reading-text'
 import type { FragmentDoc } from './types'
 
 const doc: FragmentDoc = {
@@ -128,23 +127,13 @@ describe('Инструменты читалки', () => {
     expect(screen.queryByText('Примечание к рукописи')).not.toBeInTheDocument()
   })
 
-  it('находит слово по частям, сохраняет Unicode и различает диакритику по запросу', async () => {
-    expect(matches(doc.pages, 'both', '𒉌', true)).toEqual([
-      { page: 0, line: 0, layer: 'signs', start: 2, end: 4 },
-    ])
-    expect(matches(doc.pages, 'text', 'ha2a lug', false)).toHaveLength(1)
-    expect(matches(doc.pages, 'signs', 'ḫa', false)).toHaveLength(0)
-    const { container } = render(Reader, props)
-    await click('Поиск в рукописи')
-    const input = screen.getByRole('searchbox')
-    await userEvent.type(input, 'ha')
-    expect(container.querySelector('mark')).toHaveTextContent('ḫa')
-    await click('Следующее совпадение')
-    expect(screen.getByText('rev. · 2 / 2')).toBeVisible()
-    await click('Точное совпадение')
-    expect(container.querySelector('mark')).toBeNull()
-    await fireEvent.keyDown(window, { key: 'Escape' })
+  it('не показывает поиск внутри рукописи и сохраняет перелистывание', async () => {
+    render(Reader, props)
+    expect(screen.queryByRole('button', { name: 'Поиск в рукописи' })).toBeNull()
+    await fireEvent.keyDown(window, { key: 'f', metaKey: true })
     expect(screen.queryByRole('searchbox')).toBeNull()
+    await click('Следующая страница')
+    expect(screen.getByText('rev. · 2 / 2')).toBeVisible()
   })
 
   it('прокручивает длинную сторону до перехода и обрабатывает масштаб с ⌘', async () => {

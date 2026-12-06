@@ -1,19 +1,17 @@
 <script lang="ts">
-  import { labelOf, runs, visibleText, type Hit } from './reading-text'
+  import { labelOf, runs, visibleText } from './reading-text'
   import type { Mode as ReadingMode } from './session'
   import type { Line } from './types'
   import Note from './Note.svelte'
   const {
     line,
     mode,
-    hit,
     allNumbers,
     address,
     copy,
   }: {
     line: Line
     mode: ReadingMode
-    hit?: Hit
     allNumbers: boolean
     address: string
     copy: (text: string) => void
@@ -24,17 +22,12 @@
   const text = $derived(runs(line, 'text'))
 </script>
 
-{#snippet rich(parts: ReturnType<typeof runs>, match?: Hit)}
-  {#each parts as { part, start }, j (j)}
+{#snippet rich(parts: ReturnType<typeof runs>)}
+  {#each parts as part, j (j)}
     {#if part.k === 'note'}
       <Note {part} />
     {:else}
-      {@const from = match ? Math.max(0, match.start - start) : 0}
-      {@const until = match ? Math.min(part.t.length, match.end - start) : 0}
-      <span data-k={part.k}
-        >{#if until > from}{part.t.slice(0, from)}<mark>{part.t.slice(from, until)}</mark
-          >{part.t.slice(until)}{:else}{part.t}{/if}</span
-      >
+      <span data-k={part.k}>{part.t}</span>
     {/if}
   {/each}
 {/snippet}
@@ -44,10 +37,7 @@
     <div class="ln cu-row">
       <span class="n">{mode === 'signs' && show ? number : ''}</span>
       {#if signs.length}<span class="cu" lang="hit-Xsux"
-          >{#if !line.cuParts?.length && hit?.layer !== 'signs'}{line.cuneiform}{:else}{@render rich(
-              signs,
-              hit?.layer === 'signs' ? hit : undefined,
-            )}{/if}</span
+          >{#if !line.cuParts?.length}{line.cuneiform}{:else}{@render rich(signs)}{/if}</span
         >
       {:else}<span class="missing" aria-label="Клинопись отсутствует" title="Клинопись отсутствует"
           >–</span
@@ -57,7 +47,7 @@
   {#if mode !== 'signs'}
     <div class="ln">
       <span class="n">{show ? number : ''}</span>
-      <span class="t">{@render rich(text, hit?.layer === 'text' ? hit : undefined)}</span>
+      <span class="t">{@render rich(text)}</span>
     </div>
   {/if}
   <button
@@ -146,12 +136,6 @@
     background: none;
     color: var(--r-mute);
     border: 0;
-  }
-  mark {
-    background: var(--r-sel);
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.16em;
   }
   .cite {
     position: absolute;

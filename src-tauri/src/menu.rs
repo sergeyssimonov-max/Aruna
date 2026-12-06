@@ -14,7 +14,6 @@ pub(crate) enum ReaderAction {
     System,
     Light,
     Dark,
-    Find,
     SearchTree,
     Collapse,
     Reveal,
@@ -54,7 +53,6 @@ fn reader_menu(app: &AppHandle, menu: &Menu<tauri::Wry>) -> tauri::Result<()> {
             (Numbers, "Переключить нумерацию всех строк", None),
         ],
         vec![
-            (Find, "Найти в рукописи…", Some("CmdOrCtrl+F")),
             (SearchTree, "Найти в дереве…", Some("CmdOrCtrl+Shift+F")),
             (Collapse, "Свернуть все группы", None),
             (Reveal, "Показать рукопись в дереве", None),

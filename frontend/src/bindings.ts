@@ -335,7 +335,7 @@ export type PdfReport = {
 	refused: number,
 };
 
-export type ReaderAction = "Both" | "Text" | "Signs" | "Numbers" | "System" | "Light" | "Dark" | "Find" | "SearchTree" | "Collapse" | "Reveal" | "Back" | "Forward" | "Bookmark" | "Bookmarks" | "Compare";
+export type ReaderAction = "Both" | "Text" | "Signs" | "Numbers" | "System" | "Light" | "Dark" | "SearchTree" | "Collapse" | "Reveal" | "Back" | "Forward" | "Bookmark" | "Bookmarks" | "Compare";
 
 /**
  *  Разложение фрагментов по группам CTH.

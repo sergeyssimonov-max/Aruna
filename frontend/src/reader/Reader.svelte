@@ -3,7 +3,7 @@
   import ReaderModes from './ReaderModes.svelte'
   import Note from './Note.svelte'
   import ReadingRow from './ReadingRow.svelte'
-  import { matches, labelOf, visibleText, writeText } from './reading-text'
+  import { labelOf, visibleText, writeText } from './reading-text'
   import type { Mode as ReadingMode, Position } from './session'
   import StatusBar from './StatusBar.svelte'
   import WindowControls from './WindowControls.svelte'
@@ -49,13 +49,6 @@
   const start = untrack(() => initial)
   let zoom = $state(Math.max(Z_MIN, Math.min(Z_MAX, start?.zoom ?? 1)))
   let stage = $state<HTMLDivElement>()
-  let find = $state<HTMLInputElement>()
-  let searching = $state(false)
-  let query = $state('')
-  let exact = $state(false)
-  const hits = $derived(searching && doc ? matches(doc.pages, mode, query, exact) : [])
-  let cursor = $derived(hits.length ? 0 : -1)
-  const hit = $derived(hits[cursor])
   const lastIndex = $derived(doc ? doc.pages.length - 1 : 0)
   const id = $derived(doc ? doc.key.cth + '/' + doc.key.id : '')
   const initialId = untrack(() => id)
@@ -117,30 +110,6 @@
     stage?.focus({ preventScroll: true })
   }
 
-  export async function findText() {
-    if (!doc) return
-    searching = true
-    await tick()
-    find?.focus()
-    find?.select()
-  }
-
-  function closeSearch() {
-    searching = false
-    focusText()
-  }
-
-  async function jump(delta: number) {
-    await tick()
-    cursor = delta && hits.length ? (cursor + delta + hits.length) % hits.length : 0
-    const target = hits[cursor]
-    if (!target || destroyed) return
-    pos = { id, i: target.page }
-    await tick()
-    stage?.querySelector('mark')?.scrollIntoView?.({ block: 'center' })
-    report()
-  }
-
   async function go(d: number, bottom = false) {
     const i = index + d
     if (!doc || i < 0 || i > lastIndex) return
@@ -189,15 +158,6 @@
 
   function onkeydown(e: KeyboardEvent) {
     if (!active || e.defaultPrevented || e.altKey || document.querySelector('dialog[open]')) return
-    if (
-      searching &&
-      e.key === 'Escape' &&
-      !(e.target instanceof HTMLInputElement && e.target !== find)
-    ) {
-      e.preventDefault()
-      closeSearch()
-      return
-    }
     if (
       e.target instanceof HTMLInputElement ||
       (e.target instanceof Element && e.target.closest('[role="tree"]'))
@@ -299,24 +259,6 @@
     </h1>
 
     <div class="ctl">
-      <button
-        type="button"
-        disabled={!doc}
-        title="Поиск в рукописи (⌘F)"
-        aria-label="Поиск в рукописи"
-        aria-expanded={searching}
-        onclick={() => (searching ? closeSearch() : findText())}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="M15 15l6 6" /></svg
-        >
-      </button>
       <ReaderModes
         {mode}
         onmode={(value: ReadingMode) => {
@@ -385,48 +327,6 @@
       {/if}
     </div>
   </header>
-  {#if searching}
-    <div class="find" role="search">
-      <input
-        type="search"
-        aria-label="Найти в рукописи"
-        placeholder="Найти в рукописи"
-        bind:this={find}
-        bind:value={query}
-        oninput={() => jump(0)}
-        onkeydown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            void jump(e.shiftKey ? -1 : 1)
-          }
-        }}
-      />
-      <button
-        type="button"
-        title="Точное совпадение"
-        aria-label="Точное совпадение"
-        aria-pressed={exact}
-        onclick={() => {
-          exact = !exact
-          void jump(0)
-        }}>Aa</button
-      >
-      <output aria-live="polite">{hits.length ? cursor + 1 : 0} / {hits.length}</output>
-      <button
-        type="button"
-        disabled={!hits.length}
-        aria-label="Предыдущее совпадение"
-        onclick={() => jump(-1)}>‹</button
-      >
-      <button
-        type="button"
-        disabled={!hits.length}
-        aria-label="Следующее совпадение"
-        onclick={() => jump(1)}>›</button
-      >
-      <button type="button" aria-label="Закрыть поиск" onclick={closeSearch}>×</button>
-    </div>
-  {/if}
   <div class="reading-field">
     {#if page}
       <button
@@ -474,7 +374,6 @@
                     .filter(Boolean)
                     .join(', ')}
                   {copy}
-                  hit={hit && hit.page === index && hit.line === i ? hit : undefined}
                 />
               {/each}
             </article>
@@ -527,7 +426,6 @@
     gap: 0.25rem;
   }
   header button,
-  .find button,
   .page-copy {
     display: grid;
     place-items: center;
@@ -541,8 +439,6 @@
     cursor: pointer;
   }
   header button:hover:not(:disabled),
-  .find button:hover,
-  .find button[aria-pressed='true'],
   .page-copy:hover:not(:disabled) {
     background: var(--r-sel);
   }
@@ -647,30 +543,6 @@
   }
   .pages:focus {
     outline: none;
-  }
-  .find {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem 1rem;
-    border-bottom: 1px solid var(--r-line);
-    font-variant-numeric: tabular-nums;
-    flex-wrap: wrap;
-  }
-  .find input {
-    flex: 1;
-    min-width: 6rem;
-    background: none;
-    color: inherit;
-    font: inherit;
-    border: 0;
-    border-bottom: 1px solid var(--r-line);
-  }
-  .find button {
-    padding: 0;
-  }
-  .find button:disabled {
-    color: var(--r-lac);
   }
   @container (max-width: 730px) {
     header {

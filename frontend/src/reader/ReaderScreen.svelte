@@ -21,7 +21,7 @@
   primary.message = 'Читаю корпус…'
   let panels = $state.raw([primary])
   let active = $state.raw(primary)
-  const readers = $state<{ focusText(): void; findText(): Promise<void> }[]>([])
+  const readers = $state<{ focusText(): void }[]>([])
   let catalog: {
     snapshot(): TreeState
     restore(state: TreeState): Promise<void>
@@ -129,7 +129,6 @@
 
   async function action(cmd: ReaderAction) {
     if (disposed || !ready || dialog.open) return
-    const reader = readers[panels.indexOf(active)]
     switch (cmd) {
       case 'Both':
         active.mode = 'both'
@@ -151,9 +150,6 @@
         break
       case 'Dark':
         theme.set('dark')
-        break
-      case 'Find':
-        void reader?.findText()
         break
       case 'Compare':
         compare()
