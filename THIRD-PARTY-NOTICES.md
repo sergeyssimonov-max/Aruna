@@ -17,29 +17,29 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires review: 142.
+Packages: 1429 – crates 753, npm 676. Distinct licence texts: 685. Requires review: 142.
 
 ## Packages
 
 | Package | Version | From | Declared licence | Texts |
 |---|---|---|---|---|
 | Inflector | 0.11.4 | crate | BSD-2-Clause | requires review |
-| adler2 | 2.0.1 | crate | 0BSD OR MIT OR Apache-2.0 | T455, T51, T2 |
+| adler2 | 2.0.1 | crate | 0BSD OR MIT OR Apache-2.0 | T454, T51, T2 |
 | aes | 0.9.4 | crate | MIT OR Apache-2.0 | T11, T267 |
 | aho-corasick | 1.1.5 | crate | Unlicense OR MIT | T21, T23, T18 |
 | alloc-no-stdlib | 2.0.4 | crate | BSD-3-Clause | T52 |
 | alloc-no-stdlib | 3.0.0 | crate | BSD-3-Clause | T52 |
 | alloc-stdlib | 0.2.4 | crate | BSD-3-Clause | requires review |
 | alloc-stdlib | 0.3.0 | crate | BSD-3-Clause | requires review |
-| android_log-sys | 0.3.2 | crate | MIT OR Apache-2.0 | T347, T555 |
-| android_logger | 0.15.1 | crate | MIT OR Apache-2.0 | T490, T303 |
-| android_system_properties | 0.1.6 | crate | MIT OR Apache-2.0 | T255, T449 |
+| android_log-sys | 0.3.2 | crate | MIT OR Apache-2.0 | T347, T554 |
+| android_logger | 0.15.1 | crate | MIT OR Apache-2.0 | T489, T303 |
+| android_system_properties | 0.1.6 | crate | MIT OR Apache-2.0 | T255, T448 |
 | anyhow | 1.0.104 | crate | MIT OR Apache-2.0 | T5, T2 |
 | approx | 0.5.1 | crate | Apache-2.0 | T315 |
-| ar_archive_writer | 0.5.3 | crate | Apache-2.0 WITH LLVM-exception | T656 |
+| ar_archive_writer | 0.5.3 | crate | Apache-2.0 WITH LLVM-exception | T655 |
 | arrayref | 0.3.9 | crate | BSD-2-Clause | T241 |
 | arrayvec | 0.7.9 | crate | MIT OR Apache-2.0 | T1, T348 |
-| async-broadcast | 0.7.2 | crate | MIT OR Apache-2.0 | T619, T266 |
+| async-broadcast | 0.7.2 | crate | MIT OR Apache-2.0 | T618, T266 |
 | async-channel | 2.5.0 | crate | Apache-2.0 OR MIT | T1, T2 |
 | async-executor | 1.14.1 | crate | Apache-2.0 OR MIT | T1, T2 |
 | async-io | 2.6.0 | crate | Apache-2.0 OR MIT | T1, T2 |
@@ -58,8 +58,8 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | az | 1.3.0 | crate | MIT/Apache-2.0 | T1, T399 |
 | base64 | 0.21.7 | crate | MIT OR Apache-2.0 | T1, T108 |
 | base64 | 0.22.1 | crate | MIT OR Apache-2.0 | T1, T108 |
-| base64 | 0.23.1 | crate | MIT OR Apache-2.0 | T1, T527 |
-| biblatex | 0.12.0 | crate | MIT OR Apache-2.0 | T433, T2 |
+| base64 | 0.23.1 | crate | MIT OR Apache-2.0 | T1, T526 |
+| biblatex | 0.12.0 | crate | MIT OR Apache-2.0 | T432, T2 |
 | bincode | 1.3.3 | crate | MIT | T263 |
 | bit-set | 0.8.0 | crate | Apache-2.0 OR MIT | T40, T195 |
 | bit-set | 0.11.1 | crate | Apache-2.0 OR MIT | T40, T195 |
@@ -67,7 +67,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | bit-vec | 0.10.1 | crate | Apache-2.0 OR MIT | T40, T195 |
 | bitflags | 1.3.2 | crate | MIT/Apache-2.0 | T1, T30 |
 | bitflags | 2.13.2 | crate | MIT OR Apache-2.0 | T1, T30 |
-| block-buffer | 0.10.4 | crate | MIT OR Apache-2.0 | T11, T591 |
+| block-buffer | 0.10.4 | crate | MIT OR Apache-2.0 | T11, T590 |
 | block-buffer | 0.12.1 | crate | MIT OR Apache-2.0 | T11, T156 |
 | block-padding | 0.4.2 | crate | MIT OR Apache-2.0 | T11, T156 |
 | block2 | 0.6.2 | crate | MIT | requires review |
@@ -77,7 +77,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | brotli-decompressor | 6.3.2 | crate | BSD-3-Clause/MIT | T52 |
 | bs58 | 0.5.1 | crate | MIT/Apache-2.0 | T1, T325 |
 | bumpalo | 3.20.4 | crate | MIT OR Apache-2.0 | T1, T392 |
-| by_address | 1.2.1 | crate | MIT OR Apache-2.0 | T1, T599 |
+| by_address | 1.2.1 | crate | MIT OR Apache-2.0 | T1, T598 |
 | bytemuck | 1.25.2 | crate | Zlib OR Apache-2.0 OR MIT | T100, T160, T88 |
 | bytemuck_derive | 1.12.1 | crate | Zlib OR Apache-2.0 OR MIT | T100, T160, T88 |
 | byteorder | 1.5.0 | crate | Unlicense OR MIT | T21, T23, T18 |
@@ -88,57 +88,57 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | camino | 1.2.6 | crate | MIT OR Apache-2.0 | T1, T2 |
 | cargo-platform | 0.1.9 | crate | MIT OR Apache-2.0 | T51, T2 |
 | cargo_metadata | 0.19.2 | crate | MIT | T2 |
-| cargo_toml | 1.0.1 | crate | Apache-2.0 OR MIT | T637 |
+| cargo_toml | 1.0.1 | crate | Apache-2.0 OR MIT | T636 |
 | cbc | 0.2.1 | crate | MIT OR Apache-2.0 | T11, T388 |
 | cc | 1.4.4 | crate | MIT OR Apache-2.0 | T1, T17 |
 | cesu8 | 1.1.0 | crate | Apache-2.0/MIT | T375 |
-| cfb | 0.14.0 | crate | MIT | T632 |
+| cfb | 0.14.0 | crate | MIT | T631 |
 | cfg-expr | 0.15.8 | crate | MIT OR Apache-2.0 | T40, T104 |
 | cfg-expr | 0.20.9 | crate | MIT OR Apache-2.0 | T40, T104 |
 | cfg-if | 1.0.5 | crate | MIT OR Apache-2.0 | T1, T17 |
 | cfg_aliases | 0.2.2 | crate | MIT | T295 |
 | chinese-number | 0.7.8 | crate | MIT | T137 |
 | chinese-variant | 1.1.6 | crate | MIT | T137 |
-| chrono | 0.4.45 | crate | MIT OR Apache-2.0 | T478 |
+| chrono | 0.4.45 | crate | MIT OR Apache-2.0 | T477 |
 | ciborium | 0.2.2 | crate | Apache-2.0 | T9 |
 | ciborium-io | 0.2.2 | crate | Apache-2.0 | T9 |
 | ciborium-ll | 0.2.2 | crate | Apache-2.0 | T9 |
-| cipher | 0.5.2 | crate | MIT OR Apache-2.0 | T11, T481 |
-| citationberg | 0.7.0 | crate | MIT OR Apache-2.0 | T350, T2, T614 |
-| cobs | 0.3.0 | crate | MIT OR Apache-2.0 | T12, T613 |
+| cipher | 0.5.2 | crate | MIT OR Apache-2.0 | T11, T480 |
+| citationberg | 0.7.0 | crate | MIT OR Apache-2.0 | T350, T2, T613 |
+| cobs | 0.3.0 | crate | MIT OR Apache-2.0 | T12, T612 |
 | codex | 0.3.0 | crate | Apache-2.0 | T5 |
 | color | 0.3.3 | crate | Apache-2.0 OR MIT | T27, T24 |
 | color_quant | 1.1.0 | crate | MIT | T365 |
-| combine | 4.6.8 | crate | MIT | T493 |
+| combine | 4.6.8 | crate | MIT | T492 |
 | comemo | 0.5.1 | crate | MIT OR Apache-2.0 | T5, T24 |
 | comemo-macros | 0.5.1 | crate | MIT OR Apache-2.0 | requires review |
 | concurrent-queue | 2.5.0 | crate | Apache-2.0 OR MIT | T1, T2 |
 | const-oid | 0.10.3 | crate | Apache-2.0 OR MIT | T11, T146 |
-| constant_time_eq | 0.6.2 | crate | CC0-1.0 OR MIT-0 OR Apache-2.0 | T5, T161, T684 |
-| cookie | 0.18.3 | crate | MIT OR Apache-2.0 | T272, T645 |
+| constant_time_eq | 0.6.2 | crate | CC0-1.0 OR MIT-0 OR Apache-2.0 | T5, T161, T683 |
+| cookie | 0.18.3 | crate | MIT OR Apache-2.0 | T272, T644 |
 | core-foundation | 0.10.1 | crate | MIT OR Apache-2.0 | T1, T38 |
 | core-foundation-sys | 0.8.7 | crate | MIT OR Apache-2.0 | T1, T38 |
 | core-graphics | 0.25.0 | crate | MIT OR Apache-2.0 | T189, T1, T38 |
 | core-graphics-types | 0.2.0 | crate | MIT OR Apache-2.0 | T1, T38 |
-| core_detect | 1.0.0 | crate | MIT/Apache-2.0 | T43, T453 |
-| core_maths | 0.1.1 | crate | MIT | T502 |
+| core_detect | 1.0.0 | crate | MIT/Apache-2.0 | T43, T452 |
+| core_maths | 0.1.1 | crate | MIT | T501 |
 | cpubits | 0.1.1 | crate | MIT OR Apache-2.0 | T11, T201 |
-| cpufeatures | 0.2.17 | crate | MIT OR Apache-2.0 | T11, T532 |
+| cpufeatures | 0.2.17 | crate | MIT OR Apache-2.0 | T11, T531 |
 | cpufeatures | 0.3.1 | crate | MIT OR Apache-2.0 | T11, T146 |
 | crc32fast | 1.5.6 | crate | MIT OR Apache-2.0 | T12, T385 |
-| crossbeam-channel | 0.5.17 | crate | MIT OR Apache-2.0 | T1, T58, T536 |
+| crossbeam-channel | 0.5.17 | crate | MIT OR Apache-2.0 | T1, T58, T535 |
 | crossbeam-deque | 0.8.8 | crate | MIT OR Apache-2.0 | T1, T58 |
 | crossbeam-epoch | 0.9.21 | crate | MIT OR Apache-2.0 | T1, T58 |
 | crossbeam-utils | 0.8.23 | crate | MIT OR Apache-2.0 | T1, T58 |
 | crunchy | 0.2.4 | crate | MIT | T317 |
 | crypto-common | 0.1.7 | crate | MIT OR Apache-2.0 | T11, T304 |
-| crypto-common | 0.2.2 | crate | MIT OR Apache-2.0 | T11, T587 |
+| crypto-common | 0.2.2 | crate | MIT OR Apache-2.0 | T11, T586 |
 | cssparser | 0.37.0 | crate | MPL-2.0 | T197 |
 | cssparser | 0.38.0 | crate | MPL-2.0 | T197 |
 | cssparser-macros | 0.7.1 | crate | MPL-2.0 | T197 |
 | csv | 1.4.0 | crate | Unlicense/MIT | T21, T23, T18 |
 | csv-core | 0.1.13 | crate | Unlicense/MIT | T21, T23, T18 |
-| ctor | 1.0.13 | crate | Apache-2.0 OR MIT | T522, T556 |
+| ctor | 1.0.13 | crate | Apache-2.0 OR MIT | T521, T555 |
 | darling | 0.23.0 | crate | MIT | T91 |
 | darling | 0.24.1 | crate | MIT | T91 |
 | darling_core | 0.23.0 | crate | MIT | T91 |
@@ -150,11 +150,11 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | defmt | 1.1.1 | crate | MIT OR Apache-2.0 | T40, T121 |
 | defmt-macros | 1.1.1 | crate | MIT OR Apache-2.0 | T40, T121 |
 | defmt-parser | 1.0.0 | crate | MIT OR Apache-2.0 | requires review |
-| deranged | 0.5.9 | crate | MIT OR Apache-2.0 | T636, T262 |
+| deranged | 0.5.9 | crate | MIT OR Apache-2.0 | T635, T262 |
 | derive_more | 2.1.1 | crate | MIT | T151 |
 | derive_more-impl | 2.1.1 | crate | MIT | T151 |
-| digest | 0.10.7 | crate | MIT OR Apache-2.0 | T11, T500 |
-| digest | 0.11.3 | crate | MIT OR Apache-2.0 | T11, T533 |
+| digest | 0.10.7 | crate | MIT OR Apache-2.0 | T11, T499 |
+| digest | 0.11.3 | crate | MIT OR Apache-2.0 | T11, T532 |
 | dirs | 5.0.1 | crate | MIT OR Apache-2.0 | T72, T59 |
 | dirs | 7.0.0 | crate | MIT OR Apache-2.0 | T72, T59 |
 | dirs-sys | 0.4.1 | crate | MIT OR Apache-2.0 | T72, T59 |
@@ -163,42 +163,42 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | displaydoc | 0.2.7 | crate | MIT OR Apache-2.0 | T1, T2 |
 | dlopen2 | 0.8.2 | crate | MIT | requires review |
 | dlopen2_derive | 0.4.3 | crate | MIT | requires review |
-| dom_query | 0.28.0 | crate | MIT | T424 |
-| dom_query | 0.29.0 | crate | MIT | T424 |
-| dpi | 0.1.2 | crate | Apache-2.0 AND MIT | T142, T504 |
+| dom_query | 0.28.0 | crate | MIT | T423 |
+| dom_query | 0.29.0 | crate | MIT | T423 |
+| dpi | 0.1.2 | crate | Apache-2.0 AND MIT | T142, T503 |
 | dtoa | 1.0.11 | crate | MIT OR Apache-2.0 | T5, T2 |
 | dtoa-short | 0.3.5 | crate | MPL-2.0 | T245 |
 | dunce | 1.0.5 | crate | CC0-1.0 OR MIT-0 OR Apache-2.0 | T161 |
 | dyn-clone | 1.0.20 | crate | MIT OR Apache-2.0 | T5, T2 |
-| ecb | 0.2.1 | crate | MIT OR Apache-2.0 | T11, T646 |
+| ecb | 0.2.1 | crate | MIT OR Apache-2.0 | T11, T645 |
 | ecow | 0.2.6 | crate | MIT OR Apache-2.0 | T5, T24 |
 | either | 1.19.0 | crate | MIT OR Apache-2.0 | T1, T84 |
 | embed-resource | 3.0.11 | crate | MIT | T239 |
-| embed_plist | 1.2.2 | crate | MIT OR Apache-2.0 | T20, T600 |
-| encoding_rs | 0.8.44 | crate | (Apache-2.0 OR MIT) AND BSD-3-Clause | T224, T20, T47, T452 |
+| embed_plist | 1.2.2 | crate | MIT OR Apache-2.0 | T20, T599 |
+| encoding_rs | 0.8.44 | crate | (Apache-2.0 OR MIT) AND BSD-3-Clause | T224, T20, T47, T451 |
 | endi | 1.1.1 | crate | MIT | T2 |
 | enum-ordinalize | 4.4.2 | crate | MIT | T180 |
 | enum-ordinalize-derive | 4.4.2 | crate | MIT | T180 |
 | enumflags2 | 0.7.12 | crate | MIT OR Apache-2.0 | T322, T287 |
-| enumflags2_derive | 0.7.12 | crate | MIT OR Apache-2.0 | T397, T584 |
+| enumflags2_derive | 0.7.12 | crate | MIT OR Apache-2.0 | T397, T583 |
 | env_filter | 0.1.4 | crate | MIT OR Apache-2.0 | T12, T25 |
-| equivalent | 1.0.3 | crate | Apache-2.0 OR MIT | T1, T420 |
+| equivalent | 1.0.3 | crate | Apache-2.0 OR MIT | T1, T419 |
 | erased-serde | 0.4.11 | crate | MIT OR Apache-2.0 | T5, T2 |
-| errno | 0.3.14 | crate | MIT OR Apache-2.0 | T1, T456 |
+| errno | 0.3.14 | crate | MIT OR Apache-2.0 | T1, T455 |
 | euclid | 0.22.14 | crate | MIT OR Apache-2.0 | T189, T1, T38 |
 | event-listener | 5.4.2 | crate | Apache-2.0 OR MIT | T1, T2 |
 | event-listener-strategy | 0.5.4 | crate | Apache-2.0 OR MIT | T1, T2 |
-| fancy-regex | 0.16.2 | crate | MIT | T592, T313 |
+| fancy-regex | 0.16.2 | crate | MIT | T591, T313 |
 | fastrand | 2.5.0 | crate | Apache-2.0 OR MIT | T1, T2 |
 | fdeflate | 0.3.7 | crate | MIT OR Apache-2.0 | T10, T96 |
 | fearless_simd | 0.4.1 | crate | Apache-2.0 OR MIT | T27, T56 |
 | fern | 0.7.1 | crate | MIT | T383 |
-| field-offset | 0.3.6 | crate | MIT OR Apache-2.0 | T27, T498 |
+| field-offset | 0.3.6 | crate | MIT OR Apache-2.0 | T27, T497 |
 | find-msvc-tools | 0.1.15 | crate | MIT OR Apache-2.0 | T1, T17 |
 | flate2 | 1.1.11 | crate | MIT OR Apache-2.0 | T1, T207 |
 | float-cmp | 0.9.0 | crate | MIT | T321 |
 | fnv | 1.0.7 | crate | Apache-2.0 / MIT | T1, T394 |
-| foldhash | 0.2.0 | crate | Zlib | T535 |
+| foldhash | 0.2.0 | crate | Zlib | T534 |
 | font-types | 0.11.3 | crate | MIT OR Apache-2.0 | T65, T62 |
 | fontconfig-parser | 0.5.8 | crate | MIT | T246 |
 | fontdb | 0.23.0 | crate | MIT | T83 |
@@ -222,11 +222,11 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | gdkwayland-sys | 0.18.2 | crate | MIT | T7 |
 | gdkx11 | 0.18.2 | crate | MIT | T22, T7 |
 | gdkx11-sys | 0.18.2 | crate | MIT | T7 |
-| generic-array | 0.14.7 | crate | MIT | T562 |
+| generic-array | 0.14.7 | crate | MIT | T561 |
 | getrandom | 0.2.17 | crate | MIT OR Apache-2.0 | T67, T326 |
 | getrandom | 0.3.4 | crate | MIT OR Apache-2.0 | T67, T279 |
 | getrandom | 0.4.3 | crate | MIT OR Apache-2.0 | T67, T355 |
-| gif | 0.14.2 | crate | MIT OR Apache-2.0 | T43, T428 |
+| gif | 0.14.2 | crate | MIT OR Apache-2.0 | T43, T427 |
 | gio | 0.18.4 | crate | MIT | T22, T7 |
 | gio-sys | 0.18.1 | crate | MIT | T7 |
 | gio-sys | 0.21.5 | crate | MIT | T7 |
@@ -244,11 +244,11 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | gtk | 0.18.2 | crate | MIT | T22, T7 |
 | gtk-sys | 0.18.2 | crate | MIT | T7 |
 | gtk3-macros | 0.18.2 | crate | MIT | T22, T7 |
-| guillotiere | 0.7.0 | crate | MIT/Apache-2.0 | T389, T579 |
+| guillotiere | 0.7.0 | crate | MIT/Apache-2.0 | T389, T578 |
 | half | 2.7.1 | crate | MIT OR Apache-2.0 | T27, T24 |
 | hashbrown | 0.12.3 | crate | MIT OR Apache-2.0 | T1, T199 |
 | hashbrown | 0.17.2 | crate | MIT OR Apache-2.0 | T1, T199 |
-| hayagriva | 0.10.1 | crate | MIT OR Apache-2.0 | T668, T2, T568 |
+| hayagriva | 0.10.1 | crate | MIT OR Apache-2.0 | T667, T2, T567 |
 | hayro | 0.7.1 | crate | Apache-2.0 OR MIT | T16, T29 |
 | hayro-ccitt | 0.3.0 | crate | Apache-2.0 OR MIT | T16, T29 |
 | hayro-cmap | 0.1.0 | crate | Apache-2.0 OR MIT | T16, T29 |
@@ -262,17 +262,17 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | heck | 0.4.1 | crate | MIT OR Apache-2.0 | T1, T39 |
 | heck | 0.5.0 | crate | MIT OR Apache-2.0 | T1, T39 |
 | hermit-abi | 0.5.2 | crate | MIT OR Apache-2.0 | T1, T2 |
-| hex | 0.4.3 | crate | MIT OR Apache-2.0 | T12, T658 |
+| hex | 0.4.3 | crate | MIT OR Apache-2.0 | T12, T657 |
 | html5ever | 0.39.0 | crate | MIT OR Apache-2.0 | T1, T89 |
 | html5ever | 0.40.1 | crate | MIT OR Apache-2.0 | T1, T89 |
-| http | 1.5.0 | crate | MIT OR Apache-2.0 | T464, T606 |
+| http | 1.5.0 | crate | MIT OR Apache-2.0 | T463, T605 |
 | http-body | 1.1.0 | crate | MIT | T117 |
 | http-body-util | 0.1.5 | crate | MIT | T117 |
 | httparse | 1.10.1 | crate | MIT OR Apache-2.0 | T1, T309 |
-| httpdate | 1.0.3 | crate | MIT OR Apache-2.0 | T346, T476 |
-| hybrid-array | 0.4.15 | crate | MIT OR Apache-2.0 | T11, T416 |
+| httpdate | 1.0.3 | crate | MIT OR Apache-2.0 | T346, T475 |
+| hybrid-array | 0.4.15 | crate | MIT OR Apache-2.0 | T11, T415 |
 | hyper | 1.11.1 | crate | MIT | T286 |
-| hyper-util | 0.1.20 | crate | MIT | T499 |
+| hyper-util | 0.1.20 | crate | MIT | T498 |
 | hypher | 0.1.8 | crate | MIT OR Apache-2.0 | T5, T24 |
 | iana-time-zone | 0.1.65 | crate | MIT OR Apache-2.0 | T140, T178 |
 | iana-time-zone-haiku | 0.1.2 | crate | MIT OR Apache-2.0 | T140, T178 |
@@ -295,7 +295,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | icu_segmenter_data | 2.3.0 | crate | Unicode-3.0 | T8 |
 | ident_case | 1.0.1 | crate | MIT/Apache-2.0 | T24 |
 | idna | 1.1.0 | crate | MIT OR Apache-2.0 | T1, T68 |
-| idna_adapter | 1.2.2 | crate | Apache-2.0 OR MIT | T1, T463 |
+| idna_adapter | 1.2.2 | crate | Apache-2.0 OR MIT | T1, T462 |
 | image | 0.25.10 | crate | MIT OR Apache-2.0 | T10, T96 |
 | image-webp | 0.2.4 | crate | MIT OR Apache-2.0 | T10, T96 |
 | imagesize | 0.14.0 | crate | MIT | T328 |
@@ -303,9 +303,9 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | indexmap | 2.14.2 | crate | Apache-2.0 OR MIT | T1, T190 |
 | infer | 0.19.0 | crate | MIT | T120 |
 | infer | 0.22.0 | crate | MIT | T120 |
-| inout | 0.2.6 | crate | MIT OR Apache-2.0 | T11, T510 |
+| inout | 0.2.6 | crate | MIT OR Apache-2.0 | T11, T509 |
 | insta | 1.49.0 | crate | Apache-2.0 | T1 |
-| ipnet | 2.12.1 | crate | MIT OR Apache-2.0 | T458, T340 |
+| ipnet | 2.12.1 | crate | MIT OR Apache-2.0 | T457, T340 |
 | is-docker | 0.2.0 | crate | MIT | T144 |
 | is-wsl | 0.4.0 | crate | MIT | T144 |
 | itoa | 1.0.19 | crate | MIT OR Apache-2.0 | T5, T2 |
@@ -316,26 +316,26 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | jiff-static | 0.2.35 | crate | Unlicense OR MIT | T21, T23, T18 |
 | jiff-tzdb | 0.1.8 | crate | Unlicense OR MIT | T21, T23, T18 |
 | jiff-tzdb-platform | 0.1.3 | crate | Unlicense OR MIT | T21, T23, T18 |
-| jni | 0.21.1 | crate | MIT/Apache-2.0 | T1, T673 |
+| jni | 0.21.1 | crate | MIT/Apache-2.0 | T1, T672 |
 | jni-sys | 0.3.1 | crate | MIT OR Apache-2.0 | T12, T115 |
 | jni-sys | 0.4.1 | crate | MIT OR Apache-2.0 | T12, T115 |
 | jni-sys-macros | 0.4.1 | crate | MIT OR Apache-2.0 | requires review |
 | js-sys | 0.3.104 | crate | MIT OR Apache-2.0 | T1, T17 |
-| json-patch | 4.2.0 | crate | MIT/Apache-2.0 | T94, T459 |
+| json-patch | 4.2.0 | crate | MIT/Apache-2.0 | T94, T458 |
 | jsonptr | 0.7.1 | crate | MIT OR Apache-2.0 | T285, T282 |
 | kamadak-exif | 0.6.2 | crate | BSD-2-Clause | T234 |
 | keyboard-types | 0.8.3 | crate | MIT OR Apache-2.0 | T43, T296 |
 | krilla | 0.8.2 | crate | MIT OR Apache-2.0 | requires review |
 | krilla-svg | 0.8.1 | crate | MIT OR Apache-2.0 | requires review |
 | kurbo | 0.13.1 | crate | Apache-2.0 OR MIT | T20, T56 |
-| libappindicator | 0.9.0 | crate | Apache-2.0 OR MIT | T1, T630 |
+| libappindicator | 0.9.0 | crate | Apache-2.0 OR MIT | T1, T629 |
 | libappindicator-sys | 0.9.0 | crate | Apache-2.0 OR MIT | requires review |
 | libc | 0.2.190 | crate | MIT OR Apache-2.0 | T5, T225 |
 | libdbus-sys | 0.2.7 | crate | Apache-2.0/MIT | T131, T182 |
-| libloading | 0.7.4 | crate | ISC | T539 |
+| libloading | 0.7.4 | crate | ISC | T538 |
 | libm | 0.2.16 | crate | MIT | T307 |
-| libredox | 0.1.25 | crate | MIT | T468 |
-| linebender_resource_handle | 0.1.1 | crate | Apache-2.0 OR MIT | T474, T27, T24 |
+| libredox | 0.1.25 | crate | MIT | T467 |
+| linebender_resource_handle | 0.1.1 | crate | Apache-2.0 OR MIT | T473, T27, T24 |
 | linked-hash-map | 0.5.6 | crate | MIT/Apache-2.0 | T40, T39 |
 | linux-raw-sys | 0.12.1 | crate | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | T301, T1, T37, T2 |
 | lipsum | 0.9.1 | crate | MIT | T205 |
@@ -345,32 +345,32 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | lopdf | 0.48.0 | crate | MIT | T290 |
 | markup5ever | 0.39.0 | crate | MIT OR Apache-2.0 | T1, T89 |
 | markup5ever | 0.40.0 | crate | MIT OR Apache-2.0 | T1, T89 |
-| matchit | 0.8.4 | crate | MIT AND BSD-3-Clause | T610, T230 |
+| matchit | 0.8.4 | crate | MIT AND BSD-3-Clause | T609, T230 |
 | md-5 | 0.11.0 | crate | MIT OR Apache-2.0 | T11, T149 |
 | memchr | 2.8.3 | crate | Unlicense OR MIT | T21, T23, T18 |
 | memmap2 | 0.9.11 | crate | MIT OR Apache-2.0 | T211, T222 |
 | memoffset | 0.9.1 | crate | MIT | T298 |
-| mime | 0.3.18 | crate | MIT OR Apache-2.0 | T1, T611 |
+| mime | 0.3.18 | crate | MIT OR Apache-2.0 | T1, T610 |
 | miniz_oxide | 0.8.9 | crate | MIT OR Zlib OR Apache-2.0 | T128, T10, T148, T105 |
 | miniz_oxide | 0.9.1 | crate | MIT OR Zlib OR Apache-2.0 | T128, T10, T148, T105 |
 | mio | 1.2.2 | crate | MIT | T216 |
 | moxcms | 0.8.1 | crate | BSD-3-Clause OR Apache-2.0 | T92, T75 |
-| muda | 0.20.0 | crate | Apache-2.0 OR MIT | T1, T122, T552 |
-| multiversion_no_op | 1.0.0 | crate | Apache-2.0 OR MIT | T586, T20, T47 |
+| muda | 0.20.0 | crate | Apache-2.0 OR MIT | T1, T122, T551 |
+| multiversion_no_op | 1.0.0 | crate | Apache-2.0 OR MIT | T585, T20, T47 |
 | mutate_once | 0.1.2 | crate | BSD-2-Clause | T221 |
 | ndk | 0.9.0 | crate | MIT OR Apache-2.0 | requires review |
 | ndk-context | 0.1.1 | crate | MIT OR Apache-2.0 | requires review |
 | ndk-sys | 0.6.0+11769913 | crate | MIT OR Apache-2.0 | requires review |
-| new_debug_unreachable | 1.0.6 | crate | MIT | T657 |
+| new_debug_unreachable | 1.0.6 | crate | MIT | T656 |
 | nix | 0.31.3 | crate | MIT | T396 |
 | nom | 8.0.0 | crate | MIT | T349 |
 | num-bigint | 0.4.8 | crate | MIT OR Apache-2.0 | T1, T30 |
-| num-conv | 0.2.2 | crate | MIT OR Apache-2.0 | T10, T617 |
+| num-conv | 0.2.2 | crate | MIT OR Apache-2.0 | T10, T616 |
 | num-integer | 0.1.47 | crate | MIT OR Apache-2.0 | T1, T30 |
 | num-traits | 0.2.19 | crate | MIT OR Apache-2.0 | T1, T30 |
 | num_enum | 0.7.6 | crate | BSD-3-Clause OR MIT OR Apache-2.0 | T5, T107, T2 |
 | num_enum_derive | 0.7.6 | crate | BSD-3-Clause OR MIT OR Apache-2.0 | T5, T107, T2 |
-| num_threads | 0.1.8 | crate | MIT OR Apache-2.0 | T570, T543 |
+| num_threads | 0.1.8 | crate | MIT OR Apache-2.0 | T569, T542 |
 | objc2 | 0.6.5 | crate | MIT | requires review |
 | objc2-app-kit | 0.3.2 | crate | Zlib OR Apache-2.0 OR MIT | requires review |
 | objc2-cloud-kit | 0.3.2 | crate | Zlib OR Apache-2.0 OR MIT | requires review |
@@ -393,7 +393,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | objc2-web-kit | 0.3.2 | crate | Zlib OR Apache-2.0 OR MIT | requires review |
 | object | 0.39.1 | crate | Apache-2.0 OR MIT | T1, T219 |
 | once_cell | 1.21.4 | crate | MIT OR Apache-2.0 | T1, T2 |
-| open | 5.4.2 | crate | MIT | T622 |
+| open | 5.4.2 | crate | MIT | T621 |
 | option-ext | 0.2.0 | crate | MPL-2.0 | T395 |
 | ordered-stream | 0.2.0 | crate | MIT OR Apache-2.0 | T1, T2 |
 | palette | 0.7.7 | crate | MIT OR Apache-2.0 | T1, T95 |
@@ -401,12 +401,12 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | palette_math | 0.7.7 | crate | MIT OR Apache-2.0 | T1, T95 |
 | pango | 0.18.3 | crate | MIT | T22, T7 |
 | pango-sys | 0.18.0 | crate | MIT | T7 |
-| parking | 2.2.1 | crate | Apache-2.0 OR MIT | T1, T2, T492 |
+| parking | 2.2.1 | crate | Apache-2.0 OR MIT | T1, T2, T491 |
 | parking_lot | 0.12.5 | crate | MIT OR Apache-2.0 | T1, T70 |
 | parking_lot_core | 0.9.12 | crate | MIT OR Apache-2.0 | T1, T70 |
 | paste | 1.0.15 | crate | MIT OR Apache-2.0 | T5, T2 |
 | pdf-writer | 0.15.0 | crate | MIT OR Apache-2.0 | T5, T24 |
-| peniko | 0.6.1 | crate | Apache-2.0 OR MIT | T662, T56 |
+| peniko | 0.6.1 | crate | Apache-2.0 OR MIT | T661, T56 |
 | percent-encoding | 2.3.2 | crate | MIT OR Apache-2.0 | T1, T68 |
 | phf | 0.13.1 | crate | MIT | T44 |
 | phf | 0.14.0 | crate | MIT | T44 |
@@ -419,12 +419,12 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | phf_shared | 0.13.1 | crate | MIT | T44 |
 | phf_shared | 0.14.0 | crate | MIT | T44 |
 | pic-scale | 0.7.14 | crate | BSD-3-Clause OR Apache-2.0 | T92, T75 |
-| pico-args | 0.5.0 | crate | MIT | T654 |
+| pico-args | 0.5.0 | crate | MIT | T653 |
 | pin-project-lite | 0.2.19 | crate | Apache-2.0 OR MIT | T10, T2 |
 | piper | 0.2.5 | crate | MIT OR Apache-2.0 | T1, T2 |
 | pkg-config | 0.3.34 | crate | MIT OR Apache-2.0 | T1, T17 |
 | plist | 1.10.4 | crate | MIT | T369 |
-| png | 0.18.1 | crate | MIT OR Apache-2.0 | T1, T629 |
+| png | 0.18.1 | crate | MIT OR Apache-2.0 | T1, T628 |
 | polling | 3.11.0 | crate | Apache-2.0 OR MIT | T1, T2 |
 | polycool | 0.4.0 | crate | MIT OR Apache-2.0 | T20, T56 |
 | portable-atomic | 1.15.0 | crate | Apache-2.0 OR MIT | T10, T2 |
@@ -433,31 +433,31 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | potential_utf | 0.1.6 | crate | Unicode-3.0 | T8 |
 | powerfmt | 0.2.1 | crate | MIT OR Apache-2.0 | T229, T214 |
 | ppv-lite86 | 0.2.21 | crate | MIT OR Apache-2.0 | T206, T344 |
-| precomputed-hash | 0.1.1 | crate | MIT | T437 |
+| precomputed-hash | 0.1.1 | crate | MIT | T436 |
 | proc-macro-crate | 1.3.1 | crate | MIT OR Apache-2.0 | T51, T2 |
 | proc-macro-crate | 2.0.2 | crate | MIT OR Apache-2.0 | T51, T2 |
 | proc-macro-crate | 3.5.0 | crate | MIT OR Apache-2.0 | T51, T2 |
 | proc-macro-error | 1.0.4 | crate | MIT OR Apache-2.0 | T339, T132 |
-| proc-macro-error-attr | 1.0.4 | crate | MIT OR Apache-2.0 | T413, T132 |
-| proc-macro-hack | 0.5.20+deprecated | crate | MIT OR Apache-2.0 | T1, T590 |
+| proc-macro-error-attr | 1.0.4 | crate | MIT OR Apache-2.0 | T412, T132 |
+| proc-macro-hack | 0.5.20+deprecated | crate | MIT OR Apache-2.0 | T1, T589 |
 | proc-macro2 | 1.0.107 | crate | MIT OR Apache-2.0 | T5, T2 |
-| psm | 0.1.32 | crate | MIT OR Apache-2.0 | T486, T316 |
+| psm | 0.1.32 | crate | MIT OR Apache-2.0 | T485, T316 |
 | pxfm | 0.1.30 | crate | BSD-3-Clause OR Apache-2.0 | T92, T75 |
 | quick-error | 2.0.1 | crate | MIT/Apache-2.0 | T12, T212 |
 | quick-xml | 0.38.4 | crate | MIT | T370 |
-| quick-xml | 0.42.0 | crate | MIT | T642 |
+| quick-xml | 0.42.0 | crate | MIT | T641 |
 | quote | 1.0.47 | crate | MIT OR Apache-2.0 | T5, T2 |
-| r-efi | 5.3.0 | crate | MIT OR Apache-2.0 OR LGPL-2.1-or-later | T674 |
-| r-efi | 6.0.0 | crate | MIT OR Apache-2.0 OR LGPL-2.1-or-later | T583 |
+| r-efi | 5.3.0 | crate | MIT OR Apache-2.0 OR LGPL-2.1-or-later | T673 |
+| r-efi | 6.0.0 | crate | MIT OR Apache-2.0 OR LGPL-2.1-or-later | T582 |
 | rand | 0.8.8 | crate | MIT OR Apache-2.0 | T64, T126, T55 |
 | rand_chacha | 0.3.1 | crate | MIT OR Apache-2.0 | T64, T67, T55 |
 | rand_core | 0.6.4 | crate | MIT OR Apache-2.0 | T64, T143, T55 |
 | rangemap | 1.8.0 | crate | MIT/Apache-2.0 | T242, T277 |
-| raw-window-handle | 0.6.2 | crate | MIT OR Apache-2.0 OR Zlib | T10, T495, T531 |
+| raw-window-handle | 0.6.2 | crate | MIT OR Apache-2.0 OR Zlib | T10, T494, T530 |
 | rayon | 1.12.0 | crate | MIT OR Apache-2.0 | T1, T103 |
 | rayon-core | 1.13.0 | crate | MIT OR Apache-2.0 | T1, T103 |
 | read-fonts | 0.39.2 | crate | MIT OR Apache-2.0 | T65, T62 |
-| redox_syscall | 0.5.18 | crate | MIT | T640 |
+| redox_syscall | 0.5.18 | crate | MIT | T639 |
 | redox_users | 0.4.6 | crate | MIT | T187 |
 | redox_users | 0.5.2 | crate | MIT | T187 |
 | ref-cast | 1.0.27 | crate | MIT OR Apache-2.0 | T5, T2 |
@@ -465,30 +465,30 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | regex | 1.13.2 | crate | MIT OR Apache-2.0 | T1, T30 |
 | regex-automata | 0.4.19 | crate | MIT OR Apache-2.0 | T1, T30 |
 | regex-syntax | 0.8.12 | crate | MIT OR Apache-2.0 | T1, T30 |
-| reqwest | 0.13.4 | crate | MIT OR Apache-2.0 | T423, T607 |
+| reqwest | 0.13.4 | crate | MIT OR Apache-2.0 | T422, T606 |
 | resvg | 0.47.0 | crate | Apache-2.0 OR MIT | T27, T196 |
 | rfd | 0.17.2 | crate | MIT | T393 |
 | rgb | 0.8.53 | crate | MIT | T334 |
-| ring | 0.17.14 | crate | Apache-2.0 AND ISC | T541, T202, T641 |
+| ring | 0.17.14 | crate | Apache-2.0 AND ISC | T540, T202, T640 |
 | roman-numerals-rs | 3.1.0 | crate | 0BSD OR CC0-1.0 | requires review |
 | roxmltree | 0.20.0 | crate | MIT OR Apache-2.0 | T1, T200 |
 | roxmltree | 0.21.2 | crate | MIT OR Apache-2.0 | T1, T200 |
-| rust_decimal | 1.43.0 | crate | MIT | T660 |
-| rustc-hash | 2.1.3 | crate | Apache-2.0 OR MIT | T483, T125 |
+| rust_decimal | 1.43.0 | crate | MIT | T659 |
+| rustc-hash | 2.1.3 | crate | Apache-2.0 OR MIT | T482, T125 |
 | rustc_version | 0.4.1 | crate | MIT OR Apache-2.0 | T1, T70 |
 | rustix | 1.1.6 | crate | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | T306, T1, T37, T2 |
-| rustls | 0.23.46 | crate | Apache-2.0 OR ISC OR MIT | T1, T441, T415 |
-| rustls-pki-types | 1.16.0 | crate | MIT OR Apache-2.0 | T337, T475 |
+| rustls | 0.23.46 | crate | Apache-2.0 OR ISC OR MIT | T1, T440, T414 |
+| rustls-pki-types | 1.16.0 | crate | MIT OR Apache-2.0 | T337, T474 |
 | rustls-webpki | 0.103.17 | crate | ISC | T372 |
 | rustversion | 1.0.23 | crate | MIT OR Apache-2.0 | T5, T2 |
 | rustybuzz | 0.20.1 | crate | MIT | T311 |
-| ryu | 1.0.23 | crate | Apache-2.0 OR BSL-1.0 | T5, T575 |
+| ryu | 1.0.23 | crate | Apache-2.0 OR BSL-1.0 | T5, T574 |
 | same-file | 1.0.6 | crate | Unlicense/MIT | T21, T171, T18 |
 | schemars | 0.8.22 | crate | MIT | T54 |
 | schemars | 0.9.0 | crate | MIT | T54 |
 | schemars | 1.2.2 | crate | MIT | T54 |
 | schemars_derive | 0.8.22 | crate | MIT | T54 |
-| scopeguard | 1.2.0 | crate | MIT OR Apache-2.0 | T1, T665 |
+| scopeguard | 1.2.0 | crate | MIT OR Apache-2.0 | T1, T664 |
 | selectors | 0.38.0 | crate | MPL-2.0 | T197 |
 | selectors | 0.41.0 | crate | MPL-2.0 | T197 |
 | semver | 1.0.28 | crate | MIT OR Apache-2.0 | T5, T2 |
@@ -501,8 +501,8 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | serde_path_to_error | 0.1.20 | crate | MIT OR Apache-2.0 | T5, T2 |
 | serde_repr | 0.1.21 | crate | MIT OR Apache-2.0 | T5, T2 |
 | serde_spanned | 0.6.9 | crate | MIT OR Apache-2.0 | T12, T25 |
-| serde_spanned | 1.1.3 | crate | MIT OR Apache-2.0 | T679, T25 |
-| serde_urlencoded | 0.7.1 | crate | MIT/Apache-2.0 | T5, T553 |
+| serde_spanned | 1.1.3 | crate | MIT OR Apache-2.0 | T678, T25 |
+| serde_urlencoded | 0.7.1 | crate | MIT/Apache-2.0 | T5, T552 |
 | serde_with | 3.22.0 | crate | MIT OR Apache-2.0 | T1, T84 |
 | serde_with_macros | 3.22.0 | crate | MIT OR Apache-2.0 | T1, T84 |
 | serde_yaml | 0.9.34+deprecated | crate | MIT OR Apache-2.0 | T5, T2 |
@@ -510,7 +510,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | serialize-to-javascript-impl | 0.1.2 | crate | MIT OR Apache-2.0 | T9, T186 |
 | servo_arc | 0.4.3 | crate | MIT OR Apache-2.0 | T1, T2 |
 | servo_arc | 0.5.0 | crate | MIT OR Apache-2.0 | T1, T2 |
-| sha2 | 0.10.9 | crate | MIT OR Apache-2.0 | T11, T544 |
+| sha2 | 0.10.9 | crate | MIT OR Apache-2.0 | T11, T543 |
 | sha2 | 0.11.1 | crate | MIT OR Apache-2.0 | T11, T149 |
 | shlex | 2.0.1 | crate | MIT OR Apache-2.0 | T362, T330 |
 | signal-hook-registry | 1.4.8 | crate | MIT OR Apache-2.0 | T1, T351 |
@@ -518,47 +518,47 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | simdutf8 | 0.1.5 | crate | MIT OR Apache-2.0 | T16, T235 |
 | similar | 2.7.0 | crate | Apache-2.0 | T1 |
 | simplecss | 0.2.2 | crate | Apache-2.0 OR MIT | T278, T1, T106 |
-| siphasher | 1.0.4 | crate | MIT OR Apache-2.0 | T573, T20, T663 |
+| siphasher | 1.0.4 | crate | MIT OR Apache-2.0 | T572, T20, T662 |
 | skrifa | 0.42.1 | crate | MIT OR Apache-2.0 | T65, T62 |
-| slab | 0.4.12 | crate | MIT | T467 |
+| slab | 0.4.12 | crate | MIT | T466 |
 | slotmap | 1.1.1 | crate | Zlib | T408 |
 | smallvec | 1.16.5 | crate | MIT OR Apache-2.0 | T1, T218 |
 | socket2 | 0.6.5 | crate | MIT OR Apache-2.0 | T1, T17 |
-| softbuffer | 0.4.8 | crate | MIT OR Apache-2.0 | T513, T209 |
+| softbuffer | 0.4.8 | crate | MIT OR Apache-2.0 | T512, T209 |
 | soup3 | 0.5.0 | crate | MIT | T86 |
 | soup3-sys | 0.5.0 | crate | MIT | T86 |
-| specta | 2.0.0-rc.28 | crate | MIT | T678 |
-| specta-macros | 2.0.0-rc.28 | crate | MIT | T678 |
-| specta-serde | 0.0.15 | crate | MIT | T678 |
-| specta-typescript | 0.0.15 | crate | MIT | T678 |
-| specta-util | 0.0.15 | crate | MIT | T678 |
+| specta | 2.0.0-rc.28 | crate | MIT | T677 |
+| specta-macros | 2.0.0-rc.28 | crate | MIT | T677 |
+| specta-serde | 0.0.15 | crate | MIT | T677 |
+| specta-typescript | 0.0.15 | crate | MIT | T677 |
+| specta-util | 0.0.15 | crate | MIT | T677 |
 | spin | 0.9.9 | crate | MIT | T404 |
 | stable_deref_trait | 1.2.1 | crate | MIT OR Apache-2.0 | T1, T377 |
 | stacker | 0.1.25 | crate | MIT OR Apache-2.0 | T1, T17 |
-| static_vcruntime | 3.0.0 | crate | MIT OR Apache-2.0 OR Zlib | T551, T100, T421, T563 |
+| static_vcruntime | 3.0.0 | crate | MIT OR Apache-2.0 OR Zlib | T550, T100, T420, T562 |
 | strict-num | 0.1.1 | crate | MIT | T291 |
 | string_cache | 0.9.0 | crate | MIT OR Apache-2.0 | T1, T38 |
 | string_cache | 0.11.0 | crate | MIT OR Apache-2.0 | T1, T38 |
 | string_cache_codegen | 0.6.1 | crate | MIT OR Apache-2.0 | T1, T38 |
 | string_cache_codegen | 0.11.2 | crate | MIT OR Apache-2.0 | T1, T38 |
-| stringprep | 0.1.5 | crate | MIT/Apache-2.0 | T12, T508 |
+| stringprep | 0.1.5 | crate | MIT/Apache-2.0 | T12, T507 |
 | strsim | 0.11.1 | crate | MIT | T244 |
 | strum | 0.27.2 | crate | MIT | T152 |
 | strum_macros | 0.27.2 | crate | MIT | T152 |
-| subsetter | 0.2.6 | crate | MIT OR Apache-2.0 | T5, T24, T425 |
-| subtle | 2.6.1 | crate | BSD-3-Clause | T585 |
-| svgtypes | 0.16.2 | crate | Apache-2.0 OR MIT | T650, T1, T193 |
-| swift-rs | 1.0.9 | crate | MIT OR Apache-2.0 | T473, T647 |
+| subsetter | 0.2.6 | crate | MIT OR Apache-2.0 | T5, T24, T424 |
+| subtle | 2.6.1 | crate | BSD-3-Clause | T584 |
+| svgtypes | 0.16.2 | crate | Apache-2.0 OR MIT | T649, T1, T193 |
+| swift-rs | 1.0.9 | crate | MIT OR Apache-2.0 | T472, T646 |
 | syn | 1.0.109 | crate | MIT OR Apache-2.0 | T1, T2 |
 | syn | 2.0.119 | crate | MIT OR Apache-2.0 | T5, T2 |
 | syn | 3.0.10 | crate | MIT OR Apache-2.0 | T5, T2 |
 | sync_wrapper | 1.0.2 | crate | Apache-2.0 | T10 |
 | synstructure | 0.14.0 | crate | MIT | T256 |
-| syntect | 5.3.0 | crate | MIT | T569 |
+| syntect | 5.3.0 | crate | MIT | T568 |
 | system-deps | 6.2.2 | crate | MIT OR Apache-2.0 | T1, T2 |
 | system-deps | 7.0.8 | crate | MIT OR Apache-2.0 | T1, T2 |
 | tao | 0.37.3 | crate | Apache-2.0 | T142, T208 |
-| tao-macros | 0.1.4 | crate | MIT OR Apache-2.0 | T1, T578, T471 |
+| tao-macros | 0.1.4 | crate | MIT OR Apache-2.0 | T1, T577, T470 |
 | target-lexicon | 0.12.16 | crate | Apache-2.0 WITH LLVM-exception | T37 |
 | target-lexicon | 0.13.5 | crate | Apache-2.0 WITH LLVM-exception | T37 |
 | tauri | 2.12.7 | crate | Apache-2.0 OR MIT | T10, T26 |
@@ -575,11 +575,11 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | tauri-plugin-window-state | 2.5.0 | crate | Apache-2.0 OR MIT | T41, T16, T50 |
 | tauri-runtime | 2.12.4 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-runtime-wry | 2.12.5 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-specta | 2.0.0-rc.29 | crate | MIT | T676 |
-| tauri-specta-macros | 2.0.0-rc.29 | crate | MIT | T676 |
+| tauri-specta | 2.0.0-rc.29 | crate | MIT | T675 |
+| tauri-specta-macros | 2.0.0-rc.29 | crate | MIT | T675 |
 | tauri-utils | 2.10.4 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-winres | 0.3.6 | crate | MIT | T595 |
-| tempfile | 3.27.0 | crate | MIT OR Apache-2.0 | T1, T462 |
+| tauri-winres | 0.3.6 | crate | MIT | T594 |
+| tempfile | 3.27.0 | crate | MIT OR Apache-2.0 | T1, T461 |
 | tendril | 0.5.1 | crate | MIT OR Apache-2.0 | T1, T381 |
 | thin-vec | 0.2.21 | crate | MIT OR Apache-2.0 | T5, T2 |
 | thiserror | 1.0.69 | crate | MIT OR Apache-2.0 | T5, T2 |
@@ -592,7 +592,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | tiny-skia | 0.12.0 | crate | BSD-3-Clause | T141 |
 | tiny-skia-path | 0.12.0 | crate | BSD-3-Clause | T141 |
 | tinystr | 0.8.4 | crate | Unicode-3.0 | T8 |
-| tinyvec | 1.13.3 | crate | Zlib OR Apache-2.0 OR MIT | T20, T671, T88 |
+| tinyvec | 1.13.3 | crate | Zlib OR Apache-2.0 OR MIT | T20, T670, T88 |
 | tokio | 1.54.1 | crate | MIT | T118 |
 | tokio-macros | 2.7.2 | crate | MIT | T220 |
 | tokio-util | 0.7.19 | crate | MIT | T118 |
@@ -613,60 +613,60 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | tracing-attributes | 0.1.31 | crate | MIT | T90 |
 | tracing-core | 0.1.36 | crate | MIT | T90 |
 | tray-icon | 0.25.1 | crate | MIT OR Apache-2.0 | T1, T122, T406 |
-| try-lock | 0.2.5 | crate | MIT | T572 |
+| try-lock | 0.2.5 | crate | MIT | T571 |
 | ttf-parser | 0.25.1 | crate | MIT OR Apache-2.0 | T1, T193 |
-| two-face | 0.4.5 | crate | MIT OR Apache-2.0 | T1, T525 |
-| typed-arena | 2.0.2 | crate | MIT | T503 |
+| two-face | 0.4.5 | crate | MIT OR Apache-2.0 | T1, T524 |
+| typed-arena | 2.0.2 | crate | MIT | T502 |
 | typed-path | 0.13.0 | crate | MIT OR Apache-2.0 | T5, T2 |
 | typeid | 1.0.3 | crate | MIT OR Apache-2.0 | T5, T2 |
-| typenum | 1.20.1 | crate | MIT OR Apache-2.0 | T601, T354, T519 |
-| typst | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-assets | 0.15.1 | crate | Apache-2.0 | T5, T448 |
-| typst-eval | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-html | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-layout | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-library | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-macros | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-pdf | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-realize | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-svg | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-syntax | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-timing | 0.15.1 | crate | Apache-2.0 | T5, T675 |
-| typst-utils | 0.15.1 | crate | Apache-2.0 | T5, T675 |
+| typenum | 1.20.1 | crate | MIT OR Apache-2.0 | T600, T354, T518 |
+| typst | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-assets | 0.15.1 | crate | Apache-2.0 | T5, T447 |
+| typst-eval | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-html | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-layout | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-library | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-macros | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-pdf | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-realize | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-svg | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-syntax | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-timing | 0.15.1 | crate | Apache-2.0 | T5, T674 |
+| typst-utils | 0.15.1 | crate | Apache-2.0 | T5, T674 |
 | uds_windows | 1.2.1 | crate | MIT | T274 |
 | unic-langid | 0.9.6 | crate | MIT OR Apache-2.0 | T1, T2 |
 | unic-langid-impl | 0.9.6 | crate | MIT OR Apache-2.0 | T1, T2 |
 | unic-langid-macros | 0.9.6 | crate | MIT OR Apache-2.0 | T1, T2 |
 | unic-langid-macros-impl | 0.9.6 | crate | MIT OR Apache-2.0 | T1, T2 |
-| unicode-bidi | 0.3.18 | crate | MIT OR Apache-2.0 | T248, T635, T1, T39 |
+| unicode-bidi | 0.3.18 | crate | MIT OR Apache-2.0 | T248, T634, T1, T39 |
 | unicode-bidi-mirroring | 0.4.0 | crate | MIT/Apache-2.0 | T1, T83 |
 | unicode-ccc | 0.4.0 | crate | MIT/Apache-2.0 | T1, T83 |
-| unicode-ident | 1.0.27 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T5, T2, T659 |
+| unicode-ident | 1.0.27 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T5, T2, T658 |
 | unicode-math-class | 0.1.0 | crate | MIT OR Apache-2.0 | T5, T24 |
-| unicode-normalization | 0.1.26 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T659 |
-| unicode-properties | 0.1.5 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T685 |
-| unicode-script | 0.5.9 | crate | MIT OR Apache-2.0 | T438, T435 |
+| unicode-normalization | 0.1.26 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T658 |
+| unicode-properties | 0.1.5 | crate | (MIT OR Apache-2.0) AND Unicode-3.0 | T73, T1, T39, T684 |
+| unicode-script | 0.5.9 | crate | MIT OR Apache-2.0 | T437, T434 |
 | unicode-segmentation | 1.13.3 | crate | MIT OR Apache-2.0 | T73, T1, T39 |
 | unicode-vo | 0.1.0 | crate | MIT/Apache-2.0 | T1, T106 |
 | unsafe-libyaml | 0.2.11 | crate | MIT | T2 |
 | unscanny | 0.1.0 | crate | MIT OR Apache-2.0 | T5, T24 |
-| untrusted | 0.9.0 | crate | ISC | T434 |
-| ureq | 2.12.1 | crate | MIT OR Apache-2.0 | T9, T443 |
+| untrusted | 0.9.0 | crate | ISC | T433 |
+| ureq | 2.12.1 | crate | MIT OR Apache-2.0 | T9, T442 |
 | url | 2.5.9 | crate | MIT OR Apache-2.0 | T1, T68 |
 | urlpattern | 0.6.0 | crate | MIT | T376 |
 | usvg | 0.47.0 | crate | Apache-2.0 OR MIT | T27, T196 |
-| utf16_iter | 1.0.5 | crate | Apache-2.0 OR MIT | T548, T20, T47 |
-| utf8_iter | 1.0.4 | crate | Apache-2.0 OR MIT | T564, T20, T47 |
+| utf16_iter | 1.0.5 | crate | Apache-2.0 OR MIT | T547, T20, T47 |
+| utf8_iter | 1.0.4 | crate | Apache-2.0 OR MIT | T563, T20, T47 |
 | uuid | 1.27.0 | crate | Apache-2.0 OR MIT | T1, T329 |
 | vello_common | 0.0.8 | crate | Apache-2.0 OR MIT | T27, T93 |
 | vello_common | 0.0.9 | crate | Apache-2.0 OR MIT | T27, T93 |
 | vello_cpu | 0.0.8 | crate | Apache-2.0 OR MIT | T27, T93 |
-| version-compare | 0.2.1 | crate | MIT | T581 |
-| version_check | 0.9.5 | crate | MIT/Apache-2.0 | T1, T547 |
+| version-compare | 0.2.1 | crate | MIT | T580 |
+| version_check | 0.9.5 | crate | MIT/Apache-2.0 | T1, T546 |
 | vswhom | 0.1.0 | crate | MIT | T165 |
 | vswhom-sys | 0.1.3 | crate | MIT | T165 |
 | walkdir | 2.5.0 | crate | Unlicense/MIT | T21, T23, T18 |
-| want | 0.3.1 | crate | MIT | T516 |
+| want | 0.3.1 | crate | MIT | T515 |
 | wasi | 0.11.1+wasi-snapshot-preview1 | crate | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | T1, T37, T2 |
 | wasip2 | 1.0.4+wasi-0.2.12 | crate | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | T1, T37, T2 |
 | wasm-bindgen | 0.2.127 | crate | MIT OR Apache-2.0 | T1, T17 |
@@ -681,7 +681,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | wasmi_ir | 1.1.0 | crate | MIT/Apache-2.0 | requires review |
 | wasmparser | 0.239.0 | crate | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | requires review |
 | web-sys | 0.3.104 | crate | MIT OR Apache-2.0 | T1, T17 |
-| web-time | 1.1.0 | crate | MIT OR Apache-2.0 | T360, T649 |
+| web-time | 1.1.0 | crate | MIT OR Apache-2.0 | T360, T648 |
 | web_atoms | 0.2.6 | crate | MIT OR Apache-2.0 | T1, T89 |
 | web_atoms | 0.3.0 | crate | MIT OR Apache-2.0 | T1, T89 |
 | webkit2gtk | 2.0.2 | crate | MIT | T318 |
@@ -693,11 +693,11 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | webview2-com-sys | 0.39.1 | crate | MIT | requires review |
 | weezl | 0.1.12 | crate | MIT OR Apache-2.0 | T43, T133 |
 | weezl | 0.2.1 | crate | MIT OR Apache-2.0 | T43, T133 |
-| winapi | 0.3.9 | crate | MIT/Apache-2.0 | T94, T580 |
+| winapi | 0.3.9 | crate | MIT/Apache-2.0 | T94, T579 |
 | winapi-i686-pc-windows-gnu | 0.4.0 | crate | MIT/Apache-2.0 | requires review |
 | winapi-util | 0.1.11 | crate | Unlicense OR MIT | T21, T171, T18 |
 | winapi-x86_64-pc-windows-gnu | 0.4.0 | crate | MIT/Apache-2.0 | requires review |
-| window-vibrancy | 0.8.1 | crate | Apache-2.0 OR MIT | T1, T382, T439 |
+| window-vibrancy | 0.8.1 | crate | Apache-2.0 OR MIT | T1, T382, T438 |
 | windows | 0.62.2 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-collections | 0.3.2 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-core | 0.62.2 | crate | MIT OR Apache-2.0 | T6, T3 |
@@ -742,17 +742,17 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | windows_x86_64_msvc | 0.52.6 | crate | MIT OR Apache-2.0 | T6, T3 |
 | winnow | 0.5.40 | crate | MIT | T172 |
 | winnow | 1.0.5 | crate | MIT | T172 |
-| winreg | 0.55.0 | crate | MIT | T628 |
+| winreg | 0.55.0 | crate | MIT | T627 |
 | wit-bindgen | 0.57.1 | crate | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | T1, T37, T2 |
 | write-fonts | 0.48.1 | crate | MIT OR Apache-2.0 | T65, T62 |
 | write16 | 1.0.0 | crate | Apache-2.0 OR MIT | T297, T20, T47 |
 | writeable | 0.6.4 | crate | Unicode-3.0 | T8 |
-| wry | 0.57.2 | crate | Apache-2.0 OR MIT | T1, T639, T268 |
+| wry | 0.57.2 | crate | Apache-2.0 OR MIT | T1, T638, T268 |
 | x11 | 2.21.0 | crate | MIT | T2 |
 | x11-dl | 2.21.0 | crate | MIT | T2 |
 | xmlwriter | 0.1.0 | crate | MIT | T284 |
 | xmp-writer | 0.3.3 | crate | MIT OR Apache-2.0 | T5, T24 |
-| yaml-rust | 0.4.5 | crate | MIT/Apache-2.0 | T1, T414 |
+| yaml-rust | 0.4.5 | crate | MIT/Apache-2.0 | T1, T413 |
 | yoke | 0.8.3 | crate | Unicode-3.0 | T8 |
 | yoke-derive | 0.8.4 | crate | Unicode-3.0 | T8 |
 | zbus | 5.19.0 | crate | MIT | T46 |
@@ -763,13 +763,13 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | zerocopy-derive | 0.8.63 | crate | BSD-2-Clause OR Apache-2.0 OR MIT | T159, T150, T113 |
 | zerofrom | 0.1.8 | crate | Unicode-3.0 | T8 |
 | zerofrom-derive | 0.1.8 | crate | Unicode-3.0 | T8 |
-| zeroize | 1.9.2 | crate | Apache-2.0 OR MIT | T20, T465 |
-| zeroize_derive | 1.5.0 | crate | Apache-2.0 OR MIT | T20, T550 |
+| zeroize | 1.9.2 | crate | Apache-2.0 OR MIT | T20, T464 |
+| zeroize_derive | 1.5.0 | crate | Apache-2.0 OR MIT | T20, T549 |
 | zerotrie | 0.2.5 | crate | Unicode-3.0 | T8 |
 | zerovec | 0.11.8 | crate | Unicode-3.0 | T8 |
 | zerovec-derive | 0.11.6 | crate | Unicode-3.0 | T8 |
 | zip | 9.8.2 | crate | MIT | T364 |
-| zlib-rs | 0.6.9 | crate | Zlib | T624 |
+| zlib-rs | 0.6.9 | crate | Zlib | T623 |
 | zmij | 1.0.23 | crate | MIT | T2 |
 | zune-core | 0.5.3 | crate | MIT OR Apache-2.0 OR Zlib | T9, T176, T175 |
 | zune-jpeg | 0.5.15 | crate | MIT OR Apache-2.0 OR Zlib | T9, T176, T175 |
@@ -777,16 +777,16 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | zvariant_derive | 5.15.0 | crate | MIT | T46 |
 | zvariant_utils | 4.2.0 | crate | MIT | T2 |
 | @adobe/css-tools | 4.5.0 | npm | MIT | T300 |
-| @asamuzakjp/css-color | 7.1.4 | npm | MIT | T558 |
-| @asamuzakjp/dom-selector | 10.0.3 | npm | MIT | T440 |
+| @asamuzakjp/css-color | 7.1.4 | npm | MIT | T557 |
+| @asamuzakjp/dom-selector | 10.0.3 | npm | MIT | T439 |
 | @babel/code-frame | 7.29.7 | npm | MIT | T45 |
 | @babel/helper-string-parser | 7.29.7 | npm | MIT | T45 |
 | @babel/helper-validator-identifier | 7.29.7 | npm | MIT | T45 |
 | @babel/parser | 7.29.8 | npm | MIT | T288 |
 | @babel/runtime | 7.29.7 | npm | MIT | T45 |
 | @babel/types | 7.29.8 | npm | MIT | T45 |
-| @bcoe/v8-coverage | 1.0.2 | npm | MIT | T489, T238 |
-| @bramus/specificity | 2.4.2 | npm | MIT | T530 |
+| @bcoe/v8-coverage | 1.0.2 | npm | MIT | T488, T238 |
+| @bramus/specificity | 2.4.2 | npm | MIT | T529 |
 | @cacheable/memory | 2.2.0 | npm | MIT | T48 |
 | @cacheable/utils | 2.5.0 | npm | MIT | T48 |
 | @csstools/color-helpers | 6.1.2 | npm | MIT-0 | T155 |
@@ -795,9 +795,9 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @csstools/css-parser-algorithms | 4.0.2 | npm | MIT | T71 |
 | @csstools/css-syntax-patches-for-csstree | 1.1.15 | npm | MIT-0 | T155 |
 | @csstools/css-tokenizer | 4.0.2 | npm | MIT | T71 |
-| @emnapi/core | 2.0.0-beta.2 | npm | MIT | T681 |
-| @emnapi/runtime | 2.0.0-beta.2 | npm | MIT | T681 |
-| @emnapi/wasi-threads | 2.2.0 | npm | MIT | T681 |
+| @emnapi/core | 2.0.0-beta.2 | npm | MIT | T680 |
+| @emnapi/runtime | 2.0.0-beta.2 | npm | MIT | T680 |
+| @emnapi/wasi-threads | 2.2.0 | npm | MIT | T680 |
 | @esbuild/aix-ppc64 | 0.28.2 | npm | not declared | requires review |
 | @esbuild/android-arm64 | 0.28.2 | npm | not declared | requires review |
 | @esbuild/android-arm | 0.28.2 | npm | not declared | requires review |
@@ -832,7 +832,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @eslint/js | 10.0.1 | npm | MIT | T127 |
 | @eslint/object-schema | 3.0.5 | npm | Apache-2.0 | T9 |
 | @eslint/plugin-kit | 0.7.3 | npm | Apache-2.0 | T9 |
-| @exodus/bytes | 1.16.0 | npm | MIT | T605 |
+| @exodus/bytes | 1.16.0 | npm | MIT | T604 |
 | @humanfs/core | 0.19.2 | npm | Apache-2.0 | T9 |
 | @humanfs/node | 0.16.8 | npm | Apache-2.0 | T9 |
 | @humanfs/types | 0.15.0 | npm | Apache-2.0 | requires review |
@@ -863,13 +863,13 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @jest/types | 30.4.1 | npm | MIT | T19 |
 | @jridgewell/gen-mapping | 0.3.13 | npm | MIT | T60 |
 | @jridgewell/remapping | 2.3.5 | npm | MIT | T60 |
-| @jridgewell/resolve-uri | 3.1.3 | npm | MIT | T549 |
+| @jridgewell/resolve-uri | 3.1.3 | npm | MIT | T548 |
 | @jridgewell/sourcemap-codec | 1.6.0 | npm | MIT | T60 |
 | @jridgewell/trace-mapping | 0.3.31 | npm | MIT | T60 |
-| @keyv/bigmap | 1.3.1 | npm | MIT | T643 |
+| @keyv/bigmap | 1.3.1 | npm | MIT | T642 |
 | @keyv/serialize | 1.1.1 | npm | MIT | T116 |
-| @napi-rs/wasm-runtime | 1.2.6 | npm | MIT | T682 |
-| @oxc-project/types | 0.156.0 | npm | MIT | T484 |
+| @napi-rs/wasm-runtime | 1.2.6 | npm | MIT | T681 |
+| @oxc-project/types | 0.156.0 | npm | MIT | T483 |
 | @promptbook/utils | 0.69.5 | npm | CC-BY-4.0 | requires review |
 | @puppeteer/browsers | 3.2.1 | npm | Apache-2.0 | requires review |
 | @rolldown/binding-android-arm-eabi | 1.2.19 | npm | not declared | requires review |
@@ -885,16 +885,16 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @rolldown/binding-linux-x64-gnu | 1.2.19 | npm | not declared | requires review |
 | @rolldown/binding-linux-x64-musl | 1.2.19 | npm | not declared | requires review |
 | @rolldown/binding-openharmony-arm64 | 1.2.19 | npm | not declared | requires review |
-| @rolldown/binding-wasm32-wasi | 1.2.19 | npm | MIT | T264, T683 |
+| @rolldown/binding-wasm32-wasi | 1.2.19 | npm | MIT | T264, T682 |
 | @rolldown/binding-win32-arm64-msvc | 1.2.19 | npm | not declared | requires review |
 | @rolldown/binding-win32-x64-msvc | 1.2.19 | npm | not declared | requires review |
-| @rolldown/pluginutils | 1.0.1 | npm | MIT | T615 |
-| @sec-ant/readable-stream | 0.4.1 | npm | MIT | T442 |
-| @sinclair/typebox | 0.34.52 | npm | MIT | T515 |
+| @rolldown/pluginutils | 1.0.1 | npm | MIT | T614 |
+| @sec-ant/readable-stream | 0.4.1 | npm | MIT | T441 |
+| @sinclair/typebox | 0.34.52 | npm | MIT | T514 |
 | @sindresorhus/merge-streams | 4.0.0 | npm | MIT | T4 |
 | @sveltejs/acorn-typescript | 1.0.13 | npm | MIT | T361 |
 | @sveltejs/load-config | 0.2.3 | npm | MIT | T164 |
-| @sveltejs/vite-plugin-svelte | 7.3.2 | npm | MIT | T270 |
+| @sveltejs/vite-plugin-svelte | 7.3.3 | npm | MIT | T270 |
 | @tauri-apps/api | 2.12.1 | npm | Apache-2.0 OR MIT | T10, T26, T135 |
 | @tauri-apps/api | 2.12.4 | npm | Apache-2.0 OR MIT | T10, T26, T135 |
 | @tauri-apps/cli-darwin-arm64 | 2.12.4 | npm | Apache-2.0 OR MIT | requires review |
@@ -915,9 +915,9 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @testing-library/jest-dom | 8.0.0 | npm | MIT | T166 |
 | @testing-library/svelte-core | 1.1.3 | npm | MIT | T112 |
 | @testing-library/svelte | 5.4.2 | npm | MIT | T112 |
-| @testing-library/user-event | 14.6.14 | npm | MIT | T545 |
+| @testing-library/user-event | 14.6.14 | npm | MIT | T544 |
 | @tsconfig/svelte | 5.0.8 | npm | MIT | T390 |
-| @tybys/wasm-util | 0.10.4 | npm | MIT | T680 |
+| @tybys/wasm-util | 0.10.4 | npm | MIT | T679 |
 | @types/aria-query | 5.0.4 | npm | MIT | T3 |
 | @types/chai | 5.2.3 | npm | MIT | T3 |
 | @types/deep-eql | 4.0.2 | npm | MIT | T3 |
@@ -943,7 +943,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @typescript-eslint/project-service | 8.73.0 | npm | MIT | T102 |
 | @typescript-eslint/scope-manager | 8.73.0 | npm | MIT | T32 |
 | @typescript-eslint/tsconfig-utils | 8.73.0 | npm | MIT | T102 |
-| @typescript-eslint/type-utils | 8.73.0 | npm | MIT | T648 |
+| @typescript-eslint/type-utils | 8.73.0 | npm | MIT | T647 |
 | @typescript-eslint/types | 8.73.0 | npm | MIT | T32 |
 | @typescript-eslint/typescript-estree | 8.73.0 | npm | MIT | T32 |
 | @typescript-eslint/utils | 8.73.0 | npm | MIT | T32 |
@@ -980,59 +980,59 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | @wdio/utils | 9.31.9 | npm | MIT | T14 |
 | @wdio/xvfb | 9.31.2 | npm | MIT | T405 |
 | @zip.js/zip.js | 2.8.55 | npm | BSD-3-Clause | T240 |
-| abort-controller | 3.0.0 | npm | MIT | T604 |
-| acorn-jsx | 5.3.2 | npm | MIT | T582 |
-| acorn | 8.19.0 | npm | MIT | T426 |
+| abort-controller | 3.0.0 | npm | MIT | T603 |
+| acorn-jsx | 5.3.2 | npm | MIT | T581 |
+| acorn | 8.19.0 | npm | MIT | T425 |
 | agent-base | 7.1.4 | npm | MIT | T153 |
-| ajv | 6.15.0 | npm | MIT | T627 |
-| ansi-colors | 4.1.3 | npm | MIT | T480 |
+| ajv | 6.15.0 | npm | MIT | T626 |
+| ansi-colors | 4.1.3 | npm | MIT | T479 |
 | ansi-regex | 5.0.1 | npm | MIT | T13 |
 | ansi-regex | 6.3.0 | npm | MIT | T4 |
 | ansi-styles | 4.3.0 | npm | MIT | T13 |
 | ansi-styles | 5.2.0 | npm | MIT | T13 |
 | ansi-styles | 6.2.3 | npm | MIT | T4 |
 | anymatch | 3.1.3 | npm | ISC | T368 |
-| archiver-utils | 5.0.2 | npm | MIT | T506 |
-| archiver | 7.0.1 | npm | MIT | T501 |
-| argparse | 2.0.1 | npm | Python-2.0 | T609 |
+| archiver-utils | 5.0.2 | npm | MIT | T505 |
+| archiver | 7.0.1 | npm | MIT | T500 |
+| argparse | 2.0.1 | npm | Python-2.0 | T608 |
 | aria-query | 5.3.0 | npm | Apache-2.0 | T97 |
 | aria-query | 5.3.1 | npm | Apache-2.0 | T97 |
 | assertion-error | 2.0.1 | npm | MIT | T253 |
-| ast-v8-to-istanbul | 1.0.8 | npm | MIT | T429 |
-| async-exit-hook | 2.0.1 | npm | MIT | T412 |
-| async | 3.2.6 | npm | MIT | T596 |
+| ast-v8-to-istanbul | 1.0.8 | npm | MIT | T428 |
+| async-exit-hook | 2.0.1 | npm | MIT | T411 |
+| async | 3.2.6 | npm | MIT | T595 |
 | axobject-query | 4.1.0 | npm | Apache-2.0 | T97 |
 | b4a | 1.8.1 | npm | Apache-2.0 | T9 |
-| balanced-match | 1.0.2 | npm | MIT | T511 |
-| balanced-match | 4.0.4 | npm | MIT | T589 |
+| balanced-match | 1.0.2 | npm | MIT | T510 |
+| balanced-match | 4.0.4 | npm | MIT | T588 |
 | bare-events | 2.9.1 | npm | Apache-2.0 | T9 |
 | bare-fs | 4.8.0 | npm | Apache-2.0 | T9 |
-| bare-path | 3.1.1 | npm | Apache-2.0 | T9, T669 |
+| bare-path | 3.1.1 | npm | Apache-2.0 | T9, T668 |
 | bare-stream | 2.13.3 | npm | Apache-2.0 | T9 |
 | bare-url | 2.5.2 | npm | Apache-2.0 | T9 |
 | base64-js | 1.5.1 | npm | MIT | T371 |
 | bidi-js | 1.1.0 | npm | MIT | T342 |
-| binary-extensions | 2.3.0 | npm | MIT | T487 |
+| binary-extensions | 2.3.0 | npm | MIT | T486 |
 | boolbase | 1.0.0 | npm | ISC | requires review |
 | brace-expansion | 1.1.21 | npm | MIT | T139 |
 | brace-expansion | 2.1.7 | npm | MIT | T139 |
-| brace-expansion | 5.0.12 | npm | MIT | T496 |
+| brace-expansion | 5.0.12 | npm | MIT | T495 |
 | braces | 3.0.3 | npm | MIT | T78 |
-| browser-stdout | 1.3.1 | npm | ISC | T670 |
+| browser-stdout | 1.3.1 | npm | ISC | T669 |
 | buffer-crc32 | 0.2.13 | npm | MIT | T227 |
-| buffer-crc32 | 1.0.0 | npm | MIT | T608 |
-| buffer | 6.0.3 | npm | MIT | T577, T213 |
+| buffer-crc32 | 1.0.0 | npm | MIT | T607 |
+| buffer | 6.0.3 | npm | MIT | T576, T213 |
 | cacheable | 2.5.0 | npm | MIT | T48 |
 | camelcase | 6.3.0 | npm | MIT | T4 |
-| chai | 6.3.0 | npm | MIT | T538 |
+| chai | 6.3.0 | npm | MIT | T537 |
 | chalk | 4.1.2 | npm | MIT | T13 |
 | chalk | 5.6.2 | npm | MIT | T4 |
 | chardet | 2.2.0 | npm | MIT | T210 |
 | cheerio-select | 2.1.0 | npm | BSD-2-Clause | T28 |
 | cheerio | 1.2.0 | npm | MIT | T384 |
-| chokidar | 3.6.0 | npm | MIT | T603 |
-| chokidar | 4.0.3 | npm | MIT | T559 |
-| ci-info | 4.4.0 | npm | MIT | T652 |
+| chokidar | 3.6.0 | npm | MIT | T602 |
+| chokidar | 4.0.3 | npm | MIT | T558 |
+| ci-info | 4.4.0 | npm | MIT | T651 |
 | cli-width | 4.1.0 | npm | ISC | T294 |
 | cliui | 7.0.4 | npm | ISC | T57 |
 | cliui | 8.0.1 | npm | ISC | T57 |
@@ -1040,20 +1040,20 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | clone | 1.0.4 | npm | MIT | T319 |
 | clsx | 2.1.1 | npm | MIT | T157 |
 | color-convert | 2.0.1 | npm | MIT | T398 |
-| color-name | 1.1.4 | npm | MIT | T561 |
+| color-name | 1.1.4 | npm | MIT | T560 |
 | commander | 14.0.3 | npm | MIT | T101 |
 | commander | 9.5.0 | npm | MIT | T101 |
 | compress-commons | 6.0.2 | npm | MIT | T85 |
 | concat-map | 0.0.1 | npm | MIT | T130 |
 | convert-source-map | 2.0.0 | npm | MIT | T247 |
 | core-util-is | 1.0.3 | npm | MIT | T302 |
-| crc-32 | 1.2.2 | npm | Apache-2.0 | T567 |
+| crc-32 | 1.2.2 | npm | Apache-2.0 | T566 |
 | crc32-stream | 6.0.0 | npm | MIT | T85 |
 | create-wdio | 9.31.6 | npm | MIT | T14 |
-| cross-spawn | 7.1.2 | npm | MIT | T526 |
+| cross-spawn | 7.1.2 | npm | MIT | T525 |
 | css-select | 5.2.2 | npm | BSD-2-Clause | T28 |
 | css-shorthand-properties | 1.1.2 | npm | MIT | T271 |
-| css-tree | 3.2.1 | npm | MIT | T418 |
+| css-tree | 3.2.1 | npm | MIT | T417 |
 | css-value | 0.0.1 | npm | not declared | requires review |
 | css-what | 6.2.2 | npm | BSD-2-Clause | T28 |
 | css.escape | 1.5.1 | npm | MIT | T33 |
@@ -1062,25 +1062,24 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | decamelize | 4.0.0 | npm | MIT | T13 |
 | decamelize | 6.0.1 | npm | MIT | T4 |
 | decimal.js | 10.6.0 | npm | MIT | T293 |
-| deep-eql | 5.0.2 | npm | MIT | T620 |
-| deep-is | 0.1.4 | npm | MIT | T644 |
-| deepmerge-ts | 8.0.2 | npm | BSD-3-Clause | T419 |
-| deepmerge | 4.3.1 | npm | MIT | T409 |
-| defaults | 1.0.4 | npm | MIT | T672 |
+| deep-eql | 5.0.2 | npm | MIT | T619 |
+| deep-is | 0.1.4 | npm | MIT | T643 |
+| deepmerge-ts | 8.0.2 | npm | BSD-3-Clause | T418 |
+| defaults | 1.0.4 | npm | MIT | T671 |
 | dequal | 2.0.3 | npm | MIT | T124 |
 | detect-libc | 2.1.2 | npm | Apache-2.0 | T94 |
-| devalue | 6.0.4 | npm | MIT | T618 |
+| devalue | 6.0.4 | npm | MIT | T617 |
 | diff | 5.2.2 | npm | BSD-3-Clause | T191 |
 | diff | 8.0.4 | npm | BSD-3-Clause | T191 |
 | dom-accessibility-api | 0.5.16 | npm | MIT | T110 |
 | dom-accessibility-api | 0.6.3 | npm | MIT | T110 |
-| dom-serializer | 2.0.0 | npm | MIT | T479 |
+| dom-serializer | 2.0.0 | npm | MIT | T478 |
 | domelementtype | 2.3.0 | npm | BSD-2-Clause | T28 |
 | domhandler | 5.0.3 | npm | BSD-2-Clause | T28 |
 | domutils | 3.2.2 | npm | BSD-2-Clause | T28 |
-| dotenv | 17.4.2 | npm | BSD-2-Clause | T422 |
+| dotenv | 17.4.2 | npm | BSD-2-Clause | T421 |
 | easy-table | 1.2.0 | npm | MIT | requires review |
-| edge-paths | 3.0.5 | npm | MIT | T631 |
+| edge-paths | 3.0.5 | npm | MIT | T630 |
 | edgedriver | 6.3.1 | npm | MIT | T194 |
 | ejs | 3.1.10 | npm | Apache-2.0 | T20 |
 | emoji-regex | 10.6.0 | npm | MIT | T33 |
@@ -1091,8 +1090,8 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | entities | 7.0.1 | npm | BSD-2-Clause | T28 |
 | entities | 8.0.0 | npm | BSD-2-Clause | T28 |
 | error-ex | 1.3.4 | npm | MIT | T154 |
-| es-module-lexer | 2.3.2 | npm | MIT | T460 |
-| esbuild | 0.28.2 | npm | MIT | T542 |
+| es-module-lexer | 2.3.2 | npm | MIT | T459 |
+| esbuild | 0.28.2 | npm | MIT | T541 |
 | escalade | 3.2.0 | npm | MIT | T157 |
 | escape-string-regexp | 2.0.0 | npm | MIT | T13 |
 | escape-string-regexp | 4.0.0 | npm | MIT | T4 |
@@ -1104,30 +1103,30 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | eslint-visitor-keys | 4.2.1 | npm | Apache-2.0 | T99 |
 | eslint-visitor-keys | 5.0.1 | npm | Apache-2.0 | T99 |
 | eslint | 10.16.0 | npm | MIT | T127 |
-| esm-env | 1.2.2 | npm | MIT | T410 |
+| esm-env | 1.2.2 | npm | MIT | T409 |
 | espree | 10.4.0 | npm | BSD-2-Clause | T119 |
 | espree | 11.2.0 | npm | BSD-2-Clause | T119 |
-| esquery | 1.7.0 | npm | BSD-3-Clause | T529 |
-| esrap | 2.4.2 | npm | MIT | T470 |
+| esquery | 1.7.0 | npm | BSD-3-Clause | T528 |
+| esrap | 2.4.2 | npm | MIT | T469 |
 | esrecurse | 4.3.0 | npm | BSD-2-Clause | requires review |
 | estraverse | 5.3.0 | npm | BSD-2-Clause | T109 |
-| estree-walker | 3.0.3 | npm | MIT | T461 |
+| estree-walker | 3.0.3 | npm | MIT | T460 |
 | esutils | 2.0.3 | npm | BSD-2-Clause | T109 |
-| event-target-shim | 5.0.1 | npm | MIT | T488 |
+| event-target-shim | 5.0.1 | npm | MIT | T487 |
 | events-universal | 1.0.1 | npm | Apache-2.0 | T9 |
 | events | 3.3.0 | npm | MIT | T387 |
 | execa | 9.6.1 | npm | MIT | T4 |
 | exit-hook | 4.0.0 | npm | MIT | T4 |
-| expect-type | 1.4.0 | npm | Apache-2.0 | T436 |
-| expect-webdriverio | 6.1.0 | npm | MIT | T524 |
+| expect-type | 1.4.0 | npm | Apache-2.0 | T435 |
+| expect-webdriverio | 6.1.0 | npm | MIT | T523 |
 | expect | 30.4.1 | npm | MIT | T19 |
 | fast-deep-equal | 2.0.1 | npm | MIT | T87 |
 | fast-deep-equal | 3.1.3 | npm | MIT | T87 |
 | fast-fifo | 1.3.2 | npm | MIT | T129 |
-| fast-json-stable-stringify | 2.1.0 | npm | MIT | T520 |
-| fast-levenshtein | 2.0.6 | npm | MIT | T477 |
+| fast-json-stable-stringify | 2.1.0 | npm | MIT | T519 |
+| fast-levenshtein | 2.0.6 | npm | MIT | T476 |
 | fd-slicer | 1.1.0 | npm | MIT | T232 |
-| fdir | 6.5.0 | npm | MIT | T491 |
+| fdir | 6.5.0 | npm | MIT | T490 |
 | figures | 6.1.0 | npm | MIT | T4 |
 | file-entry-cache | 11.1.5 | npm | MIT | T48 |
 | filelist | 1.0.6 | npm | Apache-2.0 | requires review |
@@ -1136,20 +1135,20 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | find-up | 5.0.0 | npm | MIT | T4 |
 | find-up | 6.3.0 | npm | MIT | T4 |
 | flat-cache | 6.1.23 | npm | MIT | T48 |
-| flat | 5.0.2 | npm | BSD-3-Clause | T482 |
+| flat | 5.0.2 | npm | BSD-3-Clause | T481 |
 | flatted | 3.4.4 | npm | ISC | T226 |
 | fsevents | 2.3.3 | npm | MIT | T280 |
-| geckodriver | 6.1.1 | npm | MIT | T259, T616 |
-| get-caller-file | 2.0.5 | npm | ISC | T472 |
+| geckodriver | 6.1.1 | npm | MIT | T259, T615 |
+| get-caller-file | 2.0.5 | npm | ISC | T471 |
 | get-east-asian-width | 1.6.0 | npm | MIT | T4 |
 | get-port | 7.2.0 | npm | MIT | T4 |
 | get-stream | 9.0.1 | npm | MIT | T4 |
 | glob-parent | 5.1.2 | npm | ISC | T283 |
-| glob-parent | 6.0.2 | npm | ISC | T667 |
-| glob | 14.0.6 | npm | BlueOak-1.0.0 | T514 |
+| glob-parent | 6.0.2 | npm | ISC | T666 |
+| glob | 14.0.6 | npm | BlueOak-1.0.0 | T513 |
 | globals | 16.5.0 | npm | MIT | T4 |
-| graceful-fs | 4.2.11 | npm | ISC | T653 |
-| grapheme-splitter | 1.0.4 | npm | MIT | T446 |
+| graceful-fs | 4.2.11 | npm | ISC | T652 |
+| grapheme-splitter | 1.0.4 | npm | MIT | T445 |
 | has-flag | 4.0.0 | npm | MIT | T13 |
 | hashery | 1.5.1 | npm | MIT | T289 |
 | he | 1.2.0 | npm | MIT | T33 |
@@ -1158,24 +1157,24 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | hosted-git-info | 7.0.2 | npm | ISC | T167 |
 | hosted-git-info | 8.1.0 | npm | ISC | T167 |
 | html-encoding-sniffer | 7.0.0 | npm | MIT | T49 |
-| htmlfy | 0.8.1 | npm | MIT | T594 |
+| htmlfy | 0.8.1 | npm | MIT | T593 |
 | htmlparser2 | 10.1.0 | npm | MIT | T250 |
-| http-proxy-agent | 7.0.2 | npm | MIT | T417 |
+| http-proxy-agent | 7.0.2 | npm | MIT | T416 |
 | https-proxy-agent | 7.0.6 | npm | MIT | T153 |
-| human-signals | 8.0.1 | npm | Apache-2.0 | T651 |
+| human-signals | 8.0.1 | npm | Apache-2.0 | T650 |
 | iconv-lite | 0.6.3 | npm | MIT | T163 |
 | iconv-lite | 0.7.3 | npm | MIT | T163 |
 | ieee754 | 1.2.1 | npm | BSD-3-Clause | T236 |
 | ignore | 5.3.2 | npm | MIT | T158 |
 | ignore | 7.0.6 | npm | MIT | T158 |
-| immediate | 3.0.6 | npm | MIT | T447 |
-| import-meta-resolve | 4.2.0 | npm | MIT | T457 |
+| immediate | 3.0.6 | npm | MIT | T446 |
+| import-meta-resolve | 4.2.0 | npm | MIT | T456 |
 | imurmurhash | 0.1.4 | npm | MIT | requires review |
 | indent-string | 4.0.0 | npm | MIT | T13 |
 | inherits | 2.0.4 | npm | ISC | T379 |
 | inquirer | 12.11.1 | npm | MIT | T15 |
 | is-arrayish | 0.2.1 | npm | MIT | T154 |
-| is-binary-path | 2.1.0 | npm | MIT | T454 |
+| is-binary-path | 2.1.0 | npm | MIT | T453 |
 | is-extglob | 2.1.1 | npm | MIT | T145 |
 | is-fullwidth-code-point | 3.0.0 | npm | MIT | T13 |
 | is-glob | 4.0.3 | npm | MIT | T345 |
@@ -1201,7 +1200,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | jiti | 2.7.0 | npm | MIT | T338 |
 | js-tokens | 10.0.0 | npm | MIT | T312 |
 | js-tokens | 4.0.0 | npm | MIT | T258 |
-| js-yaml | 4.3.2 | npm | MIT | T509 |
+| js-yaml | 4.3.2 | npm | MIT | T508 |
 | jsdom | 30.1.3 | npm | MIT | T265 |
 | json-parse-even-better-errors | 3.0.2 | npm | MIT | T353 |
 | json-schema-traverse | 0.4.1 | npm | MIT | T87 |
@@ -1209,8 +1208,8 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | json5 | 2.2.3 | npm | MIT | T358 |
 | jszip | 3.10.2 | npm | (MIT OR GPL-3.0-or-later) | T363 |
 | keyv | 5.6.0 | npm | MIT | T116 |
-| known-css-properties | 0.37.0 | npm | MIT | T450 |
-| lazystream | 1.0.1 | npm | MIT | T626 |
+| known-css-properties | 0.37.0 | npm | MIT | T449 |
+| lazystream | 1.0.1 | npm | MIT | T625 |
 | levn | 0.4.1 | npm | MIT | T69 |
 | lie | 3.3.0 | npm | MIT | T374 |
 | lightningcss-android-arm64 | 1.33.0 | npm | not declared | requires review |
@@ -1225,9 +1224,9 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | lightningcss-win32-arm64-msvc | 1.33.0 | npm | not declared | requires review |
 | lightningcss-win32-x64-msvc | 1.33.0 | npm | not declared | requires review |
 | lightningcss | 1.33.0 | npm | MPL-2.0 | T136 |
-| lilconfig | 2.1.0 | npm | MIT | T593 |
+| lilconfig | 2.1.0 | npm | MIT | T592 |
 | lines-and-columns | 2.0.4 | npm | MIT | T333 |
-| locate-app | 2.5.0 | npm | Apache-2.0 | T612 |
+| locate-app | 2.5.0 | npm | Apache-2.0 | T611 |
 | locate-character | 3.0.0 | npm | MIT | requires review |
 | locate-path | 6.0.0 | npm | MIT | T4 |
 | locate-path | 7.2.0 | npm | MIT | T4 |
@@ -1236,44 +1235,44 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | lodash.pickby | 4.6.0 | npm | MIT | T53 |
 | lodash.union | 4.6.0 | npm | MIT | T53 |
 | lodash.zip | 4.2.0 | npm | MIT | T53 |
-| lodash | 4.18.1 | npm | MIT | T655 |
+| lodash | 4.18.1 | npm | MIT | T654 |
 | log-symbols | 4.1.0 | npm | MIT | T4 |
-| loglevel-plugin-prefix | 0.8.4 | npm | MIT | T638 |
+| loglevel-plugin-prefix | 0.8.4 | npm | MIT | T637 |
 | loglevel | 1.9.2 | npm | MIT | T237 |
 | lru-cache | 10.4.3 | npm | ISC | T332 |
 | lru-cache | 11.5.3 | npm | BlueOak-1.0.0 | T61 |
 | lz-string | 1.5.0 | npm | MIT | T327 |
 | magic-string | 0.30.21 | npm | MIT | T114 |
 | magic-string | 1.4.5 | npm | MIT | T114 |
-| magicast | 0.5.5 | npm | MIT | T431 |
+| magicast | 0.5.5 | npm | MIT | T430 |
 | mdn-data | 2.27.1 | npm | CC0-1.0 | T305 |
-| min-indent | 1.0.1 | npm | MIT | T485 |
+| min-indent | 1.0.1 | npm | MIT | T484 |
 | minimatch | 11.0.10 | npm | BlueOak-1.0.0 | T123 |
 | minimatch | 3.1.5 | npm | ISC | T34 |
 | minimatch | 5.1.9 | npm | ISC | T174 |
 | minipass | 7.1.3 | npm | BlueOak-1.0.0 | T61 |
 | mitt | 3.0.1 | npm | MIT | T243 |
-| mocha | 10.8.2 | npm | MIT | T546 |
+| mocha | 10.8.2 | npm | MIT | T545 |
 | modern-tar | 0.7.7 | npm | MIT | T179 |
 | modern-tar | 0.8.4 | npm | MIT | T179 |
 | mri | 1.2.0 | npm | MIT | T124 |
 | ms | 2.1.3 | npm | MIT | T231 |
 | mute-stream | 2.0.0 | npm | ISC | T34 |
-| nanoid | 3.3.20 | npm | MIT | T597 |
+| nanoid | 3.3.20 | npm | MIT | T596 |
 | natural-compare | 1.4.0 | npm | MIT | requires review |
 | normalize-package-data | 6.0.2 | npm | BSD-2-Clause | T162 |
 | normalize-package-data | 7.0.1 | npm | BSD-2-Clause | T162 |
-| normalize-path | 3.0.0 | npm | MIT | T623 |
+| normalize-path | 3.0.0 | npm | MIT | T622 |
 | npm-run-path | 6.0.0 | npm | MIT | T4 |
 | nth-check | 2.1.1 | npm | BSD-2-Clause | T28 |
-| object-inspect | 1.13.4 | npm | MIT | T557 |
+| object-inspect | 1.13.4 | npm | MIT | T556 |
 | obug | 3.0.0 | npm | MIT | T192 |
 | optionator | 0.9.4 | npm | MIT | T69 |
 | p-limit | 3.1.0 | npm | MIT | T4 |
 | p-limit | 4.0.0 | npm | MIT | T4 |
 | p-locate | 5.0.0 | npm | MIT | T4 |
 | p-locate | 6.0.0 | npm | MIT | T4 |
-| pako | 1.0.11 | npm | (MIT AND Zlib) | T507 |
+| pako | 1.0.11 | npm | (MIT AND Zlib) | T506 |
 | parse-json | 7.1.1 | npm | MIT | T4 |
 | parse-ms | 4.0.0 | npm | MIT | T4 |
 | parse5-htmlparser2-tree-adapter | 7.1.0 | npm | MIT | T63 |
@@ -1286,7 +1285,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | path-key | 4.0.0 | npm | MIT | T4 |
 | path-scurry | 3.0.0 | npm | BlueOak-1.0.0 | T61 |
 | pathe | 2.0.3 | npm | MIT | T356 |
-| pend | 1.2.0 | npm | MIT | T444 |
+| pend | 1.2.0 | npm | MIT | T443 |
 | picocolors | 1.1.1 | npm | ISC | T391 |
 | picomatch | 2.3.2 | npm | MIT | T173 |
 | picomatch | 4.0.7 | npm | MIT | T173 |
@@ -1296,37 +1295,37 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | postcss-selector-parser | 7.2.1 | npm | MIT | T276 |
 | postcss | 8.5.34 | npm | MIT | T134 |
 | prelude-ls | 1.2.1 | npm | MIT | T69 |
-| prettier-plugin-svelte | 4.1.1 | npm | MIT | T432 |
-| prettier | 3.9.10 | npm | MIT | T534 |
+| prettier-plugin-svelte | 4.1.1 | npm | MIT | T431 |
+| prettier | 3.9.10 | npm | MIT | T533 |
 | pretty-format | 27.5.1 | npm | MIT | T82 |
 | pretty-format | 30.4.1 | npm | MIT | T19 |
 | pretty-ms | 9.3.0 | npm | MIT | T4 |
-| process-nextick-args | 2.0.1 | npm | MIT | T633 |
+| process-nextick-args | 2.0.1 | npm | MIT | T632 |
 | process | 0.11.10 | npm | MIT | T367 |
 | punycode | 2.3.1 | npm | MIT | T33 |
 | qified | 0.10.1 | npm | MIT | T80 |
-| query-selector-shadow-dom | 1.0.1 | npm | MIT | T574 |
+| query-selector-shadow-dom | 1.0.1 | npm | MIT | T573 |
 | react-is | 17.0.2 | npm | MIT | T82 |
 | react-is | 18.3.1 | npm | MIT | T82 |
-| react-is | 19.2.8 | npm | MIT | T598 |
+| react-is | 19.2.8 | npm | MIT | T597 |
 | read-pkg-up | 10.1.0 | npm | MIT | T4 |
 | read-pkg | 8.1.0 | npm | MIT | T4 |
 | readable-stream | 2.3.8 | npm | MIT | T188 |
 | readable-stream | 4.7.0 | npm | MIT | T188 |
-| readdir-glob | 1.1.3 | npm | Apache-2.0 | T466 |
+| readdir-glob | 1.1.3 | npm | Apache-2.0 | T465 |
 | readdirp | 3.6.0 | npm | MIT | T183 |
 | readdirp | 4.1.2 | npm | MIT | T183 |
 | recursive-readdir | 2.2.3 | npm | MIT | T254 |
 | redent | 3.0.0 | npm | MIT | T13 |
-| require-directory | 2.1.1 | npm | MIT | T523 |
-| require-from-string | 2.0.2 | npm | MIT | T411 |
+| require-directory | 2.1.1 | npm | MIT | T522 |
+| require-from-string | 2.0.2 | npm | MIT | T410 |
 | resq | 1.11.0 | npm | MIT | T215 |
-| ret | 0.5.0 | npm | MIT | T560 |
+| ret | 0.5.0 | npm | MIT | T559 |
 | rgb2hex | 0.2.5 | npm | MIT | T357 |
 | rolldown | 1.2.19 | npm | MIT | T264 |
-| run-async | 4.0.6 | npm | MIT | T621 |
-| rxjs | 7.8.2 | npm | Apache-2.0 | T451 |
-| sade | 1.8.1 | npm | MIT | T554 |
+| run-async | 4.0.6 | npm | MIT | T620 |
+| rxjs | 7.8.2 | npm | Apache-2.0 | T450 |
+| sade | 1.8.1 | npm | MIT | T553 |
 | safaridriver | 1.0.1 | npm | MIT | T194 |
 | safe-buffer | 5.1.2 | npm | MIT | T170 |
 | safe-buffer | 5.2.1 | npm | MIT | T170 |
@@ -1335,23 +1334,23 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | saxes | 6.0.0 | npm | ISC | requires review |
 | semver | 7.8.6 | npm | ISC | T34 |
 | serialize-error | 12.0.0 | npm | MIT | T4 |
-| serialize-javascript | 7.1.5 | npm | BSD-3-Clause | T588 |
-| setimmediate | 1.0.5 | npm | MIT | T566 |
+| serialize-javascript | 7.1.5 | npm | BSD-3-Clause | T587 |
+| setimmediate | 1.0.5 | npm | MIT | T565 |
 | shebang-command | 2.0.0 | npm | MIT | T401 |
 | shebang-regex | 3.0.0 | npm | MIT | T13 |
-| signal-exit | 4.1.0 | npm | ISC | T537 |
+| signal-exit | 4.1.0 | npm | ISC | T536 |
 | slash | 3.0.0 | npm | MIT | T13 |
-| smol-toml | 1.9.1 | npm | BSD-3-Clause | T664 |
+| smol-toml | 1.9.1 | npm | BSD-3-Clause | T663 |
 | source-map-js | 1.2.4 | npm | BSD-3-Clause | T407 |
-| spacetrim | 0.11.59 | npm | Apache-2.0 | T505 |
+| spacetrim | 0.11.59 | npm | Apache-2.0 | T504 |
 | spdx-correct | 3.2.0 | npm | Apache-2.0 | T20 |
 | spdx-exceptions | 2.5.0 | npm | CC-BY-3.0 | requires review |
-| spdx-expression-parse | 3.0.1 | npm | MIT | T331, T445 |
+| spdx-expression-parse | 3.0.1 | npm | MIT | T331, T444 |
 | spdx-license-ids | 3.0.24 | npm | CC0-1.0 | requires review |
-| split2 | 4.2.0 | npm | ISC | T565 |
-| stack-utils | 2.0.6 | npm | MIT | T494 |
-| std-env | 4.3.0 | npm | MIT | T517 |
-| stream-buffers | 3.0.3 | npm | Unlicense | T576 |
+| split2 | 4.2.0 | npm | ISC | T564 |
+| stack-utils | 2.0.6 | npm | MIT | T493 |
+| std-env | 4.3.0 | npm | MIT | T516 |
+| stream-buffers | 3.0.3 | npm | Unlicense | T575 |
 | streamx | 2.28.0 | npm | MIT | T129 |
 | string-width | 4.2.3 | npm | MIT | T13 |
 | string-width | 7.2.0 | npm | MIT | T4 |
@@ -1367,57 +1366,57 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | supports-color | 8.1.1 | npm | MIT | T4 |
 | svelte-check | 4.7.8 | npm | MIT | T164 |
 | svelte-eslint-parser | 1.10.1 | npm | MIT | T184 |
-| svelte | 5.59.2 | npm | MIT | T686 |
+| svelte | 5.59.2 | npm | MIT | T685 |
 | tar-stream | 3.2.0 | npm | MIT | T320 |
 | teex | 1.0.1 | npm | MIT | T400 |
 | text-decoder | 1.2.7 | npm | Apache-2.0 | T9 |
 | tinybench | 6.2.5 | npm | MIT | T98 |
-| tinyexec | 1.3.1 | npm | MIT | T661 |
+| tinyexec | 1.3.1 | npm | MIT | T660 |
 | tinyglobby | 0.2.17 | npm | MIT | T260 |
 | tinyrainbow | 2.0.0 | npm | MIT | T98 |
 | tinyrainbow | 3.2.0 | npm | MIT | T98 |
 | tldts-core | 7.5.2 | npm | MIT | T169 |
 | tldts | 7.5.2 | npm | MIT | T169 |
-| to-regex-range | 5.0.1 | npm | MIT | T625 |
+| to-regex-range | 5.0.1 | npm | MIT | T624 |
 | tough-cookie | 6.0.2 | npm | BSD-3-Clause | T261 |
 | tr46 | 7.0.0 | npm | MIT | T341 |
-| ts-api-utils | 2.5.0 | npm | MIT | T427 |
+| ts-api-utils | 2.5.0 | npm | MIT | T426 |
 | tslib | 2.8.1 | npm | 0BSD | T252 |
-| tsx | 4.23.12 | npm | MIT | T469 |
+| tsx | 4.23.12 | npm | MIT | T468 |
 | type-check | 0.4.0 | npm | MIT | T69 |
 | type-fest | 3.13.1 | npm | (MIT OR CC0-1.0) | requires review |
 | type-fest | 4.26.0 | npm | (MIT OR CC0-1.0) | requires review |
 | type-fest | 4.41.0 | npm | (MIT OR CC0-1.0) | T161, T4 |
 | typescript-eslint | 8.73.0 | npm | MIT | T32 |
-| typescript | 6.0.3 | npm | Apache-2.0 | T518 |
+| typescript | 6.0.3 | npm | Apache-2.0 | T517 |
 | undici-types | 6.21.0 | npm | MIT | T66 |
 | undici | 6.29.1 | npm | MIT | T66 |
 | undici | 7.30.1 | npm | MIT | T66 |
 | undici | 8.12.2 | npm | MIT | T66 |
 | unicorn-magic | 0.3.0 | npm | MIT | T4 |
 | uri-js | 4.4.1 | npm | BSD-2-Clause | T217 |
-| urlpattern-polyfill | 10.1.0 | npm | MIT | T571 |
-| userhome | 1.0.1 | npm | MIT | T497 |
+| urlpattern-polyfill | 10.1.0 | npm | MIT | T570 |
+| userhome | 1.0.1 | npm | MIT | T496 |
 | util-deprecate | 1.0.2 | npm | MIT | T204 |
 | validate-npm-package-license | 3.0.4 | npm | Apache-2.0 | T20 |
-| vite | 8.3.8 | npm | MIT | T512 |
-| vitefu | 1.1.3 | npm | MIT | T634 |
-| vitest | 5.1.2 | npm | MIT | T430 |
-| w3c-xmlserializer | 6.0.0 | npm | MIT | T528 |
+| vite | 8.3.8 | npm | MIT | T511 |
+| vitefu | 1.1.3 | npm | MIT | T633 |
+| vitest | 5.1.2 | npm | MIT | T429 |
+| w3c-xmlserializer | 6.0.0 | npm | MIT | T527 |
 | wait-port | 1.1.0 | npm | MIT | T269 |
 | wcwidth | 1.0.1 | npm | MIT | T386 |
 | webdriver | 9.31.9 | npm | MIT | T14 |
 | webdriverio | 9.31.9 | npm | MIT | T14 |
-| webidl-conversions | 8.0.1 | npm | BSD-2-Clause | T521 |
+| webidl-conversions | 8.0.1 | npm | BSD-2-Clause | T520 |
 | whatwg-encoding | 3.1.1 | npm | MIT | T49 |
 | whatwg-mimetype | 4.0.0 | npm | MIT | T49 |
 | whatwg-mimetype | 5.0.0 | npm | MIT | T49 |
-| whatwg-url | 17.2.0 | npm | MIT | T602 |
+| whatwg-url | 17.2.0 | npm | MIT | T601 |
 | which | 2.0.2 | npm | ISC | T34 |
 | which | 6.0.1 | npm | ISC | T34 |
 | why-is-node-running | 3.2.1 | npm | MIT | T402 |
 | word-wrap | 1.2.5 | npm | MIT | T145 |
-| workerpool | 6.5.1 | npm | Apache-2.0 | T666 |
+| workerpool | 6.5.1 | npm | Apache-2.0 | T665 |
 | wrap-ansi | 6.2.0 | npm | MIT | T13 |
 | wrap-ansi | 7.0.0 | npm | MIT | T4 |
 | wrap-ansi | 9.0.2 | npm | MIT | T4 |
@@ -1434,7 +1433,7 @@ Packages: 1430 – crates 753, npm 677. Distinct licence texts: 686. Requires re
 | yargs | 16.2.2 | npm | MIT | T76 |
 | yargs | 17.7.3 | npm | MIT | T76 |
 | yargs | 18.1.0 | npm | MIT | T76 |
-| yauzl | 2.10.0 | npm | MIT | T540 |
+| yauzl | 2.10.0 | npm | MIT | T539 |
 | yocto-queue | 0.1.0 | npm | MIT | T4 |
 | yocto-queue | 1.2.2 | npm | MIT | T4 |
 | yoctocolors-cjs | 2.1.3 | npm | MIT | T4 |
@@ -1460,16 +1459,16 @@ selectors 0.38.0 declares MPL-2.0 but ships no licence file. Its reference T197 
 selectors 0.41.0 declares MPL-2.0 but ships no licence file. Its reference T197 is the unmodified MPL-2.0 text from cssparser 0.38.0 (LICENSE); its source headers point to https://mozilla.org/MPL/2.0/. The selectors source is https://github.com/servo/stylo/tree/34d25f741765a0bdb894f8271852e633299352d8/selectors.
 
 
-Typst typst 0.15.1, typst-eval 0.15.1, typst-html 0.15.1, typst-layout 0.15.1, typst-library 0.15.1, typst-macros 0.15.1, typst-pdf 0.15.1, typst-realize 0.15.1, typst-svg 0.15.1, typst-syntax 0.15.1, typst-timing 0.15.1, typst-utils 0.15.1 declare Apache-2.0 but ship no licence file. Reference T5 is the unmodified LICENSE from typst-assets 0.15.1, verified identical to the upstream LICENSE; T675 is the unmodified upstream NOTICE. Both originate from https://github.com/typst/typst/tree/9dfd3a08500b7896045f907433cf7b4b02434fad.
+Typst typst 0.15.1, typst-eval 0.15.1, typst-html 0.15.1, typst-layout 0.15.1, typst-library 0.15.1, typst-macros 0.15.1, typst-pdf 0.15.1, typst-realize 0.15.1, typst-svg 0.15.1, typst-syntax 0.15.1, typst-timing 0.15.1, typst-utils 0.15.1 declare Apache-2.0 but ship no licence file. Reference T5 is the unmodified LICENSE from typst-assets 0.15.1, verified identical to the upstream LICENSE; T674 is the unmodified upstream NOTICE. Both originate from https://github.com/typst/typst/tree/9dfd3a08500b7896045f907433cf7b4b02434fad.
 
 
-For block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-location 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-io-surface 0.3.2, objc2-javascript-core 0.3.2, objc2-quartz-core 0.3.2, objc2-security 0.3.2, objc2-ui-kit 0.3.2, objc2-user-notifications 0.3.2, objc2-web-kit 0.3.2, T677 preserves the upstream licence policy from https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md (identical at all five reviewed source commits). It identifies the declared licences, but does not provide the complete MIT text and notes uncertainty concerning Apple SDK-derived code. These packages remain listed for review.
+For block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-location 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-io-surface 0.3.2, objc2-javascript-core 0.3.2, objc2-quartz-core 0.3.2, objc2-security 0.3.2, objc2-ui-kit 0.3.2, objc2-user-notifications 0.3.2, objc2-web-kit 0.3.2, T676 preserves the upstream licence policy from https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md (identical at all five reviewed source commits). It identifies the declared licences, but does not provide the complete MIT text and notes uncertainty concerning Apple SDK-derived code. These packages remain listed for review.
 
 
-specta 2.0.0-rc.28, specta-macros 2.0.0-rc.28, specta-serde 0.0.15, specta-typescript 0.0.15, specta-util 0.0.15 declare MIT but ship no licence file. Reference T678 is the unmodified upstream LICENSE from https://github.com/specta-rs/specta/blob/82278bb5fef379b755af41b831ae3d3533e55b39/LICENSE. The source file does not end with a newline; Markdown adds a line break before the closing fence.
+specta 2.0.0-rc.28, specta-macros 2.0.0-rc.28, specta-serde 0.0.15, specta-typescript 0.0.15, specta-util 0.0.15 declare MIT but ship no licence file. Reference T677 is the unmodified upstream LICENSE from https://github.com/specta-rs/specta/blob/82278bb5fef379b755af41b831ae3d3533e55b39/LICENSE. The source file does not end with a newline; Markdown adds a line break before the closing fence.
 
 
-tauri-specta-macros 2.0.0-rc.29 declare MIT but ship no licence file. Reference T676 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/cf3af1cb34bedb19c9d26a147d4fecce93f9982d/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
+tauri-specta-macros 2.0.0-rc.29 declare MIT but ship no licence file. Reference T675 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/cf3af1cb34bedb19c9d26a147d4fecce93f9982d/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
 
 
 @emnapi/core 2.0.0-beta.2: reviewed exact-version MIT reference; original texts preserved from https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz.
@@ -16211,7 +16210,7 @@ SOFTWARE.
 
 ### T270
 
-SHA-256 `26d4779495753b2fb772445ca50f83f03b431522bcd410a1643cf1097fbcefc0`. Used by: @sveltejs/vite-plugin-svelte 7.3.2 (LICENSE).
+SHA-256 `26d4779495753b2fb772445ca50f83f03b431522bcd410a1643cf1097fbcefc0`. Used by: @sveltejs/vite-plugin-svelte 7.3.3 (LICENSE).
 
 ```text
 MIT License
@@ -23672,34 +23671,6 @@ the following restrictions:
 
 ### T409
 
-SHA-256 `6cfc4687cb2f2d86f4a77e6b526290d3878e5e512f3fec2f4cb36a9cb36f798b`. Used by: deepmerge 4.3.1 (license.txt).
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2012 James Halliday, Josh Duff, and other contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
-### T410
-
 SHA-256 `6df5276ee7531fcc5446f19082c12e77bb6c5f081fd2b6d6cf88180a5ee36acd`. Used by: esm-env 1.2.2 (LICENSE).
 
 ```text
@@ -23712,7 +23683,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T411
+### T410
 
 SHA-256 `6ee0feb1f6ef996ff5a68600f8cf98909cf412d39ef3cdceaefd87d636fa1b7f`. Used by: require-from-string 2.0.2 (license).
 
@@ -23740,7 +23711,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T412
+### T411
 
 SHA-256 `6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c`. Used by: async-exit-hook 2.0.1 (license).
 
@@ -23768,7 +23739,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T413
+### T412
 
 SHA-256 `6fd0f3522047150ca7c1939f02bc4a15662a4741a89bc03ae784eefa18caa299`. Used by: proc-macro-error-attr 1.0.4 (LICENSE-APACHE).
 
@@ -23976,7 +23947,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T414
+### T413
 
 SHA-256 `70480dc70c2fe1d9bbb64dab9a0abce266332905ffef9cabeae26dd027716ecb`. Used by: yaml-rust 0.4.5 (LICENSE-MIT).
 
@@ -24004,7 +23975,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T415
+### T414
 
 SHA-256 `709e3175b4212f7b13aa93971c9f62ff8c69ec45ad8c6532a7e0c41d7a7d6f8c`. Used by: rustls 0.23.46 (LICENSE-MIT).
 
@@ -24036,7 +24007,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T416
+### T415
 
 SHA-256 `70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9`. Used by: hybrid-array 0.4.15 (LICENSE-MIT).
 
@@ -24068,7 +24039,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T417
+### T416
 
 SHA-256 `71368fd0f5b4129191e9afcd1e1ef2dc89a9090d3e4d80bbab92dafd032b3bef`. Used by: http-proxy-agent 7.0.2 (LICENSE).
 
@@ -24097,7 +24068,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T418
+### T417
 
 SHA-256 `719a251ceca49c057ea90a1152af6546b767ec88e6d573bb6324454267b32c22`. Used by: css-tree 3.2.1 (LICENSE).
 
@@ -24123,7 +24094,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T419
+### T418
 
 SHA-256 `734d8fd2baff4a5b7450a5b8242d4a960bc4ade3b0ade5e6cad642965d1d496d`. Used by: deepmerge-ts 8.0.2 (LICENSE).
 
@@ -24159,7 +24130,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T420
+### T419
 
 SHA-256 `7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349`. Used by: equivalent 1.0.3 (LICENSE-MIT).
 
@@ -24191,7 +24162,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T421
+### T420
 
 SHA-256 `748c208045a6f00734dbc85a1c0e401c9a25e1f83fc756e99916750dbd2469a7`. Used by: static_vcruntime 3.0.0 (LICENSE-MIT).
 
@@ -24207,7 +24178,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T422
+### T421
 
 SHA-256 `74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced`. Used by: dotenv 17.4.2 (LICENSE).
 
@@ -24237,7 +24208,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T423
+### T422
 
 SHA-256 `751963a8b88c0e3a9f27e98933079fbcf09b9998b2c13ac49c2e4d58444520d6`. Used by: reqwest 0.13.4 (LICENSE-APACHE).
 
@@ -24445,7 +24416,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T424
+### T423
 
 SHA-256 `7554701d1e74fc434f68c522b1dd743c8c16d816a4b761b5213f367b898884c8`. Used by: dom_query 0.28.0 (LICENSE), dom_query 0.29.0 (LICENSE).
 
@@ -24479,7 +24450,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 ```
 
-### T425
+### T424
 
 SHA-256 `756e3179c6911701fb3fd41e5a364a7fe38360670955444aab40a0070a512c27`. Used by: subsetter 0.2.6 (NOTICE).
 
@@ -25018,7 +24989,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T426
+### T425
 
 SHA-256 `76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7`. Used by: acorn 8.19.0 (LICENSE).
 
@@ -25046,7 +25017,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T427
+### T426
 
 SHA-256 `76c9d5f5ea942054715c026f33f8717c9e24603196a3737b8899afa216bcbdab`. Used by: ts-api-utils 2.5.0 (LICENSE.md).
 
@@ -25073,7 +25044,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T428
+### T427
 
 SHA-256 `77257f3d2181236b1aee78920238062ae64efe13c5d858b2db126e79c9e1b14f`. Used by: gif 0.14.2 (LICENSE-MIT).
 
@@ -25101,7 +25072,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T429
+### T428
 
 SHA-256 `7771f0b6f55e76efe99cb8e6fdbff583193c9bdfd74d41620d330cc3db6b913a`. Used by: ast-v8-to-istanbul 1.0.8 (LICENSE).
 
@@ -25129,7 +25100,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T430
+### T429
 
 SHA-256 `7f3ddf93a2280ef07bddd352939f5a09d345e1ffe619c518c010021344f22312`. Used by: vitest 5.1.2 (LICENSE.md).
 
@@ -26129,7 +26100,7 @@ Repository: git+https://github.com/websockets/ws.git
 > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T431
+### T430
 
 SHA-256 `7917b04272f3f7c11f9fb89716742747a77f5906ebe5a81e70cbd090b8c7f961`. Used by: magicast 0.5.5 (LICENSE).
 
@@ -26157,7 +26128,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T432
+### T431
 
 SHA-256 `79c75dc2080938a9c8714cdf1cb43fd898f6948bec91134b7a904eefa8159513`. Used by: prettier-plugin-svelte 4.1.1 (LICENSE).
 
@@ -26185,7 +26156,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T433
+### T432
 
 SHA-256 `7a56c1831dc68d9fedae253ad8632eaa7822be3bbf0100b807ecda960ca4086f`. Used by: biblatex 0.12.0 (LICENSE-APACHE).
 
@@ -26393,7 +26364,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T434
+### T433
 
 SHA-256 `7abd9b6960dcf7d4d0a48606a5b71bfe37d472db68d70637f3a58a56785f1621`. Used by: untrusted 0.9.0 (LICENSE.txt).
 
@@ -26413,7 +26384,7 @@ SHA-256 `7abd9b6960dcf7d4d0a48606a5b71bfe37d472db68d70637f3a58a56785f1621`. Used
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T435
+### T434
 
 SHA-256 `7ad3ea8ca3caf894db98c3f31d5d4949173ffa93c883ef19a9e529ad48960f8c`. Used by: unicode-script 0.5.9 (LICENSE-MIT).
 
@@ -26447,7 +26418,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T436
+### T435
 
 SHA-256 `7c6cc83c84eaa249a85bf12fe3eedd831bb50c696e8890b5248223ae68c7b408`. Used by: expect-type 1.4.0 (LICENSE).
 
@@ -26645,7 +26616,7 @@ SHA-256 `7c6cc83c84eaa249a85bf12fe3eedd831bb50c696e8890b5248223ae68c7b408`. Used
    END OF TERMS AND CONDITIONS
 ```
 
-### T437
+### T436
 
 SHA-256 `7ca6700600dfa9c9497bf5556365067daa802c871ea78239f129309c7a2048f7`. Used by: precomputed-hash 0.1.1 (LICENSE).
 
@@ -26673,7 +26644,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T438
+### T437
 
 SHA-256 `7cbb56d1b5d83d735056b363ab20958524120afafc4ad8206e6be98cdec5d737`. Used by: unicode-script 0.5.9 (LICENSE-APACHE).
 
@@ -26881,7 +26852,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T439
+### T438
 
 SHA-256 `7ccef0d35e8507fa02d7e904a5277d62723f9ec576d52f6a865cab7b4dbf12ad`. Used by: window-vibrancy 0.8.1 (LICENSE.spdx).
 
@@ -26907,7 +26878,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### T440
+### T439
 
 SHA-256 `7cdf9db3b91cc77b9ec947ad0c7126140f00e34528b67c3a58e9fc1a98055e14`. Used by: @asamuzakjp/dom-selector 10.0.3 (LICENSE).
 
@@ -26935,7 +26906,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T441
+### T440
 
 SHA-256 `7cfafc877eccc46c0e346ccbaa5c51bb6b894d2b818e617d970211e232785ad4`. Used by: rustls 0.23.46 (LICENSE-ISC).
 
@@ -26957,7 +26928,7 @@ ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### T442
+### T441
 
 SHA-256 `7e32638e170fa7342000a703a8ed950e05095b2f73fc689992a82776a3c3bd3c`. Used by: @sec-ant/readable-stream 0.4.1 (LICENSE).
 
@@ -26985,7 +26956,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T443
+### T442
 
 SHA-256 `7e5886959f67f8c75063a9d55cd3cb08c5a8cbea9a944fa1df2d4ae038f53721`. Used by: ureq 2.12.1 (LICENSE-MIT).
 
@@ -27013,7 +26984,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T444
+### T443
 
 SHA-256 `7e64acffcb0d20d33f5a86949ffd4a99ae045b10c7332a9c3a58635876c16880`. Used by: pend 1.2.0 (LICENSE).
 
@@ -27043,7 +27014,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T445
+### T444
 
 SHA-256 `7edb57f7065309027de249642341292a5b21410d5773cc55bba73ff9cf01060e`. Used by: spdx-expression-parse 3.0.1 (LICENSE).
 
@@ -27072,7 +27043,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T446
+### T445
 
 SHA-256 `80420e1ac2df657805043343290631f7f709e821c5f6c97fb7699dc362fcd049`. Used by: grapheme-splitter 1.0.4 (LICENSE).
 
@@ -27101,7 +27072,7 @@ SOFTWARE.
 
 ```
 
-### T447
+### T446
 
 SHA-256 `809e66de579fb7d92503848bbe6d1f348f4f6521a71e5d294fe7cc0c87a3b4ff`. Used by: immediate 3.0.6 (LICENSE.txt).
 
@@ -27128,7 +27099,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T448
+### T447
 
 SHA-256 `80ac46fb7d70f1c30bf0c14d3408e6a6f0f9cc9997a00b592aa0d2c8a5243a9d`. Used by: typst-assets 0.15.1 (NOTICE).
 
@@ -28687,7 +28658,7 @@ please read <https://www.gnu.org/licenses/why-not-lgpl.html>
 ================================================================================
 ```
 
-### T449
+### T448
 
 SHA-256 `80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e`. Used by: android_system_properties 0.1.6 (LICENSE-MIT).
 
@@ -28714,7 +28685,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T450
+### T449
 
 SHA-256 `81294ebf877cb41ed610fa0566c6cf81cd62d47e9ae26e1b0870c9c532b11191`. Used by: known-css-properties 0.37.0 (LICENSE).
 
@@ -28742,7 +28713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T451
+### T450
 
 SHA-256 `81c407ac717813b0e3795402960e04003c7bba8ba59b621624707028531c9ade`. Used by: rxjs 7.8.2 (LICENSE.txt).
 
@@ -28951,7 +28922,7 @@ SHA-256 `81c407ac717813b0e3795402960e04003c7bba8ba59b621624707028531c9ade`. Used
  
 ```
 
-### T452
+### T451
 
 SHA-256 `838118388fe5c2e7f1dbbaeed13e1c7f3ebf88be91319c7c1d77c18e987d1a50`. Used by: encoding_rs 0.8.44 (LICENSE-WHATWG).
 
@@ -28984,7 +28955,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T453
+### T452
 
 SHA-256 `8569ebf6bf52937b961d9c9c934d8400a2bb6b09651a9afacbb3fc18fe5c09b1`. Used by: core_detect 1.0.0 (LICENSE-MIT).
 
@@ -29016,7 +28987,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T454
+### T453
 
 SHA-256 `85fe65eefab89e2a683232b96e6f689279821a0bd3b351e9ab6a6ebd19dea567`. Used by: is-binary-path 2.1.0 (license).
 
@@ -29032,7 +29003,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T455
+### T454
 
 SHA-256 `861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17`. Used by: adler2 2.0.1 (LICENSE-0BSD).
 
@@ -29051,7 +29022,7 @@ AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T456
+### T455
 
 SHA-256 `8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2`. Used by: errno 0.3.14 (LICENSE-MIT).
 
@@ -29083,7 +29054,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T457
+### T456
 
 SHA-256 `8770a1a4b69ee722636643e81340ce4a8f0b8415b1c568487edc9062338bfcc7`. Used by: import-meta-resolve 4.2.0 (license).
 
@@ -29164,7 +29135,7 @@ IN THE SOFTWARE.
 """
 ```
 
-### T458
+### T457
 
 SHA-256 `87d9feb9238c6bd8e0024fc4733b06cff036f89f36d93b7df1c8a0549bbb7a5b`. Used by: ipnet 2.12.1 (LICENSE-APACHE).
 
@@ -29372,7 +29343,7 @@ SHA-256 `87d9feb9238c6bd8e0024fc4733b06cff036f89f36d93b7df1c8a0549bbb7a5b`. Used
    limitations under the License.
 ```
 
-### T459
+### T458
 
 SHA-256 `87f7527b1066337751f7f4d717089bf514ff8f7ee7d66c4c5b891b09e744ec11`. Used by: json-patch 4.2.0 (LICENSE-MIT).
 
@@ -29400,7 +29371,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T460
+### T459
 
 SHA-256 `8a4b6c44eebfb026d23719a348145a661a555568dbfdc11618ff2d0dd9306b00`. Used by: es-module-lexer 2.3.2 (LICENSE).
 
@@ -29417,7 +29388,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T461
+### T460
 
 SHA-256 `8a6dcbabe7179f9c8489c08a7d874d0f1e093ae7449e03756ccf87cb9d0e296e`. Used by: estree-walker 3.0.3 (LICENSE).
 
@@ -29431,7 +29402,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T462
+### T461
 
 SHA-256 `8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36`. Used by: tempfile 3.27.0 (LICENSE-MIT).
 
@@ -29463,7 +29434,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T463
+### T462
 
 SHA-256 `8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726`. Used by: idna_adapter 1.2.2 (LICENSE-MIT).
 
@@ -29495,7 +29466,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T464
+### T463
 
 SHA-256 `8bb1b50b0e5c9399ae33bd35fab2769010fa6c14e8860c729a52295d84896b7a`. Used by: http 1.5.0 (LICENSE-APACHE).
 
@@ -29703,7 +29674,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T465
+### T464
 
 SHA-256 `8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b`. Used by: zeroize 1.9.2 (LICENSE-MIT).
 
@@ -29735,7 +29706,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T466
+### T465
 
 SHA-256 `8cd23e2d76d2791765f7dd1025a9df99d81db91da9e2701f283987a1c0435aa3`. Used by: readdir-glob 1.1.3 (LICENSE).
 
@@ -29943,7 +29914,7 @@ SHA-256 `8cd23e2d76d2791765f7dd1025a9df99d81db91da9e2701f283987a1c0435aa3`. Used
    limitations under the License.
 ```
 
-### T467
+### T466
 
 SHA-256 `8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18`. Used by: slab 0.4.12 (LICENSE).
 
@@ -29975,7 +29946,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T468
+### T467
 
 SHA-256 `8d073a6a80d1ef2d2fc2bc6c809aa221161bf1906c76d4aeef55fd2b999d9413`. Used by: libredox 0.1.25 (LICENSE).
 
@@ -30003,7 +29974,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T469
+### T468
 
 SHA-256 `8dded67841a9261a622c739fb61c81785e93765de852828ceeb9403d20a74581`. Used by: tsx 4.23.12 (LICENSE).
 
@@ -30031,7 +30002,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T470
+### T469
 
 SHA-256 `8f8f0696ab4041a885d28bddf82e2ad673a6522cb644d6f972237f4f6e172a1d`. Used by: esrap 2.4.2 (LICENSE).
 
@@ -30045,7 +30016,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T471
+### T470
 
 SHA-256 `8f96817f33d08e1248cec9eb99fa8407c246d0c5a27f971aa4feada07634a3b4`. Used by: tao-macros 0.1.4 (LICENSE.spdx).
 
@@ -30071,7 +30042,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### T472
+### T471
 
 SHA-256 `902dbb4154679fb2b8d7c33878183f45b268d01eae5e5033dddaa8852d45f213`. Used by: get-caller-file 2.0.5 (LICENSE.md).
 
@@ -30084,7 +30055,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T473
+### T472
 
 SHA-256 `908a661cf763bddfa04f2739bea561be62a246f03ad53fcb2272d3ddbd1d943f`. Used by: swift-rs 1.0.9 (LICENSE-APACHE).
 
@@ -30292,7 +30263,7 @@ SHA-256 `908a661cf763bddfa04f2739bea561be62a246f03ad53fcb2272d3ddbd1d943f`. Used
    limitations under the License.
 ```
 
-### T474
+### T473
 
 SHA-256 `91029dd59a52bfbb49595d445d3a6cd855c080bbcbb2cd55ddfa5da8ae87530a`. Used by: linebender_resource_handle 0.1.1 (AUTHORS).
 
@@ -30307,7 +30278,7 @@ Google LLC
 Chad Brokaw
 ```
 
-### T475
+### T474
 
 SHA-256 `9117d922e667125508dde62b02c1f57ed22f5ad21eb536aa2e2d99e1c796e639`. Used by: rustls-pki-types 1.16.0 (LICENSE-MIT).
 
@@ -30339,7 +30310,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T476
+### T475
 
 SHA-256 `934887691e05d69d7c86ad3f2c360980fa30c15b035e351f3c9865e99da4debc`. Used by: httpdate 1.0.3 (LICENSE-MIT).
 
@@ -30365,7 +30336,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T477
+### T476
 
 SHA-256 `942a98cb8846a6354266193f173c1354615827fbb7d67f68399599dff12c4d6a`. Used by: fast-levenshtein 2.0.6 (LICENSE.md).
 
@@ -30397,7 +30368,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ```
 
-### T478
+### T477
 
 SHA-256 `946c9835d8034d24404f8cfec5f4654cee5dad17e944afc3d06d742cf2882831`. Used by: chrono 0.4.45 (LICENSE.txt).
 
@@ -30644,7 +30615,7 @@ limitations under the License.
 
 ```
 
-### T479
+### T478
 
 SHA-256 `94cfe87de9b178e8fee313a19178e625129e2ce559db32e772e7bd95114ee6ff`. Used by: dom-serializer 2.0.0 (LICENSE).
 
@@ -30662,7 +30633,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T480
+### T479
 
 SHA-256 `94e1923e52409cfd50e97988d9772c0de15f65700097e3227fec367a39e82b94`. Used by: ansi-colors 4.1.3 (LICENSE).
 
@@ -30690,7 +30661,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T481
+### T480
 
 SHA-256 `950d712c518a02fcb7cff96950aee304a1cc5283361712c980ea21e8d6d669a5`. Used by: cipher 0.5.2 (LICENSE-MIT).
 
@@ -30722,7 +30693,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T482
+### T481
 
 SHA-256 `95a61f61553614db5421a2cefb17c22ff6b2b4b2206f5bc8913d04f72a22b033`. Used by: flat 5.0.2 (LICENSE).
 
@@ -30741,7 +30712,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T483
+### T482
 
 SHA-256 `95bd3988beee069fa2848f648dab43cc6e0b2add2ad6bcb17360caf749802bcc`. Used by: rustc-hash 2.1.3 (LICENSE-APACHE).
 
@@ -30924,7 +30895,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ```
 
-### T484
+### T483
 
 SHA-256 `95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3`. Used by: @oxc-project/types 0.156.0 (LICENSE).
 
@@ -30953,7 +30924,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T485
+### T484
 
 SHA-256 `9638fa87f845af6cecc56fab498c1f74f4a98522d3b53377bedcbdb44b5a8dcc`. Used by: min-indent 1.0.1 (license).
 
@@ -30982,7 +30953,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T486
+### T485
 
 SHA-256 `965a63a81d9a2fbeb5f9096954dabb49690f9dffcdac9825f675b25c807252a2`. Used by: psm 0.1.32 (LICENSE-APACHE).
 
@@ -31190,7 +31161,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T487
+### T486
 
 SHA-256 `96f0820026bd6dadc4af99c6dba7111d2e0190c092c376a746c13863e151d072`. Used by: binary-extensions 2.3.0 (license).
 
@@ -31207,7 +31178,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T488
+### T487
 
 SHA-256 `97d87142793695cd73243de7258694abe85b3b6060fca7f247b0a2afa8219678`. Used by: event-target-shim 5.0.1 (LICENSE).
 
@@ -31236,7 +31207,7 @@ SOFTWARE.
 
 ```
 
-### T489
+### T488
 
 SHA-256 `98d226d560dfbb0a07a77c3654acc18ba6c87589c48cf00cb2a9855ad50fcd07`. Used by: @bcoe/v8-coverage 1.0.2 (LICENSE.md).
 
@@ -31264,7 +31235,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T490
+### T489
 
 SHA-256 `99938c5864dd33decb62ab20fd883a9b00181d768ae887a4f19b2d0015c41dc9`. Used by: android_logger 0.15.1 (LICENSE-APACHE).
 
@@ -31472,7 +31443,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T491
+### T490
 
 SHA-256 `9a39f2aadab11a3697edd668ff2d8ad885b649737b7ab4d3bf12b34e5ada0c86`. Used by: fdir 6.5.0 (LICENSE).
 
@@ -31486,7 +31457,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T492
+### T491
 
 SHA-256 `9a6d7a3c1b8edcc706c4b6c37f8dae9a77f02c7f9051df603f975db136b55419`. Used by: parking 2.2.1 (LICENSE-THIRD-PARTY).
 
@@ -31502,7 +31473,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ```
 
-### T493
+### T492
 
 SHA-256 `9bbc1b3dc4674a9ebb12c2a62f54fe3c08672539717f8d05828f684b6cc419a3`. Used by: combine 4.6.8 (LICENSE).
 
@@ -31531,7 +31502,7 @@ THE SOFTWARE.
 
 ```
 
-### T494
+### T493
 
 SHA-256 `9be2ec8089dfa4059a78e4e3e0443c416b2d63dedffb246c7473d0f3d763c6c4`. Used by: stack-utils 2.0.6 (LICENSE.md).
 
@@ -31559,7 +31530,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T495
+### T494
 
 SHA-256 `9c5a80639a57c1c945570e7ebbca0706305849ce3c098021325cca9db2f7acc4`. Used by: raw-window-handle 0.6.2 (LICENSE-MIT.md).
 
@@ -31587,7 +31558,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T496
+### T495
 
 SHA-256 `9c63a23124d68cd30cd316a94a1a0bca34f032786df6df69fc4b5f136bac8d2e`. Used by: brace-expansion 5.0.12 (LICENSE).
 
@@ -31617,7 +31588,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T497
+### T496
 
 SHA-256 `9dc8fc666c64eab8694a5dd3d6a56ee1635047c64ee429bbfc22b92856434f41`. Used by: userhome 1.0.1 (LICENSE-MIT).
 
@@ -31646,7 +31617,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T498
+### T497
 
 SHA-256 `9dd44491b4cf95dcfa2963943b3ae91bff9a78d13049a9e0b53e0d0b0a9c8f4e`. Used by: field-offset 0.3.6 (LICENSE-MIT).
 
@@ -31674,7 +31645,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T499
+### T498
 
 SHA-256 `9e0a97848ea543aef745c98e84fde696a9a3e0735538f6daefdd3cb1942effc1`. Used by: hyper-util 0.1.20 (LICENSE).
 
@@ -31700,7 +31671,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T500
+### T499
 
 SHA-256 `9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba`. Used by: digest 0.10.7 (LICENSE-MIT).
 
@@ -31732,7 +31703,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T501
+### T500
 
 SHA-256 `9e23899170d96e708b24a2afce11e96d169c8cebf1bd24ac60b675a400cb1cf1`. Used by: archiver 7.0.1 (LICENSE).
 
@@ -31761,7 +31732,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T502
+### T501
 
 SHA-256 `9ebf8c4cc0b735ca13a766451f7b8097db3185975ceb2ba94b5abf439156a91f`. Used by: core_maths 0.1.1 (LICENSE).
 
@@ -31789,7 +31760,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T503
+### T502
 
 SHA-256 `9ed5e982274d54d0cf94f0e9f9fd889182b6f1f50a012f0be41ce7c884347ab6`. Used by: typed-arena 2.0.2 (LICENSE).
 
@@ -31817,7 +31788,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T504
+### T503
 
 SHA-256 `9eff396a99bafd208e7126602420d6864f6066c08b84485a5b032320a9c01997`. Used by: dpi 0.1.2 (LICENSE-LIBM-MIT).
 
@@ -31875,7 +31846,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ```
 
-### T505
+### T504
 
 SHA-256 `9f6098379601ad8e9c83aac59600726fdaefc899778af83527fcfd5ef875cbcf`. Used by: spacetrim 0.11.59 (LICENSE.md).
 
@@ -32097,7 +32068,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T506
+### T505
 
 SHA-256 `9fe335fb097fbff0b7f709ee14a77b1d1cf739d3400cd0b0e19118946772ea56`. Used by: archiver-utils 5.0.2 (LICENSE).
 
@@ -32126,7 +32097,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T507
+### T506
 
 SHA-256 `a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539`. Used by: pako 1.0.11 (LICENSE).
 
@@ -32154,7 +32125,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T508
+### T507
 
 SHA-256 `a07450fd4496cb8b58466e6d529f1f502444eee4a235659337e9194d694739d6`. Used by: stringprep 0.1.5 (LICENSE-MIT).
 
@@ -32180,7 +32151,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T509
+### T508
 
 SHA-256 `a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550`. Used by: js-yaml 4.3.2 (LICENSE).
 
@@ -32208,7 +32179,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T510
+### T509
 
 SHA-256 `a07fcacc3c60de4dc0fab10ac9d6aaba7379974e28451c99da7f7df09c25b28c`. Used by: inout 0.2.6 (LICENSE-MIT).
 
@@ -32241,7 +32212,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T511
+### T510
 
 SHA-256 `a1bd5deadb6a06dd74efa852c1b8b23f63b67f2214fbe9c8bd591da51da69268`. Used by: balanced-match 1.0.2 (LICENSE.md).
 
@@ -32269,7 +32240,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T512
+### T511
 
 SHA-256 `a22152baa1aef74402443008e767e7c689a524c0909d19b0431d97f5ab066a13`. Used by: vite 8.3.8 (LICENSE.md).
 
@@ -34360,7 +34331,7 @@ Repository: https://github.com/sveltejs/zimmerframe
 > SOFTWARE.
 ```
 
-### T513
+### T512
 
 SHA-256 `a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4`. Used by: softbuffer 0.4.8 (LICENSE-APACHE).
 
@@ -34568,7 +34539,7 @@ Apache License
    limitations under the License.
 ```
 
-### T514
+### T513
 
 SHA-256 `a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09`. Used by: glob 14.0.6 (LICENSE.md).
 
@@ -34638,7 +34609,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ```
 
-### T515
+### T514
 
 SHA-256 `a62f9f2edd97ed0d92f0ef93584dd109a7d34299795abc7780b8b5a85ff00671`. Used by: @sinclair/typebox 0.34.52 (license).
 
@@ -34670,7 +34641,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T516
+### T515
 
 SHA-256 `a65f5d0a945d267751344c95665945b90c030ea107faf5c85d518929886187da`. Used by: want 0.3.1 (LICENSE).
 
@@ -34697,7 +34668,7 @@ THE SOFTWARE.
 
 ```
 
-### T517
+### T516
 
 SHA-256 `a6f36438e46fb911859f3b9c4cad045ba64e1af3d8f4512c60258fa2d7552d28`. Used by: std-env 4.3.0 (LICENCE).
 
@@ -34726,7 +34697,7 @@ SOFTWARE.
 
 ```
 
-### T518
+### T517
 
 SHA-256 `a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47`. Used by: typescript 6.0.3 (LICENSE.txt).
 
@@ -34788,7 +34759,7 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 END OF TERMS AND CONDITIONS
 ```
 
-### T519
+### T518
 
 SHA-256 `a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f`. Used by: typenum 1.20.1 (LICENSE-MIT).
 
@@ -34816,7 +34787,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T520
+### T519
 
 SHA-256 `a833d366242c298cf1b10263516572fb8dcbe68eb5072cdcac2b4546e2b4eb36`. Used by: fast-json-stable-stringify 2.1.0 (LICENSE).
 
@@ -34844,7 +34815,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T521
+### T520
 
 SHA-256 `a889cc4dbee2ae172c179856b25d75b0b7a5a136e1b97109b9b590b2ff1a879c`. Used by: webidl-conversions 8.0.1 (LICENSE.md).
 
@@ -34863,7 +34834,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T522
+### T521
 
 SHA-256 `a8ad31b1c3f40dca5a84119351b8fa8ddc868edd77fad8a8ebf6d8f2d16fa4ae`. Used by: ctor 1.0.13 (LICENSE-APACHE).
 
@@ -35071,7 +35042,7 @@ Apache License
    limitations under the License.
 ```
 
-### T523
+### T522
 
 SHA-256 `a92e52eb1fa7cd746e3827bf01d3a3589bbc8e1e51348b1da042aad165525ad1`. Used by: require-directory 2.1.1 (LICENSE).
 
@@ -35100,7 +35071,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T524
+### T523
 
 SHA-256 `aa0371b43def81d7a45856d7bf2b25369b6b7acf331c8251cc5e107099d50a00`. Used by: expect-webdriverio 6.1.0 (LICENSE).
 
@@ -35128,7 +35099,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T525
+### T524
 
 SHA-256 `aa1a8099209547c3bfa01e9976e2075e45dcc71b9b677bde86b356cb89a05069`. Used by: two-face 0.4.5 (LICENSE-MIT).
 
@@ -35156,7 +35127,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T526
+### T525
 
 SHA-256 `aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1`. Used by: cross-spawn 7.1.2 (LICENSE).
 
@@ -35184,7 +35155,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T527
+### T526
 
 SHA-256 `ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c`. Used by: base64 0.23.1 (LICENSE-MIT).
 
@@ -35212,7 +35183,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T528
+### T527
 
 SHA-256 `ab654de803cdaa9e2819ab2e934bdf7f757e308649ec231d78e80e92425cdc34`. Used by: w3c-xmlserializer 6.0.0 (LICENSE.md).
 
@@ -35244,7 +35215,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T529
+### T528
 
 SHA-256 `ac68116ae73740de4190892f334992e449a124600924ec761e64319d3aac9e6e`. Used by: esquery 1.7.0 (license.txt).
 
@@ -35275,7 +35246,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T530
+### T529
 
 SHA-256 `ae842a63dd9bc829c95a2ec22dda25a08e422a368b71dbca67a45cde7c4a4b81`. Used by: @bramus/specificity 2.4.2 (LICENSE).
 
@@ -35301,7 +35272,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T531
+### T530
 
 SHA-256 `ae895c8576e682f310fb70d93d9f99b1dd82872094c54a8f6cdfe2ca5c2d6ecb`. Used by: raw-window-handle 0.6.2 (LICENSE-ZLIB.md).
 
@@ -35319,7 +35290,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### T532
+### T531
 
 SHA-256 `ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985`. Used by: cpufeatures 0.2.17 (LICENSE-MIT).
 
@@ -35351,7 +35322,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T533
+### T532
 
 SHA-256 `af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad`. Used by: digest 0.11.3 (LICENSE-MIT).
 
@@ -35384,7 +35355,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T534
+### T533
 
 SHA-256 `b0f2417199889f1c0d28ec4e0244eacf1a15de5819d61f641dd7d8f45153ac9c`. Used by: prettier 3.9.10 (LICENSE).
 
@@ -35398,7 +35369,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T535
+### T534
 
 SHA-256 `b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744`. Used by: foldhash 0.2.0 (LICENSE).
 
@@ -35424,7 +35395,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### T536
+### T535
 
 SHA-256 `b16db96b93b1d7cf7bea533f572091ec6bca3234fbe0a83038be772ff391a44c`. Used by: crossbeam-channel 0.5.17 (LICENSE-THIRD-PARTY).
 
@@ -36024,7 +35995,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T537
+### T536
 
 SHA-256 `b173e19b9a78df305577ace0e52ef45a4bcc915ea28b47b256dc3b68dcb1f7e7`. Used by: signal-exit 4.1.0 (LICENSE.txt).
 
@@ -36047,7 +36018,7 @@ WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T538
+### T537
 
 SHA-256 `b181da80336ff9dd1043fc8be1a764d7382363433319aa872e4d2cb5ce2a3066`. Used by: chai 6.3.0 (LICENSE).
 
@@ -36075,7 +36046,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T539
+### T538
 
 SHA-256 `b29f8b01452350c20dd1af16ef83b598fea3053578ccc1c7a0ef40e57be2620f`. Used by: libloading 0.7.4 (LICENSE).
 
@@ -36094,7 +36065,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 ```
 
-### T540
+### T539
 
 SHA-256 `b303783d5eb7ca50b853ffa5f145e4e7998fab339831d848f507ca6cd970577a`. Used by: yauzl 2.10.0 (LICENSE).
 
@@ -36122,7 +36093,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T541
+### T540
 
 SHA-256 `b3d734001a94efff3579978d953391aa7115f877657d25eb54037a43875d078a`. Used by: ring 0.17.14 (LICENSE).
 
@@ -36138,7 +36109,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 ```
 
-### T542
+### T541
 
 SHA-256 `b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681`. Used by: esbuild 0.28.2 (LICENSE.md).
 
@@ -36166,7 +36137,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T543
+### T542
 
 SHA-256 `b4bf94a9fceb8846320fda938ee53fc16b506572609da5cf1d2d289a5597a8f8`. Used by: num_threads 0.1.8 (LICENSE-MIT).
 
@@ -36192,7 +36163,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T544
+### T543
 
 SHA-256 `b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1`. Used by: sha2 0.10.9 (LICENSE-MIT).
 
@@ -36226,7 +36197,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T545
+### T544
 
 SHA-256 `b5a4028c49c48f820831421de69c8ea83d621a062914bf16739fd0703c7c9fba`. Used by: @testing-library/user-event 14.6.14 (LICENSE).
 
@@ -36253,7 +36224,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T546
+### T545
 
 SHA-256 `b5c6fed2ba4526a1df13b07ce0d9047596bef8835eb55222c754a7e2a741d156`. Used by: mocha 10.8.2 (LICENSE).
 
@@ -36282,7 +36253,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T547
+### T546
 
 SHA-256 `b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e`. Used by: version_check 0.9.5 (LICENSE-MIT).
 
@@ -36308,7 +36279,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T548
+### T547
 
 SHA-256 `b84efe109a420fa3ca98be33f4227327af7ffa426195812c270feb1268bc2426`. Used by: utf16_iter 1.0.5 (COPYRIGHT).
 
@@ -36357,7 +36328,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 ```
 
-### T549
+### T548
 
 SHA-256 `b8778b155bfde5a28b023a558753c0fa058a52bb9de35c343c250be1bbcdedab`. Used by: @jridgewell/resolve-uri 3.1.3 (LICENSE).
 
@@ -36383,7 +36354,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T550
+### T549
 
 SHA-256 `b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0`. Used by: zeroize_derive 1.5.0 (LICENSE-MIT).
 
@@ -36415,7 +36386,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T551
+### T550
 
 SHA-256 `b9290e9d37bc53272ff4f3fb392c1762169fc0a8b797d164803049c81eacb48c`. Used by: static_vcruntime 3.0.0 (LICENSE).
 
@@ -36423,7 +36394,7 @@ SHA-256 `b9290e9d37bc53272ff4f3fb392c1762169fc0a8b797d164803049c81eacb48c`. Used
 MIT OR Apache-2.0 OR Zlib
 ```
 
-### T552
+### T551
 
 SHA-256 `b99f9d43803f2ac979c50949df630bd8eeaf2fcd1b9fdb9093710d70f5dfb63d`. Used by: muda 0.20.0 (LICENSE.spdx).
 
@@ -36449,7 +36420,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### T553
+### T552
 
 SHA-256 `b9eb266294324f672cbe945fe8f2e32f85024f0d61a1a7d14382cdde0ac44769`. Used by: serde_urlencoded 0.7.1 (LICENSE-MIT).
 
@@ -36481,7 +36452,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T554
+### T553
 
 SHA-256 `ba573393f24555ac0528612ad39665fab5bdcc80330a61096024bbf5f736526d`. Used by: sade 1.8.1 (license).
 
@@ -36509,7 +36480,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T555
+### T554
 
 SHA-256 `bb3c0c388d2e5efc777ee1a7bc4671188447d5fbbad130aecac9fd52e0010b76`. Used by: android_log-sys 0.3.2 (LICENSE-MIT).
 
@@ -36535,7 +36506,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T556
+### T555
 
 SHA-256 `bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3`. Used by: ctor 1.0.13 (LICENSE-MIT).
 
@@ -36547,7 +36518,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T557
+### T556
 
 SHA-256 `bd40cc437e28a3ad7bef2ad34e6b72e757b182e67bda1acadbab4ef0476f8232`. Used by: object-inspect 1.13.4 (LICENSE).
 
@@ -36575,7 +36546,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T558
+### T557
 
 SHA-256 `bd4539377980dd797fc6a51d90e664e52b2b2625b2158f01d4c68b5fe107eacb`. Used by: @asamuzakjp/css-color 7.1.4 (LICENSE).
 
@@ -36603,7 +36574,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T559
+### T558
 
 SHA-256 `bdfd5e0edb6089e6586c8f15e6a86fab83ffbeeda3b3b7b33734ccb8c5906965`. Used by: chokidar 4.0.3 (LICENSE).
 
@@ -36631,7 +36602,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T560
+### T559
 
 SHA-256 `bfc2c678db20d806b3787956f607a1509da5fca45b4d40a97c671cbee737159d`. Used by: ret 0.5.0 (LICENSE).
 
@@ -36659,7 +36630,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE. 
 ```
 
-### T561
+### T560
 
 SHA-256 `c064f7a3e353bc1bc977f3c897941c75ef763f44f41677e0a15370ca0853d6e2`. Used by: color-name 1.1.4 (LICENSE).
 
@@ -36674,7 +36645,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T562
+### T561
 
 SHA-256 `c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583`. Used by: generic-array 0.14.7 (LICENSE).
 
@@ -36702,7 +36673,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T563
+### T562
 
 SHA-256 `c1ff532091cac33bdecedf7268ff4f9bc3ddcffba494249fb723033e9e782f1a`. Used by: static_vcruntime 3.0.0 (LICENSE-ZLIB).
 
@@ -36720,7 +36691,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### T564
+### T563
 
 SHA-256 `c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c`. Used by: utf8_iter 1.0.4 (COPYRIGHT).
 
@@ -36769,7 +36740,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 ```
 
-### T565
+### T564
 
 SHA-256 `c372ef2fa1dfcb124ed807609751e75e3a009f108c5724916b489288fcb88a0c`. Used by: split2 4.2.0 (LICENSE).
 
@@ -36789,7 +36760,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T566
+### T565
 
 SHA-256 `c4b4ad3a5746f1f5249a6dd90396ec519264e1bb02e01e48a6522c48a3a97cb4`. Used by: setimmediate 1.0.5 (LICENSE.txt).
 
@@ -36816,7 +36787,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T567
+### T566
 
 SHA-256 `c542ba7851b5d39a5face477e47a27cb7c00a9759e321b66824e79718bffe1ac`. Used by: crc-32 1.2.2 (LICENSE).
 
@@ -37024,7 +36995,7 @@ SHA-256 `c542ba7851b5d39a5face477e47a27cb7c00a9759e321b66824e79718bffe1ac`. Used
    limitations under the License.
 ```
 
-### T568
+### T567
 
 SHA-256 `c55d71b6d0b06bd6df5c0be804707430b8317550a6ec8ad8b140f2a0d0d798bc`. Used by: hayagriva 0.10.1 (NOTICE).
 
@@ -37039,7 +37010,7 @@ The Creative Commons BY-SA 3.0 DEED License applies to:
 https://creativecommons.org/licenses/by-sa/3.0/
 ```
 
-### T569
+### T568
 
 SHA-256 `c695a20d7feb2463ecc9f0a966c88ed1581e364e1e22796e0ded020b571fa43b`. Used by: syntect 5.3.0 (LICENSE.txt).
 
@@ -37067,7 +37038,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T570
+### T569
 
 SHA-256 `c69b72788ec261765e460532016b4bb78372f238e449b5e70e3268ec1e18fd15`. Used by: num_threads 0.1.8 (LICENSE-Apache).
 
@@ -37276,7 +37247,7 @@ SHA-256 `c69b72788ec261765e460532016b4bb78372f238e449b5e70e3268ec1e18fd15`. Used
    limitations under the License.
 ```
 
-### T571
+### T570
 
 SHA-256 `c7b9df332d06b323d491f98324dba24ed5b325161b081fab46e538dcb89bde81`. Used by: urlpattern-polyfill 10.1.0 (LICENSE).
 
@@ -37302,7 +37273,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T572
+### T571
 
 SHA-256 `c816a0749cdc6bf062a5111c159723de51b2bfac66a1dac2655abd9e6b1583eb`. Used by: try-lock 0.2.5 (LICENSE).
 
@@ -37330,7 +37301,7 @@ THE SOFTWARE.
 
 ```
 
-### T573
+### T572
 
 SHA-256 `c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365`. Used by: siphasher 1.0.4 (COPYING).
 
@@ -37344,7 +37315,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ```
 
-### T574
+### T573
 
 SHA-256 `c979fed41a7fb18df3e178e1acd9f83ce11f5129d8e42a532b1a801a17856154`. Used by: query-selector-shadow-dom 1.0.1 (LICENSE).
 
@@ -37372,7 +37343,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T575
+### T574
 
 SHA-256 `c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566`. Used by: ryu 1.0.23 (LICENSE-BOOST).
 
@@ -37402,7 +37373,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T576
+### T575
 
 SHA-256 `ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83`. Used by: stream-buffers 3.0.3 (UNLICENSE).
 
@@ -37433,7 +37404,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 ```
 
-### T577
+### T576
 
 SHA-256 `ca3d96437f69ceb38df1972db017fcd6303b02f57ea1f838ab9f9c3db3e789e0`. Used by: buffer 6.0.3 (AUTHORS.md).
 
@@ -37513,7 +37484,7 @@ SHA-256 `ca3d96437f69ceb38df1972db017fcd6303b02f57ea1f838ab9f9c3db3e789e0`. Used
 #### Generated by bin/update-authors.sh.
 ```
 
-### T578
+### T577
 
 SHA-256 `ca52f53b2ee0b6a96d77d8ae0cb1b4624080dd0274c97f1cece24efaf4e145f2`. Used by: tao-macros 0.1.4 (LICENSE-MIT).
 
@@ -37541,7 +37512,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T579
+### T578
 
 SHA-256 `cab31b979edfb1d6ff72a9a84e1092a9b68954022fc3f253338e64879961b8d2`. Used by: guillotiere 0.7.0 (LICENSE-MIT).
 
@@ -37568,7 +37539,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T580
+### T579
 
 SHA-256 `ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b`. Used by: winapi 0.3.9 (LICENSE-MIT).
 
@@ -37594,7 +37565,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T581
+### T580
 
 SHA-256 `cedfcc7ace1639adb054bd4a19b6f8585ccb2429a60b4bf51bfeb0601058c22c`. Used by: version-compare 0.2.1 (LICENSE).
 
@@ -37621,7 +37592,7 @@ SOFTWARE.
 
 ```
 
-### T582
+### T581
 
 SHA-256 `cfa72b62b9ae173078823a3796b25c027a9071046a263beddf966df67018ce06`. Used by: acorn-jsx 5.3.2 (LICENSE).
 
@@ -37647,7 +37618,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T583
+### T582
 
 SHA-256 `d027e91dbc9cdbb2f1190068e498bd6b61cff022b6a032b191021ba658d96111`. Used by: r-efi 6.0.0 (AUTHORS).
 
@@ -37729,7 +37700,7 @@ AUTHORS: (ordered alphabetically)
         Trevor Gross <tmgross@umich.edu>
 ```
 
-### T584
+### T583
 
 SHA-256 `d13669f0eaff9b7015bff0d8637297213b53d9f239826636c07a15633acf7052`. Used by: enumflags2_derive 0.7.12 (LICENSE-MIT).
 
@@ -37761,7 +37732,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T585
+### T584
 
 SHA-256 `d1fc1bc0d155df60b2e7705b6b2ae02a05c96f948e1cec6e2fb86360b09f346b`. Used by: subtle 2.6.1 (LICENSE).
 
@@ -37797,7 +37768,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
 ```
 
-### T586
+### T585
 
 SHA-256 `d2a809eafabba137f508bea16a1b93d8ff24df7da6f38129d830db9bc118bdfe`. Used by: multiversion_no_op 1.0.0 (COPYRIGHT).
 
@@ -37819,7 +37790,7 @@ See the Licenses for the specific language governing permissions and
 limitations under the Licenses.
 ```
 
-### T587
+### T586
 
 SHA-256 `d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963`. Used by: crypto-common 0.2.2 (LICENSE-MIT).
 
@@ -37851,7 +37822,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T588
+### T587
 
 SHA-256 `d3dfa68a3c80e64eb10e46cef10e4208502da5ffb1387b11db00e42a507ab8f7`. Used by: serialize-javascript 7.1.5 (LICENSE).
 
@@ -37885,7 +37856,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T589
+### T588
 
 SHA-256 `d408f38ffa3355c5faec517153295338892eb0f1ea43f57874bb23c6075979b5`. Used by: balanced-match 4.0.4 (LICENSE.md).
 
@@ -37915,7 +37886,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T590
+### T589
 
 SHA-256 `d59d2723bbc1627b629429a9c779d5dcfde579c9723e6ded1052931c4e8efa0a`. Used by: proc-macro-hack 0.5.20+deprecated (LICENSE-MIT).
 
@@ -37947,7 +37918,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T591
+### T590
 
 SHA-256 `d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef`. Used by: block-buffer 0.10.4 (LICENSE-MIT).
 
@@ -37979,7 +37950,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T592
+### T591
 
 SHA-256 `d5fca2653c88ad02d197faead77e22b80c70636b5bec6e02f2805f389a21b86d`. Used by: fancy-regex 0.16.2 (AUTHORS).
 
@@ -37996,7 +37967,7 @@ Keith Hall
 Jon Perry
 ```
 
-### T593
+### T592
 
 SHA-256 `d70f9e316930b4333b6f51af5f0d0cb7ded6a4a2641549aa088027aaff91e950`. Used by: lilconfig 2.1.0 (LICENSE).
 
@@ -38024,7 +37995,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T594
+### T593
 
 SHA-256 `d72768d98ecd23ad9bc3dab5cd10b174db3bb20336c1b7daf298988facea3807`. Used by: htmlfy 0.8.1 (LICENSE).
 
@@ -38053,7 +38024,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T595
+### T594
 
 SHA-256 `d9fa6b0e6fed50d4961b9c931587af6bd127df13e9473418d3e324f427db4f06`. Used by: tauri-winres 0.3.6 (LICENSE).
 
@@ -38088,7 +38059,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T596
+### T595
 
 SHA-256 `d9fed24f132985934fca621c4dc1dfb53e03377a24d0568d424383d7eaa9c0ac`. Used by: async 3.2.6 (LICENSE).
 
@@ -38114,7 +38085,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T597
+### T596
 
 SHA-256 `da4db1480d9beea3483a2eda5c53b22238d0827d57da162b48f122e04d2d9987`. Used by: nanoid 3.3.20 (LICENSE).
 
@@ -38141,7 +38112,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T598
+### T597
 
 SHA-256 `da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93`. Used by: react-is 19.2.8 (LICENSE).
 
@@ -38169,7 +38140,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T599
+### T598
 
 SHA-256 `daa94322de7eab889e055932396160395bd8e3af82f56ae8c419d3049111da72`. Used by: by_address 1.2.1 (LICENSE-MIT).
 
@@ -38201,7 +38172,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T600
+### T599
 
 SHA-256 `daacc37f680c7dd0a758ac99a109f2f57d9f21d3683df9e9245055922842a695`. Used by: embed_plist 1.2.2 (LICENSE-MIT).
 
@@ -38229,7 +38200,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T601
+### T600
 
 SHA-256 `db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a`. Used by: typenum 1.20.1 (LICENSE).
 
@@ -38237,7 +38208,7 @@ SHA-256 `db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a`. Used
 MIT OR Apache-2.0
 ```
 
-### T602
+### T601
 
 SHA-256 `db480f236292a093e77a83c35431a8496624e1e664a3547768a9ce2bdde39877`. Used by: whatwg-url 17.2.0 (LICENSE.txt).
 
@@ -38265,7 +38236,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T603
+### T602
 
 SHA-256 `db9ba183d4cbfbaf6c27db2effddbb84b46340c33ed32a066bc0b144a3ea1298`. Used by: chokidar 3.6.0 (LICENSE).
 
@@ -38293,7 +38264,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T604
+### T603
 
 SHA-256 `dbbf03317f0101fed5643cd87ca80fb769e358fa4f428445bf2315deeb23a154`. Used by: abort-controller 3.0.0 (LICENSE).
 
@@ -38321,7 +38292,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T605
+### T604
 
 SHA-256 `dbffd380d59504ba19fcf87ff5a1a33c37edf66d5b09966b0ad5368ab87bc2af`. Used by: @exodus/bytes 1.16.0 (LICENSE).
 
@@ -38349,7 +38320,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T606
+### T605
 
 SHA-256 `dc91f8200e4b2a1f9261035d4c18c33c246911a6c0f7b543d75347e61b249cff`. Used by: http 1.5.0 (LICENSE-MIT).
 
@@ -38381,7 +38352,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T607
+### T606
 
 SHA-256 `dd87e27dfbaa888cb77ea34592648a7743636b8dce07e49543bddda0fcfc73bc`. Used by: reqwest 0.13.4 (LICENSE-MIT).
 
@@ -38408,7 +38379,7 @@ THE SOFTWARE.
 
 ```
 
-### T608
+### T607
 
 SHA-256 `ddc9158fa20e427bc12fa8e1e6d07c642ed4d2c618607df768b30ae2986b3b7c`. Used by: buffer-crc32 1.0.0 (LICENSE).
 
@@ -38434,7 +38405,7 @@ FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TOR
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T609
+### T608
 
 SHA-256 `de4d1f2d2ad5ad0cfd1657a106476b31cb5db5ef9d1ff842b237c0c81f0c8a23`. Used by: argparse 2.0.1 (LICENSE).
 
@@ -38695,7 +38666,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T610
+### T609
 
 SHA-256 `de701d0618d694feb1af90f02181a1763d9b0bdeb70a3a592781e529077dba65`. Used by: matchit 0.8.4 (LICENSE).
 
@@ -38723,7 +38694,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T611
+### T610
 
 SHA-256 `df9cfd06d8a44d9a671eadd39ffd97f166481da015a30f45dfd27886209c5922`. Used by: mime 0.3.18 (LICENSE-MIT).
 
@@ -38750,7 +38721,7 @@ THE SOFTWARE.
 
 ```
 
-### T612
+### T611
 
 SHA-256 `e0c22cfe00a9a0a5fa1b3071863c4658a68a84b8279b3e64df60b50db0c38780`. Used by: locate-app 2.5.0 (LICENSE).
 
@@ -38959,7 +38930,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T613
+### T612
 
 SHA-256 `e0cfa1006a64520633de6bfbf563f5b1bea04ef0c5b73f049681931fa297dda3`. Used by: cobs 0.3.0 (LICENSE-MIT).
 
@@ -38985,7 +38956,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T614
+### T613
 
 SHA-256 `e1305318de03582a116ff7fda2925e4c4d18af2bc88b070bccf819c4a5412d10`. Used by: citationberg 0.7.0 (NOTICE).
 
@@ -39001,7 +38972,7 @@ The Creative Commons BY-SA 3.0 DEED License applies to:
 https://creativecommons.org/licenses/by-sa/3.0/
 ```
 
-### T615
+### T614
 
 SHA-256 `e1919b3b98b8bf6c1b99fcc60a0ed46027c97ac947432e1278446c9606f50161`. Used by: @rolldown/pluginutils 1.0.1 (LICENSE).
 
@@ -39029,7 +39000,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T616
+### T615
 
 SHA-256 `e24c254362b30841cd770cb4ee6adb081250306de4aa699fbd9684e0bc9f7d06`. Used by: geckodriver 6.1.1 (LICENSE).
 
@@ -39058,7 +39029,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T617
+### T616
 
 SHA-256 `e2e245f2b566d0bfafb0f6a04c16b82d710c4e6e7d799e39bb4ef6e541b85b98`. Used by: num-conv 0.2.2 (LICENSE-MIT).
 
@@ -39084,7 +39055,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T618
+### T617
 
 SHA-256 `e399db7e952e45cae84f1b53d72ba8dbad2daaa7ab8cd1f0ab72fea5ab73b225`. Used by: devalue 6.0.4 (LICENSE).
 
@@ -39098,7 +39069,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T619
+### T618
 
 SHA-256 `e4705ddab847449a2cdcb3c88b005ea10330aa249d9148ca2eef9c84c5d29895`. Used by: async-broadcast 0.7.2 (LICENSE-APACHE).
 
@@ -39295,7 +39266,7 @@ SHA-256 `e4705ddab847449a2cdcb3c88b005ea10330aa249d9148ca2eef9c84c5d29895`. Used
    limitations under the License.
 ```
 
-### T620
+### T619
 
 SHA-256 `e5aee0714b6ecc416454b968d1017570ef609f20d8722ab84b07acd550b78198`. Used by: deep-eql 5.0.2 (LICENSE).
 
@@ -39321,7 +39292,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T621
+### T620
 
 SHA-256 `e5c1364118b39fa98b959138ce4aa4d0e68cfbee12d115e69730579fecb1dc1b`. Used by: run-async 4.0.6 (LICENSE).
 
@@ -39349,7 +39320,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T622
+### T621
 
 SHA-256 `e63690624d604aa626c3c62b6ead1a9f4a916d2260ac8132022acbafe2556045`. Used by: open 5.4.2 (LICENSE.md).
 
@@ -39381,7 +39352,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T623
+### T622
 
 SHA-256 `e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500`. Used by: normalize-path 3.0.0 (LICENSE).
 
@@ -39409,7 +39380,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T624
+### T623
 
 SHA-256 `e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba`. Used by: zlib-rs 0.6.9 (LICENSE).
 
@@ -39435,7 +39406,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### T625
+### T624
 
 SHA-256 `e7d1fee7347ffddccc5fd03327ffdb50f8c112be0d5016d62388a92c4ae6e7a9`. Used by: to-regex-range 5.0.1 (LICENSE).
 
@@ -39463,7 +39434,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T626
+### T625
 
 SHA-256 `e7f5d28405c9fe6580db684634bace66953055b436d7fbb6f860d0c800c44a9f`. Used by: lazystream 1.0.1 (LICENSE).
 
@@ -39493,7 +39464,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ```
 
-### T627
+### T626
 
 SHA-256 `e85e131fa4ed25538ff1f4962ced1fb6f68b079bd9164a790597a0f30b8fd030`. Used by: ajv 6.15.0 (LICENSE).
 
@@ -39522,7 +39493,7 @@ SOFTWARE.
 
 ```
 
-### T628
+### T627
 
 SHA-256 `ea021d8c6383c84d19c15ce90d3b1602cf448fdcc0bf3772c98e43c7bf1bf1d1`. Used by: winreg 0.55.0 (LICENSE).
 
@@ -39548,7 +39519,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T629
+### T628
 
 SHA-256 `eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652`. Used by: png 0.18.1 (LICENSE-MIT).
 
@@ -39580,7 +39551,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T630
+### T629
 
 SHA-256 `eb227437252b2a7a9c1fc342c93ade1f3d7ce38cc6dd754f613db07d53ceff0b`. Used by: libappindicator 0.9.0 (LICENSE-MIT).
 
@@ -39609,7 +39580,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T631
+### T630
 
 SHA-256 `eb43bf7ab35c34fbfd52f1aff29e0ee8cad8d27f89cdd5a35bc20b415eef7146`. Used by: edge-paths 3.0.5 (LICENSE).
 
@@ -39637,7 +39608,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T632
+### T631
 
 SHA-256 `ebaac853b53fec0ed475796f533ce676912a4df9ad9d8a621fa76d5060591e10`. Used by: cfb 0.14.0 (LICENSE).
 
@@ -39665,7 +39636,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T633
+### T632
 
 SHA-256 `ecdccbcf39024f624ded480c01c0b25458e1eca8f26ecf040933865ce56d9a4f`. Used by: process-nextick-args 2.0.1 (license.md).
 
@@ -39691,7 +39662,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.**
 ```
 
-### T634
+### T633
 
 SHA-256 `ed0b4f44d335645e243ff856c66b5ca7b353ed58d10307e6d4dbfb35658a7814`. Used by: vitefu 1.1.3 (LICENSE).
 
@@ -39719,7 +39690,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T635
+### T634
 
 SHA-256 `edb20b474f6cbd4f4db066b54a9e0f687d0009d309412a63431189b59b8e2a07`. Used by: unicode-bidi 0.3.18 (COPYRIGHT).
 
@@ -39734,7 +39705,7 @@ carrying such notice may not be copied, modified, or distributed except
 according to those terms.
 ```
 
-### T636
+### T635
 
 SHA-256 `edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376`. Used by: deranged 0.5.9 (LICENSE-Apache).
 
@@ -39943,7 +39914,7 @@ SHA-256 `edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376`. Used
    limitations under the License.
 ```
 
-### T637
+### T636
 
 SHA-256 `ee874098519e956c23a3c5c7e20581f8e9b1d70aa05eb178f983be9775090a2f`. Used by: cargo_toml 1.0.1 (LICENSE).
 
@@ -40153,7 +40124,7 @@ DEALINGS IN THE SOFTWARE.
 
 ```
 
-### T638
+### T637
 
 SHA-256 `ef85e793535938cd0c18792c194d32692a06bb1bce41ab3227fdfe9ef7d192f1`. Used by: loglevel-plugin-prefix 0.8.4 (LICENSE).
 
@@ -40181,7 +40152,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T639
+### T638
 
 SHA-256 `ef88893533af22ffbb68ceef0724ba1389518df26165a34f3c99ad30b884df4f`. Used by: wry 0.57.2 (LICENSE-MIT).
 
@@ -40209,7 +40180,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T640
+### T639
 
 SHA-256 `efcfee7981ff72431fffb06925cad00a23dce079ed4354f61030ad5abdb78829`. Used by: redox_syscall 0.5.18 (LICENSE).
 
@@ -40238,7 +40209,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T641
+### T640
 
 SHA-256 `f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f`. Used by: ring 0.17.14 (LICENSE-other-bits).
 
@@ -40258,7 +40229,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T642
+### T641
 
 SHA-256 `f0cf9b1c62bbe3bd3a69f5f79c7158f513f612b4940a0a812d1db39d605318bc`. Used by: quick-xml 0.42.0 (LICENSE-MIT.md).
 
@@ -40288,7 +40259,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T643
+### T642
 
 SHA-256 `f18cad8d98d4454ad42c33f1950d642cd3b939f2ccd3c36710fa8f50842cacc0`. Used by: @keyv/bigmap 1.3.1 (LICENSE).
 
@@ -40316,7 +40287,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T644
+### T643
 
 SHA-256 `f2042f3634c4136d06b5139c9c6aefb81a3a462b514548bc1845953233dfba98`. Used by: deep-is 0.1.4 (LICENSE).
 
@@ -40345,7 +40316,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T645
+### T644
 
 SHA-256 `f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea`. Used by: cookie 0.18.3 (LICENSE-MIT).
 
@@ -40378,7 +40349,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T646
+### T645
 
 SHA-256 `f2e4fad8a368f5bb6610e9843f142a0098c80c3718d1ce75c7133ee0acddd786`. Used by: ecb 0.2.1 (LICENSE-MIT).
 
@@ -40410,7 +40381,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T647
+### T646
 
 SHA-256 `f3c3e9f4febe81ff14ccc233c344e6e60051290d1c1e5a2c670d63cc3608a5bb`. Used by: swift-rs 1.0.9 (LICENSE-MIT).
 
@@ -40436,7 +40407,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T648
+### T647
 
 SHA-256 `f3c51ace7f159b21566d72535e84ff354505ae7ffdca835dac81fcdafbf9e879`. Used by: @typescript-eslint/type-utils 8.73.0 (LICENSE).
 
@@ -40464,7 +40435,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T649
+### T648
 
 SHA-256 `f428305bbf2e70fbd807af0f3c7ac1b7acfb95311640f451e9d2e48db6d7e96b`. Used by: web-time 1.1.0 (LICENSE-MIT).
 
@@ -40492,7 +40463,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T650
+### T649
 
 SHA-256 `f49d7e15695022ed1dcd72eb88adf16c9e3fa7f2de63cd71963ba233d3d51264`. Used by: svgtypes 0.16.2 (AUTHORS).
 
@@ -40506,7 +40477,7 @@ SHA-256 `f49d7e15695022ed1dcd72eb88adf16c9e3fa7f2de63cd71963ba233d3d51264`. Used
 Yevhenii Reizner
 ```
 
-### T651
+### T650
 
 SHA-256 `f4ff0f211345d2496a6e9dc56d6f13f4ee52c0223ab718bfe7ebc77945af3942`. Used by: human-signals 8.0.1 (LICENSE).
 
@@ -40714,7 +40685,7 @@ SHA-256 `f4ff0f211345d2496a6e9dc56d6f13f4ee52c0223ab718bfe7ebc77945af3942`. Used
    limitations under the License.
 ```
 
-### T652
+### T651
 
 SHA-256 `f58943cb354fb2707fea2f7b26b04e6014ddb56835cdfd414c9d2c6c59165b64`. Used by: ci-info 4.4.0 (LICENSE).
 
@@ -40742,7 +40713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T653
+### T652
 
 SHA-256 `f65c5d9f22a317b2a10803bd1868461ce6499c2ed7217bc80c0cc772a748789c`. Used by: graceful-fs 4.2.11 (LICENSE).
 
@@ -40764,7 +40735,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T654
+### T653
 
 SHA-256 `f71452d91682fdae0ca948b18cfed53a953d1237740dd80371c76a5c1c7bbe91`. Used by: pico-args 0.5.0 (LICENSE).
 
@@ -40791,7 +40762,7 @@ THE SOFTWARE.
 
 ```
 
-### T655
+### T654
 
 SHA-256 `f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc`. Used by: lodash 4.18.1 (LICENSE).
 
@@ -40845,7 +40816,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-### T656
+### T655
 
 SHA-256 `f72b120d1385408e9e380acc020756eb6ba1b461d66c328ea67327ba08d7dcfd`. Used by: ar_archive_writer 0.5.3 (LICENSE.txt).
 
@@ -41071,7 +41042,7 @@ Software.
 
 ```
 
-### T657
+### T656
 
 SHA-256 `f7715d38a3fa1b4ac97c5729740752505a39cb92ee83ab5b102aeb5eaa7cdea4`. Used by: new_debug_unreachable 1.0.6 (LICENSE-MIT).
 
@@ -41103,7 +41074,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T658
+### T657
 
 SHA-256 `f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9`. Used by: hex 0.4.3 (LICENSE-MIT).
 
@@ -41130,7 +41101,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T659
+### T658
 
 SHA-256 `f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1`. Used by: unicode-ident 1.0.27 (LICENSE-UNICODE), unicode-normalization 0.1.26 (LICENSE-UNICODE).
 
@@ -41176,7 +41147,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-### T660
+### T659
 
 SHA-256 `f8218253704e32441cafea1b9b3bcb2c6a3c51c5553cd8513d179290202bccb2`. Used by: rust_decimal 1.43.0 (LICENSE).
 
@@ -41204,7 +41175,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T661
+### T660
 
 SHA-256 `f95f668fe64081ddb4153b322e34fdd719b991285ed08177d5ad7133b7988d92`. Used by: tinyexec 1.3.1 (LICENSE).
 
@@ -41232,7 +41203,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T662
+### T661
 
 SHA-256 `f9946796a8a5bd5981565142fa42e3b0cc36aef6f80e86beaf5905b3c0fef1b5`. Used by: peniko 0.6.1 (LICENSE-APACHE).
 
@@ -41442,7 +41413,7 @@ SHA-256 `f9946796a8a5bd5981565142fa42e3b0cc36aef6f80e86beaf5905b3c0fef1b5`. Used
    
 ```
 
-### T663
+### T662
 
 SHA-256 `f9c4c77baa3828004ee54b8a4f2db2e88ed44a6237a493965bf551fac0fcb62d`. Used by: siphasher 1.0.4 (LICENSE-MIT).
 
@@ -41466,7 +41437,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T664
+### T663
 
 SHA-256 `fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5`. Used by: smol-toml 1.9.1 (LICENSE).
 
@@ -41497,7 +41468,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### T665
+### T664
 
 SHA-256 `fb77f0a9c53e473abe5103c8632ef9f0f2874d4fb3f17cb2d8c661aab9cee9d7`. Used by: scopeguard 1.2.0 (LICENSE-MIT).
 
@@ -41529,7 +41500,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### T666
+### T665
 
 SHA-256 `fbeb498edc5acbc8a4c3f24b93465759b2e8e495d503dcd0d21c46498ca39028`. Used by: workerpool 6.5.1 (LICENSE).
 
@@ -41737,7 +41708,7 @@ Apache License
    limitations under the License.
 ```
 
-### T667
+### T666
 
 SHA-256 `fc68eb8f1c8e1d6b8be50f3c177927e24791cae7dc251e6253a012f37926a30c`. Used by: glob-parent 6.0.2 (LICENSE).
 
@@ -41759,7 +41730,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T668
+### T667
 
 SHA-256 `fcc0fd346134b067799cb658081acec83b01b55a812c4166e98059da982e43cc`. Used by: hayagriva 0.10.1 (LICENSE-APACHE).
 
@@ -41967,7 +41938,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### T669
+### T668
 
 SHA-256 `fd4098360de4b9fb2e003ac7c852e8c86f264a1d6e27c47128e8c8075c81249b`. Used by: bare-path 3.1.1 (NOTICE).
 
@@ -42002,7 +41973,7 @@ The above copyright notice and this permission notice shall be included
 in all copies or substantial portions of the Software.
 ```
 
-### T670
+### T669
 
 SHA-256 `fd595a25dd3c90492a8cc3b888aa9ae47630173181efed17f71b4c689d99d0ec`. Used by: browser-stdout 1.3.1 (LICENSE).
 
@@ -42014,7 +41985,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### T671
+### T670
 
 SHA-256 `fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc`. Used by: tinyvec 1.13.3 (LICENSE-MIT.md).
 
@@ -42026,7 +41997,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T672
+### T671
 
 SHA-256 `fe99d9a94ec7edc64a9767701f830f66e08239b000d653a359d66e640289ed0c`. Used by: defaults 1.0.4 (LICENSE).
 
@@ -42055,7 +42026,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### T673
+### T672
 
 SHA-256 `fea1d5bf3dd71605ce5d7d2ff695c1837e914c77195e523a86b5391716477960`. Used by: jni 0.21.1 (LICENSE-MIT).
 
@@ -42083,7 +42054,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T674
+### T673
 
 SHA-256 `ff92bed461f50338dd703a9ba9aee496a425957873df1d91192776e4bdf5dda7`. Used by: r-efi 5.3.0 (AUTHORS).
 
@@ -42164,7 +42135,7 @@ AUTHORS: (ordered alphabetically)
         Trevor Gross <tmgross@umich.edu>
 ```
 
-### T675
+### T674
 
 SHA-256 `1778244777547c281b6f5fa9fc0c18ab21f8d4491c803f64e09046800f5fcb26`. Used by: Typst upstream NOTICE, commit 9dfd3a08500b7896045f907433cf7b4b02434fad.
 
@@ -42569,7 +42540,7 @@ SOFTWARE.
 ================================================================================
 ```
 
-### T676
+### T675
 
 SHA-256 `79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7`. Used by: tauri-specta 2.0.0-rc.29 (LICENSE).
 
@@ -42597,7 +42568,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T677
+### T676
 
 SHA-256 `7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54`. Used by: objc2 upstream licence policy.
 
@@ -42638,7 +42609,7 @@ identifiers in the crates (Xcode is required to use the crates, and when using
 Xcode you have already agreed to the Xcode license).
 ```
 
-### T678
+### T677
 
 SHA-256 `9ec86f39e235fcd35e6d91ef3fd4d6b88e5763f3ce1e296c222969986b6f6475`. Used by: upstream specta-82278bb-LICENSE.
 
@@ -42666,7 +42637,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T679
+### T678
 
 SHA-256 `249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe`. Used by: serde_spanned 1.1.3 (LICENSE-APACHE).
 
@@ -42875,7 +42846,7 @@ SHA-256 `249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe`. Used
 
 ```
 
-### T680
+### T679
 
 SHA-256 `09e436100bf926e78df875ec80cf3d0c643dfec779b52cfe2aa96afa0de714cb`. Used by: @tybys/wasm-util 0.10.4 (tybys-wasm-util-0.10.4-LICENSE).
 
@@ -42903,7 +42874,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T681
+### T680
 
 SHA-256 `2088f55c6731498410b20c95ebd345ed4a4a800bf74c0fba4d282fd2a021daaa`. Used by: @emnapi/core 2.0.0-beta.2 (emnapi-2.0.0-beta.2-LICENSE), @emnapi/runtime 2.0.0-beta.2 (emnapi-2.0.0-beta.2-LICENSE), @emnapi/wasi-threads 2.2.0 (emnapi-2.0.0-beta.2-LICENSE).
 
@@ -42931,7 +42902,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T682
+### T681
 
 SHA-256 `3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215`. Used by: @napi-rs/wasm-runtime 1.2.6 (napi-rs-4fff029-LICENSE).
 
@@ -42981,7 +42952,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T683
+### T682
 
 SHA-256 `a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c`. Used by: @rolldown/binding-wasm32-wasi 1.2.19 (rolldown-b9c75dd-THIRD-PARTY-LICENSE).
 
@@ -43021,7 +42992,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### T684
+### T683
 
 SHA-256 `9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d`. Used by: constant_time_eq 0.6.2 (LICENSE-MIT0).
 
@@ -43042,7 +43013,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### T685
+### T684
 
 SHA-256 `e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96`. Used by: unicode-properties 0.1.5 (LICENSE-UNICODE).
 
@@ -43088,7 +43059,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-### T686
+### T685
 
 SHA-256 `ed402323cd03e1bd096ad620548e05437207069df96272e2d9a98276aa443533`. Used by: svelte 5.59.2 (LICENSE.md).
 
