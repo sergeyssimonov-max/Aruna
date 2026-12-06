@@ -1,6 +1,6 @@
 [package]
 name = "aruna-desktop"
-version = "4.0.0"
+version = "4.0.1"
 description = "Aruna для macOS собирает локальный корпус TLHdig, открывает рукописи по каталогу CTH и сохраняет их в PDF."
 authors = ["Sergey Simonov"]
 license = "MIT"
