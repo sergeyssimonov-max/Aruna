@@ -1067,7 +1067,7 @@ Packages: 1441 – crates 765, npm 676. Distinct licence texts: 693. Requires re
 | css-shorthand-properties | 1.1.2 | npm | MIT | T271 |
 | css-tree | 3.2.1 | npm | MIT | T417 |
 | css-value | 0.0.1 | npm | not declared | requires review |
-| css-what | 6.2.2 | npm | BSD-2-Clause | T28 |
+| css-what | 8.1.0 | npm | BSD-2-Clause | T28 |
 | css.escape | 1.5.1 | npm | MIT | T33 |
 | data-urls | 8.0.0 | npm | MIT | T49 |
 | debug | 4.4.3 | npm | MIT | T310 |
@@ -4093,7 +4093,7 @@ SHA-256 `a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9`. Used
 
 ### T28
 
-SHA-256 `cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164`. Used by: cheerio-select 2.1.0 (LICENSE), css-select 5.2.2 (LICENSE), css-what 6.2.2 (LICENSE), domelementtype 2.3.0 (LICENSE), domhandler 5.0.3 (LICENSE), domutils 3.2.2 (LICENSE), entities 4.5.0 (LICENSE), entities 6.0.1 (LICENSE), entities 7.0.1 (LICENSE), entities 8.0.0 (LICENSE), nth-check 2.1.1 (LICENSE).
+SHA-256 `cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164`. Used by: cheerio-select 2.1.0 (LICENSE), css-select 5.2.2 (LICENSE), css-what 8.1.0 (LICENSE), domelementtype 2.3.0 (LICENSE), domhandler 5.0.3 (LICENSE), domutils 3.2.2 (LICENSE), entities 4.5.0 (LICENSE), entities 6.0.1 (LICENSE), entities 7.0.1 (LICENSE), entities 8.0.0 (LICENSE), nth-check 2.1.1 (LICENSE).
 
 ```text
 Copyright (c) Felix Böhm

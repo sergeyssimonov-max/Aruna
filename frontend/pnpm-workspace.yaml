@@ -7,6 +7,10 @@ minimumReleaseAgeExclude:
   - serialize-javascript@7.1.5
 
 overrides:
+  # Обе зависимости Cheerio ограничены css-what 6.x. Исправления GHSA-4x64-245j-54h4,
+  # GHSA-2xp8-p559-r942 и GHSA-9j36-46c5-8qff доступны с 8.1.0.
+  'cheerio-select@2.1.0>css-what': '8.1.0'
+  'css-select@5.2.2>css-what': '8.1.0'
   '@puppeteer/browsers': '3.2.1'
   deepmerge-ts: '8.0.2'
   serialize-javascript: '7.1.5'
