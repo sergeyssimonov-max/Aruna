@@ -4,6 +4,7 @@ allowBuilds:
   geckodriver: false
 
 minimumReleaseAgeExclude:
+  - vite@8.4.2
   - serialize-javascript@7.1.5
 
 overrides:
