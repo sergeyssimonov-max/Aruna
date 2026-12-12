@@ -157,6 +157,22 @@ fn save_pdf_copies_only_a_ready_pdf_and_respects_cancel() {
 }
 
 #[test]
+fn failed_pdf_save_leaves_no_temporary_copy() {
+    let (dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    let output = dir.path().join("output");
+    let target = output.join("saved.pdf");
+    fs::create_dir_all(&target).unwrap();
+    assert_eq!(
+        save_with(root, 1, "run:1:0", |_| Ok(Some(target.clone()))).unwrap_err(),
+        SAVE_ERROR
+    );
+    assert_eq!(fs::read_dir(output).unwrap().count(), 1);
+    assert!(target.is_dir());
+    assert_eq!(fs::read(root.join("CTH 1/test.pdf")).unwrap(), PDF);
+}
+
+#[test]
 fn damaged_xml_does_not_leak_the_path() {
     let (_dir, pkg) = fixture(b"<broken>");
     assert_eq!(

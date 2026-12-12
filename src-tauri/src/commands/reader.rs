@@ -2,7 +2,7 @@
 mod dto;
 mod package;
 
-use aruna::{document::Document, pdf::layout::reading, sha256::sha256_hex};
+use aruna::{document::Document, error::ArunaError, pdf::layout::reading, sha256::sha256_hex};
 use dto::{CthNode, FragmentDoc, FragmentKey};
 use package::{with_package, Entry, Package};
 use std::path::{Path, PathBuf};
@@ -96,7 +96,14 @@ fn save_with(
     if parent.starts_with(root.canonicalize().map_err(|_| SAVE_ERROR)?) {
         return Err("Выберите место за пределами библиотеки.".into());
     }
-    aruna::paths::write_atomic(&target, &bytes).map_err(|_| SAVE_ERROR.into())
+    aruna::paths::write_atomic(&target, &bytes).map_err(|error| {
+        // Исходный PDF остается в библиотеке, поэтому второй файл для
+        // восстановления после неудачной замены здесь не нужен.
+        if let ArunaError::Replace { scratch, .. } = error {
+            let _ = std::fs::remove_file(scratch);
+        }
+        SAVE_ERROR.into()
+    })
 }
 
 #[cfg(test)]
