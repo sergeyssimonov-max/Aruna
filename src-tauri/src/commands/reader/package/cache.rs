@@ -91,10 +91,10 @@ impl Cache {
             }
             return Err(BAD_PACKAGE.into());
         };
-        let result = read(package)?;
-        // Публикация могла сменить пакет во время разбора или чтения XML/PDF.
+        let result = read(package);
+        // При смене пакета ошибка чтения тоже могла относиться к другой версии.
         snapshot.check()?;
-        Ok(result)
+        result
     }
 }
 
@@ -120,6 +120,18 @@ mod tests {
     use super::*;
     use crate::commands::reader::tests::fixture;
     use std::fs;
+
+    #[test]
+    fn publication_during_failed_read_reports_the_changed_package() {
+        let (dir, pkg) = fixture(b"xml");
+        let root = Path::new(&pkg);
+        let cache = Cache::new();
+        let result = cache.with::<()>(root, |_| {
+            fs::rename(root, dir.path().join("previous")).unwrap();
+            Err("Ошибка чтения рукописи.".into())
+        });
+        assert_eq!(result.unwrap_err(), BAD_PACKAGE);
+    }
 
     #[test]
     fn parallel_readers_share_one_index_without_holding_the_cache_lock() {
