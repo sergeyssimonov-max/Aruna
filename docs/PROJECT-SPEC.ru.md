@@ -74,7 +74,7 @@
 ### 3.1. Системная база
 
 [Rust](../rust-toolchain.toml) 1.100.1, rustfmt, clippy, rust-analyzer, rust-src и обе
-цели Apple Darwin. [Node.js](../.node-version) 22.23.5, [pnpm](../package.json) 11.29.0.
+цели Apple Darwin. [Node.js](../.node-version) 22.24.0, [pnpm](../package.json) 11.29.0.
 Для universal-сборки нужны Xcode 15.2 (15C500b) и SDK 14.2.
 
 ### 3.2. Фронтенд
