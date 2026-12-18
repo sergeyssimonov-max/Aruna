@@ -15,7 +15,13 @@ import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
 
+const readerPackage = (window as Window & { __ARUNA_READER_PACKAGE__?: string })
+  .__ARUNA_READER_PACKAGE__
+
 mount(App, {
-  props: { mode: new URLSearchParams(location.search).has('rebuild') ? 'rebuild' : 'startup' },
+  props: {
+    readerPackage,
+    mode: new URLSearchParams(location.search).has('rebuild') ? 'rebuild' : 'startup',
+  },
   target: document.getElementById('app')!,
 })

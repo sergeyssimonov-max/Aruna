@@ -72,7 +72,7 @@ pub fn run() {
         // наследовать положение или размер предыдущего сеанса.
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_denylist(&["main", "builder"])
+                .with_denylist(&["main", "builder", "reader", "reader-next"])
                 .build(),
         )
         .plugin(wdio_webdriver_plugin())

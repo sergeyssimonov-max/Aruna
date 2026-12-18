@@ -36,6 +36,18 @@ async function heard(): Promise<BuildProgress[]> {
 }
 
 /** A saved library goes directly to the reader, without the build report or a back button. */
+export async function launchReader(): Promise<void> {
+  const builder = await browser.getWindowHandle()
+  await $('button=Запустить').click()
+  let reader: string | undefined
+  await browser.waitUntil(async () => {
+    const handles = await browser.getWindowHandles()
+    reader = handles.find((handle) => handle === 'reader' || handle === 'reader-next')
+    return !!reader && !handles.includes(builder)
+  })
+  await browser.switchToWindow(reader!)
+}
+
 export async function expectReader(): Promise<void> {
   await $('[role="treeitem"]').waitForDisplayed({ timeout: 300_000 })
   await expect($('[data-testid="primary"]')).not.toExist()
@@ -218,7 +230,7 @@ export function corpusLifecycle(): void {
         window.arunaBuildProbe?.unlisten()
         delete window.arunaBuildProbe
       })
-      await $('button=Запустить').click()
+      await launchReader()
       await expectReader()
       // Exercise the embedded driver's special keys across the virtualized tree.
       await $('input[type="search"]').click()

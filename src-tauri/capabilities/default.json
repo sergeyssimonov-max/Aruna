@@ -4,7 +4,9 @@
   "description": "Build progress subscriptions and the native folder picker",
   "windows": [
     "main",
-    "builder"
+    "builder",
+    "reader",
+    "reader-next"
   ],
   "permissions": [
     "core:event:allow-listen",

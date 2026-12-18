@@ -4,7 +4,7 @@ import type { CorpusLocation } from '../src/bindings'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { editionUpgrade } from './edition-upgrade'
-import { corpusLifecycle, expectReader, filesBelow } from './corpus.lifecycle'
+import { corpusLifecycle, expectReader, filesBelow, launchReader } from './corpus.lifecycle'
 
 /**
  * Версия, которую приложение обязано о себе сообщать.
@@ -171,7 +171,7 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     })
     const launch = await $('button=Запустить')
     await launch.waitForDisplayed()
-    await launch.click()
+    await launchReader()
     await expectReader()
     await $('input[type="search"]').setValue('KBo 3.22')
     const fragment = await $('.frag')

@@ -6,27 +6,58 @@ pub(super) fn startup_font_check_failed(fonts: tauri::State<crate::FontResources
     fonts.failed()
 }
 
-// Окно сборки становится читалкой. Прежняя читалка закрывается после настройки нового окна.
+// При обычном запуске восстанавливаем читалку в основном окне.
 #[tauri::command]
 #[specta::specta]
 pub(super) fn reader_window(window: tauri::Window) -> Result<(), String> {
-    use tauri::Manager as _;
-    let apply = || -> tauri::Result<()> {
-        prepare_reader(&window)?;
-        for label in ["main", "builder"] {
-            if label != window.label() {
-                if let Some(previous) = window.get_webview_window(label) {
+    prepare_reader(&window).map_err(|error| {
+        log::error!("Окно чтения: {error}");
+        "Не удалось настроить окно чтения.".into()
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(super) fn launch_reader(window: tauri::Window, path: String) -> Result<(), String> {
+    use tauri::{Manager as _, WebviewUrl, WebviewWindowBuilder};
+
+    crate::read::named_package(std::path::Path::new(&path)).map_err(super::said)?;
+    let app = window.app_handle();
+    let label = if app.get_webview_window("reader").is_none() {
+        "reader"
+    } else {
+        "reader-next"
+    };
+    let init =
+        serde_json::to_string(&path).map_err(|_| "Не удалось передать путь к библиотеке.")?;
+    let launch = || -> tauri::Result<()> {
+        let reader = WebviewWindowBuilder::new(app, label, WebviewUrl::default())
+            .title("Aruna")
+            .visible(false)
+            .initialization_script(format!("window.__ARUNA_READER_PACKAGE__ = {init};"))
+            .build()?;
+        if let Err(error) = prepare_reader(&reader.as_ref().window())
+            .and_then(|()| reader.show())
+            .and_then(|()| reader.set_focus())
+        {
+            let _ = reader.destroy();
+            return Err(error);
+        }
+        // Закрываем прежние окна только после появления новой читалки.
+        for old in ["main", "reader", "reader-next"] {
+            if old != label && old != window.label() {
+                if let Some(previous) = app.get_webview_window(old) {
                     if previous.is_resizable()? {
                         previous.destroy()?;
                     }
                 }
             }
         }
-        Ok(())
+        window.destroy()
     };
-    apply().map_err(|error| {
-        log::error!("Окно чтения: {error}");
-        "Не удалось настроить окно чтения.".into()
+    launch().map_err(|error| {
+        log::error!("Запуск читалки: {error}");
+        "Не удалось открыть читалку.".into()
     })
 }
 

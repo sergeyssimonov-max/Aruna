@@ -75,7 +75,7 @@ export function windowActions(state: WindowState) {
         markup: data.xml,
       }
       if (mode === 'startup') {
-        await launch(located.data.package)
+        await openInstalled(located.data.package)
       } else if (state.edition !== null) {
         void refresh(located.data.package, reading)
       }
@@ -186,21 +186,24 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  async function launch(path: string): Promise<void> {
+  async function enterReader(path: string, installed: boolean): Promise<void> {
     if (state.launching) return
     const launching = ++revision
     state.launching = true
     try {
-      const result = await commands.readerWindow()
+      const result = installed ? await commands.readerWindow() : await commands.launchReader(path)
       if (launching !== revision) return
-      if (result.status === 'ok') state.screen = { kind: 'reader', package: path }
-      else state.trouble = result.error
+      if (result.status === 'error') state.trouble = result.error
+      else if (installed) state.screen = { kind: 'reader', package: path }
     } catch {
       if (launching === revision) state.trouble = 'Не удалось открыть читалку.'
     } finally {
       state.launching = false
     }
   }
+
+  const openInstalled = (path: string) => enterReader(path, true)
+  const launch = (path: string) => enterReader(path, false)
 
   return { subscribe, load, build, pickFolder, stop, launch }
 }

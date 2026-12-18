@@ -34,6 +34,7 @@ pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             startup::startup_font_check_failed,
             startup::reader_window,
+            startup::launch_reader,
             inventory::corpus_location,
             reader::corpus_tree,
             reader::corpus_fragment,

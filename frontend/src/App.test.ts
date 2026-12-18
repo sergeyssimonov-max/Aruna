@@ -36,6 +36,7 @@ type ReaderResult<T> = { status: 'ok'; data: T } | { status: 'error'; error: str
  */
 const {
   readerWindow,
+  launchReader,
   corpusTree,
   corpusLocation,
   corpusOverview,
@@ -53,6 +54,7 @@ const {
 } = vi.hoisted(() => ({
   corpusLocation: vi.fn(),
   readerWindow: vi.fn(),
+  launchReader: vi.fn(),
   corpusTree: vi.fn(),
   corpusOverview: vi.fn<(path: string) => Promise<ReaderResult<CorpusOverview>>>(),
   startupFontCheckFailed: vi.fn(),
@@ -71,6 +73,7 @@ const {
 vi.mock('./bindings', () => ({
   commands: {
     readerWindow,
+    launchReader,
     corpusTree,
     startupFontCheckFailed,
     corpusOverview,
@@ -316,6 +319,7 @@ async function primary(): Promise<HTMLElement> {
 
 beforeEach(() => {
   readerWindow.mockResolvedValue(ok(null))
+  launchReader.mockResolvedValue(ok(null))
   startupFontCheckFailed.mockResolvedValue(false)
   vi.clearAllMocks()
   overviewEdition.mockReset().mockResolvedValue(ok(null))
@@ -364,8 +368,7 @@ describe('проверка шрифтов при запуске', () => {
     await overPackage()
     expect(screen.getByText(/Не удалось проверить шрифты для PDF/)).toBeInTheDocument()
     await fireEvent.click(await primary())
-    await screen.findByRole('radiogroup')
-    expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
+    await vi.waitFor(() => expect(launchReader).toHaveBeenCalledWith(PACKAGE))
   })
 
   it('при исправных шрифтах не показывает предупреждение', async () => {
@@ -664,8 +667,7 @@ describe('пакет есть', () => {
     render(App, { mode: 'rebuild' })
     expect(await primary()).toHaveTextContent('Запустить')
     await fireEvent.click(await primary())
-    await screen.findByRole('radiogroup')
-    expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
+    await vi.waitFor(() => expect(launchReader).toHaveBeenCalledWith(PACKAGE))
   })
 })
 
@@ -1019,6 +1021,15 @@ describe('идет сборка', () => {
 })
 
 describe('кончилось', () => {
+  it('в новом окне читает пакет из команды запуска без поиска другой библиотеки', async () => {
+    const built = FOLDER + '/TLHdig_Beta_0.4'
+    render(App, { readerPackage: built })
+    await screen.findByRole('radiogroup')
+    expect(corpusTree).toHaveBeenCalledExactlyOnceWith(built)
+    expect(corpusLocation).not.toHaveBeenCalled()
+    expect(readerWindow).not.toHaveBeenCalled()
+  })
+
   it('оставляет отчет до закрытия окна и читает готовую библиотеку при новом запуске', async () => {
     await overNothing()
     buildCorpus.mockResolvedValueOnce(ok(report()))
@@ -1229,7 +1240,7 @@ describe('кончилось', () => {
   })
 
   it('показывает ошибку запуска и сохраняет отчет', async () => {
-    readerWindow.mockResolvedValueOnce(bad('Не удалось настроить окно чтения.'))
+    launchReader.mockResolvedValueOnce(bad('Не удалось настроить окно чтения.'))
     await ran(ok(report()))
     await fireEvent.click(await primary())
     expect(await screen.findByText('Не удалось настроить окно чтения.')).toBeInTheDocument()
@@ -1245,9 +1256,10 @@ describe('кончилось', () => {
       render(App, { mode })
       await fireEvent.click(await primary())
       await fireEvent.click(await screen.findByRole('button', { name: 'Запустить' }))
-      await screen.findByRole('radiogroup')
-      expect(readerWindow).toHaveBeenCalledTimes(1)
-      expect(corpusTree).toHaveBeenCalledExactlyOnceWith(built)
+      await vi.waitFor(() => expect(launchReader).toHaveBeenCalledExactlyOnceWith(built))
+      expect(readerWindow).not.toHaveBeenCalled()
+      expect(corpusTree).not.toHaveBeenCalled()
+      expect(screen.queryByRole('radiogroup')).toBeNull()
     },
   )
 
@@ -1641,8 +1653,7 @@ describe('проверка издания при открытии библиот
       answer.settle(ok(true))
       expect(await screen.findByText(/Можно открыть прежнюю библиотеку/)).toBeInTheDocument()
       await fireEvent.click(screen.getByRole('button', { name: 'Запустить' }))
-      await screen.findByRole('radiogroup')
-      expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
+      await vi.waitFor(() => expect(launchReader).toHaveBeenCalledWith(PACKAGE))
     },
   )
 

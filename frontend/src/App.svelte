@@ -9,11 +9,18 @@
   import { WindowState } from './window-state.svelte'
 
   // Повторную сборку можно открыть отдельно от обычного запуска.
-  const { mode = 'startup' }: { mode?: 'startup' | 'rebuild' } = $props()
+  const {
+    mode = 'startup',
+    readerPackage,
+  }: { mode?: 'startup' | 'rebuild'; readerPackage?: string } = $props()
   const state = new WindowState()
   const { subscribe, load, build, pickFolder, stop, launch } = windowActions(state)
   onMount(watchThemeChoice)
   onMount(() => {
+    if (readerPackage !== undefined) {
+      state.screen = { kind: 'reader', package: readerPackage }
+      return
+    }
     const unsubscribe = subscribe()
     void load(mode)
     return unsubscribe
