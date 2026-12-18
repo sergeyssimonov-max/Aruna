@@ -119,17 +119,26 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 fn open_builder(app: &AppHandle) -> tauri::Result<()> {
     for label in ["builder", "main"] {
         if let Some(window) = app.get_webview_window(label) {
-            if label == "builder" || !window.is_resizable()? {
+            if !window.is_resizable()? {
                 window.unminimize()?;
                 return window.set_focus();
             }
         }
     }
-    WebviewWindowBuilder::new(app, "builder", tauri::WebviewUrl::default())
-        .title("Aruna")
-        .inner_size(800., 600.)
-        .resizable(false)
-        .center()
-        .build()?;
+    let label = if app.get_webview_window("builder").is_none() {
+        "builder"
+    } else {
+        "main"
+    };
+    WebviewWindowBuilder::new(
+        app,
+        label,
+        tauri::WebviewUrl::App("index.html?rebuild".into()),
+    )
+    .title("Aruna")
+    .inner_size(800., 600.)
+    .resizable(false)
+    .center()
+    .build()?;
     Ok(())
 }

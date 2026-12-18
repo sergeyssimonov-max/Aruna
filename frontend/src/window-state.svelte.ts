@@ -11,7 +11,7 @@ type Library =
   | {
       kind: 'present'
       stats: CorpusStats
-      inventory: string | null
+      package: string
       markup: XmlSummary | null
     }
   | { kind: 'built'; report: BuildReport; spread: Spread | null; markup: XmlSummary | null }
@@ -21,10 +21,10 @@ type Screen =
   | { kind: 'reader'; package: string }
   | { kind: 'reading' }
   | { kind: 'absent' }
-  | { kind: 'unreadable'; inventory: string | null }
+  | { kind: 'unreadable' }
   | {
       kind: 'building'
-      previousInventory: string | null
+      previousPackage: string | null
       progress: BuildProgress | null
       manuscripts: number | null
       groups: number | null
@@ -38,6 +38,7 @@ export class WindowState {
   startupFontCheckFailed = $state(false)
   trouble: string | null = $state(null)
   edition: string | null = $state(null)
+  launching = $state(false)
   stopping = $state(false)
 
   // Номер текущего задания приходит с первым событием. До него может
@@ -45,14 +46,14 @@ export class WindowState {
   private job: number | null = null
   private finished: number | null = null
 
-  begin(chosen: string | null, previousInventory: string | null): void {
+  begin(chosen: string | null, previousPackage: string | null): void {
     this.destination = chosen
     this.job = null
     this.trouble = null
     this.stopping = false
     this.screen = {
       kind: 'building',
-      previousInventory,
+      previousPackage,
       progress: null,
       manuscripts: null,
       groups: null,

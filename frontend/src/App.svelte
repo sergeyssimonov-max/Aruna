@@ -11,7 +11,7 @@
   // Повторную сборку можно открыть отдельно от обычного запуска.
   const { mode = 'startup' }: { mode?: 'startup' | 'rebuild' } = $props()
   const state = new WindowState()
-  const { subscribe, load, build, pickFolder, stop, reveal } = windowActions(state)
+  const { subscribe, load, build, pickFolder, stop, launch } = windowActions(state)
   onMount(watchThemeChoice)
   onMount(() => {
     const unsubscribe = subscribe()
@@ -140,7 +140,7 @@
       case 'unreadable':
         return `Не удалось прочитать сведения о библиотеке ${CORPUS}`
       case 'building':
-        return screen.previousInventory === null
+        return screen.previousPackage === null
           ? `Собираю библиотеку ${CORPUS}`
           : `Обновляю библиотеку ${CORPUS}`
       case 'built':
@@ -356,12 +356,6 @@
     <div class="foot">
       <div class="controls">
         {#if screen.kind === 'building'}
-          {@const inventory = screen.previousInventory}
-          {#if inventory !== null}
-            <button type="button" class="control" onclick={() => void reveal(inventory)}>
-              Открыть опись
-            </button>
-          {/if}
           <button
             type="button"
             class="control"
@@ -372,55 +366,34 @@
             {state.stopping ? 'Останавливаю…' : 'Отменить'}
           </button>
         {:else if screen.kind === 'present'}
-          <!--
-          Путь снимается с состояния здесь, а не читается внутри обработчика:
-          обработчик – замыкание, и разбор объединения по `kind` внутрь него не
-          доходит. `{@const}` стоит там, где ветка уже выбрана.
-        -->
-          {@const inventory = screen.inventory}
-          <!--
-          Описи может не быть и при целом пакете, и тогда предлагать ее незачем:
-          главным действием становится пересборка – единственное, чем окно может
-          эту опись вернуть.
-        -->
-          {#if inventory !== null}
-            <button
-              type="button"
-              class="control"
-              data-testid="primary"
-              onclick={() => void reveal(inventory)}
-            >
-              Открыть опись
-            </button>
-            <button
-              type="button"
-              class="control control-quiet"
-              onclick={() => void build(state.destination)}
-            >
-              Пересобрать
-            </button>
-          {:else}
-            <button
-              type="button"
-              class="control"
-              data-testid="primary"
-              onclick={() => void build(state.destination)}
-            >
-              Пересобрать
-            </button>
-          {/if}
-          <button type="button" class="control control-quiet" onclick={() => void pickFolder()}>
-            Собрать в папку…
-          </button>
-        {:else if screen.kind === 'built'}
-          {@const inventory = screen.report.inventory}
+          {@const packagePath = screen.package}
           <button
             type="button"
             class="control"
             data-testid="primary"
-            onclick={() => void reveal(inventory)}
+            disabled={state.launching}
+            onclick={() => void launch(packagePath)}>Запустить</button
           >
-            Открыть опись
+          <button
+            type="button"
+            class="control control-quiet"
+            onclick={() => void build(state.destination)}
+          >
+            Пересобрать
+          </button>
+          <button type="button" class="control control-quiet" onclick={() => void pickFolder()}>
+            Собрать в папку…
+          </button>
+        {:else if screen.kind === 'built'}
+          {@const packagePath = screen.report.package}
+          <button
+            type="button"
+            class="control"
+            data-testid="primary"
+            disabled={state.launching}
+            onclick={() => void launch(packagePath)}
+          >
+            Запустить
           </button>
           <button
             type="button"
@@ -499,7 +472,6 @@
             Собрать в папку…
           </button>
         {:else if screen.kind === 'unreadable'}
-          {@const inventory = screen.inventory}
           <button
             type="button"
             class="control"
@@ -508,15 +480,6 @@
           >
             Собрать по умолчанию
           </button>
-          {#if inventory !== null}
-            <button
-              type="button"
-              class="control control-quiet"
-              onclick={() => void reveal(inventory)}
-            >
-              Открыть опись
-            </button>
-          {/if}
           <button type="button" class="control control-quiet" onclick={() => void pickFolder()}>
             Собрать в папку…
           </button>

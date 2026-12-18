@@ -111,12 +111,7 @@ describe('Aruna window', () => {
   it('refuses the page the plugins only the shell uses', async () => {
     const said = await browser.tauri.execute(({ core }) =>
       Promise.all(
-        (
-          [
-            ['plugin:window-state|filename', {}],
-            ['plugin:opener|reveal_item_in_dir', { paths: ['/такого-пути-нет'] }],
-          ] as const
-        ).map(([command, args]) =>
+        ([['plugin:window-state|filename', {}]] as const).map(([command, args]) =>
           core.invoke(command, args).then(
             () => `${command}: resolved`,
             (error: unknown) => `${command}: ${String(error)}`,
@@ -124,10 +119,20 @@ describe('Aruna window', () => {
         ),
       ),
     )
-    expect(said).toHaveLength(2)
+    expect(said).toHaveLength(1)
     for (const line of said as string[]) {
       expect(line).toMatch(/not allowed/i)
     }
+  })
+
+  it('does not expose the former browser-opening command', async () => {
+    const said = await browser.tauri.execute(({ core }) =>
+      core.invoke('open_inventory', { path: '/такого-файла-нет' }).then(
+        () => 'resolved',
+        (error: unknown) => String(error),
+      ),
+    )
+    expect(said).toMatch(/not found|not allowed/i)
   })
 
   /** Читающие команды читают только каталог с именем пакета. */
@@ -157,7 +162,25 @@ if (upgrading) editionUpgrade()
 else if (process.env.ARUNA_E2E_CORPUS_CACHE) corpusLifecycle()
 
 if (process.env.ARUNA_E2E_CRASH_STATE) {
-  it('opens the recovered inventory from the saved folder without rebuilding', async () => {
+  it('launches the reader from the rebuild screen in the native window', async () => {
+    await expectReader()
+    await browser.execute(() => {
+      const url = new URL(location.href)
+      url.searchParams.set('rebuild', '')
+      location.href = url.href
+    })
+    const launch = await $('button=Запустить')
+    await launch.waitForDisplayed()
+    await launch.click()
+    await expectReader()
+    await $('input[type="search"]').setValue('KBo 3.22')
+    const fragment = await $('.frag')
+    await fragment.waitForDisplayed()
+    await fragment.click()
+    await $('.sheet').waitForDisplayed()
+  })
+
+  it('reads the recovered library and validates the fallback inventory without rebuilding', async () => {
     const reference = process.env.ARUNA_E2E_EXPECTED_LIBRARY
     const isolated = process.env.ARUNA_E2E_ROOT
     if (!reference || !isolated) throw new Error('Missing reader recovery fixture')
@@ -168,10 +191,6 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     expect(location.package).toBe(join(isolated, 'reader-library', basename(reference)))
     expect(location.inventory_exists).toBe(true)
     expect(filesBelow(location.package)).toEqual(filesBelow(reference))
-    await browser.tauri.execute(
-      ({ core }, path) => core.invoke('open_inventory', { path }),
-      location.inventory,
-    )
     const html = readFileSync(location.inventory, 'utf8')
     const link = html.match(/href="(\.\/[^"]+\.pdf)"/)?.[1]
     if (!link) throw new Error('Missing PDF link in restored inventory')

@@ -37,7 +37,6 @@ log = "=0.4.35"
 tauri = { version = "=2.12.7", features = [] }
 tauri-plugin-log = "=2.10.1"
 tauri-plugin-dialog = "=2.8.4"
-tauri-plugin-opener = "=2.7.2"
 tauri-plugin-window-state = "=2.5.0"
 tauri-plugin-wdio-webdriver = { version = "=1.5.1", optional = true }
 tauri-plugin-wdio = { version = "=1.5.1", optional = true }

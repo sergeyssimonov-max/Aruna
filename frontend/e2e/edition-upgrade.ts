@@ -97,10 +97,6 @@ export function editionUpgrade(): void {
       expect(location.inventory).toBe(outcome.report.inventory)
       expect(outcome.report.documents).toBe(manifest.counts.documents)
       expect(outcome.report.groups).toBe(manifest.groups.length)
-      await browser.tauri.execute(
-        ({ core }, path) => core.invoke('open_inventory', { path }),
-        location.inventory,
-      )
       const original = tree(old)
       const preserved = tree(join(location.downloads, 'TLHdig_Beta_0.3'))
       assert.equal(preserved.size, original.size, 'File count in the original library')

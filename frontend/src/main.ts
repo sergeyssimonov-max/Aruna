@@ -11,12 +11,11 @@ if (import.meta.env.VITE_E2E) {
   await import('@wdio/tauri-plugin')
 }
 
-import { getCurrentWindow } from '@tauri-apps/api/window'
 import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
 
 mount(App, {
-  props: { mode: getCurrentWindow().label === 'builder' ? 'rebuild' : 'startup' },
+  props: { mode: new URLSearchParams(location.search).has('rebuild') ? 'rebuild' : 'startup' },
   target: document.getElementById('app')!,
 })

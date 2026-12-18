@@ -16,7 +16,6 @@ mod dto;
 #[cfg(target_os = "macos")]
 mod menu;
 mod read;
-mod reader_inventory;
 
 use build::Building;
 
@@ -67,7 +66,6 @@ pub fn run() {
     let contract = commands::contract();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         // Сборка начинается с фиксированных 800×600 из конфигурации.
         // Для готовой библиотеки reader_window задает начальную геометрию
         // читалки и включает изменение размера. Ни один режим не должен

@@ -201,7 +201,6 @@ fn no_command_failure_carries_a_path() {
         CommandError::Downloads,
         CommandError::NotInventory,
         CommandError::InventoryGone,
-        CommandError::Opening,
         CommandError::NotPackage,
     ] {
         let said = failure.to_string();

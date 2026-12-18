@@ -218,7 +218,7 @@ export function corpusLifecycle(): void {
         window.arunaBuildProbe?.unlisten()
         delete window.arunaBuildProbe
       })
-      await browser.refresh()
+      await $('button=Запустить').click()
       await expectReader()
       // Exercise the embedded driver's special keys across the virtualized tree.
       await $('input[type="search"]').click()

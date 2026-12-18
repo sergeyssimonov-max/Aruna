@@ -28,7 +28,7 @@ type ReaderResult<T> = { status: 'ok'; data: T } | { status: 'error'; error: str
  * `bindings.ts`, и в этом весь смысл его подмены – проверить, что зовет именно
  * его. `opener` из этого списка ушел 07.09.2026: опись открывает команда ядра,
  * и подменять здесь больше нечего. Подмена и была той слепотой, из-за которой
- * кнопка «Открыть опись» не работала ни в одной выпущенной сборке, а 88 тестов
+ * кнопка «Запустить» не работала ни в одной выпущенной сборке, а 88 тестов
  * этого не видели: за `openPath` стояла область путей, которой заглушка нет.
  *
  * `vi.hoisted` здесь не украшение: фабрику `vi.mock` поднимают выше импортов, и
@@ -49,7 +49,6 @@ const {
   listen,
   unlisten,
   open,
-  openInventory,
   startupFontCheckFailed,
 } = vi.hoisted(() => ({
   corpusLocation: vi.fn(),
@@ -67,7 +66,6 @@ const {
   listen: vi.fn(),
   unlisten: vi.fn(),
   open: vi.fn(),
-  openInventory: vi.fn(),
 }))
 
 vi.mock('./bindings', () => ({
@@ -79,7 +77,6 @@ vi.mock('./bindings', () => ({
     corpusUpdate,
     buildUpdate,
     corpusLocation,
-    openInventory,
     buildCorpus,
     cancelBuild,
   },
@@ -282,7 +279,7 @@ async function overPackage(
     xml === null ? bad('манифест пакета не содержит сведений о разметке') : ok(xml),
   )
   const { container } = render(App, { mode: 'rebuild' })
-  await screen.findByRole('button', { name: 'Открыть опись' })
+  await screen.findByRole('button', { name: 'Запустить' })
   return container
 }
 
@@ -346,7 +343,6 @@ beforeEach(() => {
     return Promise.resolve(unlisten)
   })
   cancelBuild.mockResolvedValue(undefined)
-  openInventory.mockResolvedValue(ok(null))
 })
 
 afterEach(cleanup)
@@ -363,13 +359,13 @@ describe('проверка шрифтов при запуске', () => {
     expect(buildCorpus).not.toHaveBeenCalled()
   })
 
-  it('сохраняет доступ к готовой описи', async () => {
+  it('сохраняет доступ к читалке при предупреждении о шрифтах', async () => {
     startupFontCheckFailed.mockResolvedValue(true)
     await overPackage()
-    await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-
-    expect(openInventory).toHaveBeenCalledWith(INVENTORY)
     expect(screen.getByText(/Не удалось проверить шрифты для PDF/)).toBeInTheDocument()
+    await fireEvent.click(await primary())
+    await screen.findByRole('radiogroup')
+    expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
   })
 
   it('при исправных шрифтах не показывает предупреждение', async () => {
@@ -651,21 +647,11 @@ describe('пакет есть', () => {
   it('без сведений о разметке в манифесте показывает пакет как обычно', async () => {
     await overPackage(bare, null)
 
-    expect(await primary()).toHaveTextContent('Открыть опись')
+    expect(await primary()).toHaveTextContent('Запустить')
     expect(screen.queryByText(/Не могут быть преобразованы/)).toBeNull()
   })
 
-  /** **Опись открывает система, и открывает ту, что назвал `corpus_location`.** */
-  /**
-   * **Половина пакета – не готовый пакет.**
-   *
-   * `corpus_location` отвечает двумя флагами, и они бывают разными: каталог
-   * пакета на месте, а описи в нем уже нет – так выглядит наполовину удаленный
-   * пакет. Соседняя ветка `unreadable` этот флаг читает с самого начала, а эта
-   * читала только путь, и кнопка «Открыть опись» стояла главной над файлом,
-   * которого нет: нажатие могло кончиться только отказом `InventoryGone`.
-   */
-  it('не предлагает открыть опись, которой на месте нет', async () => {
+  it('запускает читалку для готовой библиотеки без HTML-описи', async () => {
     corpusLocation.mockResolvedValue(
       ok({
         downloads: DOWNLOADS,
@@ -675,25 +661,11 @@ describe('пакет есть', () => {
         inventory_exists: false,
       }),
     )
-    overviewStats.mockResolvedValue(ok(bare))
-    overviewXml.mockResolvedValue(ok(markup))
-    render(App)
-
-    expect(await primary()).toHaveTextContent('Пересобрать')
-    expect(screen.queryByRole('button', { name: 'Открыть опись' })).toBeNull()
-
-    // И кнопка не для вида: она и есть единственный способ вернуть опись.
-    buildCorpus.mockResolvedValue(ok(report()))
+    render(App, { mode: 'rebuild' })
+    expect(await primary()).toHaveTextContent('Запустить')
     await fireEvent.click(await primary())
-    expect(buildCorpus).toHaveBeenCalledWith(null)
-  })
-
-  it('открывает опись командой ядра', async () => {
-    await overPackage()
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-
-    expect(openInventory).toHaveBeenCalledWith(INVENTORY)
+    await screen.findByRole('radiogroup')
+    expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
   })
 })
 
@@ -1041,7 +1013,7 @@ describe('идет сборка', () => {
     expect(await screen.findByText(/Остановлено во время загрузки архива/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Остановлено')
     expect(screen.queryByRole('progressbar')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Открыть опись' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Запустить' })).toBeNull()
     expect(screen.queryByText(/Документов/)).toBeNull()
   })
 })
@@ -1070,13 +1042,13 @@ describe('кончилось', () => {
     expect(screen.getByRole('radiogroup')).toBeInTheDocument()
   })
 
-  it('оставляет опись доступной при ошибке настройки окна чтения', async () => {
+  it('позволяет повторить запуск при ошибке настройки окна чтения', async () => {
     corpusLocation.mockResolvedValue(location(true))
     overviewStats.mockResolvedValue(ok(bare))
     readerWindow.mockResolvedValueOnce(bad('Не удалось настроить окно чтения.'))
     render(App)
     await screen.findByText('Не удалось настроить окно чтения.')
-    expect(await primary()).toHaveTextContent('Открыть опись')
+    expect(await primary()).toHaveTextContent('Запустить')
     expect(corpusTree).not.toHaveBeenCalled()
   })
 
@@ -1113,7 +1085,7 @@ describe('кончилось', () => {
     const warnings = ['Не удалось сохранить сведения об издании.', 'Не удалось запомнить папку.']
     await ran(ok(report({ warnings })))
     for (const warning of warnings) expect(await screen.findByText(warning)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Открыть опись' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Запустить' })).toBeEnabled()
   })
 
   /**
@@ -1217,7 +1189,7 @@ describe('кончилось', () => {
     expect(corpusOverview).toHaveBeenLastCalledWith(other)
     expect(screen.queryByText(/Самая большая группа/)).toBeNull()
     expect(screen.getByText(/Не могут быть преобразованы/)).toHaveTextContent('223 из 23 936')
-    expect(screen.getByRole('button', { name: 'Открыть опись' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Запустить' })).toBeEnabled()
   })
 
   it('сохраняет результат сборки при обрыве запроса сводки', async () => {
@@ -1227,7 +1199,7 @@ describe('кончилось', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
 
     expect(await screen.findByRole('heading', { name: /собрана/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Открыть опись' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Запустить' })).toBeEnabled()
   })
 
   /**
@@ -1256,35 +1228,28 @@ describe('кончилось', () => {
     expect(counts).toEqual(['23\u00a0936', '663', '23\u00a0936'])
   })
 
-  /**
-   * **Отказ открытия виден в окне, и он на русском языке.**
-   *
-   * До 07.09.2026 сюда попадало `Not allowed to open path /Users/…` – язык не
-   * тот и путь внутри, вопреки §3 контракта. Проверка держит оба обещания, а не
-   * текст сообщения: текст принадлежит `CommandError` и проверяется у него.
-   */
-  it('показывает отказ открытия по-русски и без пути', async () => {
-    openInventory.mockResolvedValue(bad('описи нет на месте – соберите корпус заново'))
+  it('показывает ошибку запуска и сохраняет отчет', async () => {
+    readerWindow.mockResolvedValueOnce(bad('Не удалось настроить окно чтения.'))
     await ran(ok(report()))
-
-    await screen.findByText(/Документов/)
-    await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-
-    const said = await screen.findByText(/описи нет на месте/)
-    expect(said).toBeInTheDocument()
-    expect(said.textContent ?? '').not.toContain('/')
+    await fireEvent.click(await primary())
+    expect(await screen.findByText('Не удалось настроить окно чтения.')).toBeInTheDocument()
+    expect(await primary()).toBeEnabled()
   })
 
-  /** **Опись открывается та, что назвал отчет, а не та, что нашлась при старте.** */
-  it('открывает опись, названную отчетом', async () => {
-    const built = `${DOWNLOADS}/TLHdig_Beta_0.4/TLHdig_Beta_0.4.html`
-    await ran(ok(report({ inventory: built })))
-
-    await screen.findByText(/Документов/)
-    await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-
-    expect(openInventory).toHaveBeenCalledWith(built)
-  })
+  it.each(['startup', 'rebuild'] as const)(
+    'запускает свежий пакет после сборки в режиме %s',
+    async (mode) => {
+      const built = FOLDER + '/TLHdig_Beta_0.4'
+      corpusLocation.mockResolvedValue(location(false))
+      buildCorpus.mockResolvedValue(ok(report({ package: built })))
+      render(App, { mode })
+      await fireEvent.click(await primary())
+      await fireEvent.click(await screen.findByRole('button', { name: 'Запустить' }))
+      await screen.findByRole('radiogroup')
+      expect(readerWindow).toHaveBeenCalledTimes(1)
+      expect(corpusTree).toHaveBeenCalledExactlyOnceWith(built)
+    },
+  )
 
   /**
    * **Опоздавшее событие законченный экран не переписывает.**
@@ -1558,7 +1523,7 @@ it('ни в одном состоянии не дает выбора сверх 
 
   await overPackage()
   noInput()
-  expect(buttons()).toEqual(['Открыть опись', 'Пересобрать', 'Собрать в папку…'])
+  expect(buttons()).toEqual(['Запустить', 'Пересобрать', 'Собрать в папку…'])
 
   await fireEvent.click(screen.getByRole('button', { name: 'Пересобрать' }))
   await screen.findByRole('button', { name: 'Отменить' })
@@ -1568,7 +1533,7 @@ it('ни в одном состоянии не дает выбора сверх 
   run.settle(ok(report()))
   await screen.findByText(/Документов/)
   noInput()
-  expect(buttons()).toEqual(['Открыть опись', 'Пересобрать', 'Собрать в папку…'])
+  expect(buttons()).toEqual(['Запустить', 'Пересобрать', 'Собрать в папку…'])
 
   buildCorpus.mockResolvedValueOnce(
     bad(failure({ code: 'font_missing', phase: null, retryable: false })),
@@ -1645,21 +1610,16 @@ describe('проверка издания при открытии библиот
   const previous = 'Издание корпуса – Beta 0.3 (2026-05-21).'
   const current = 'Издание корпуса – Beta 0.4 (2026-11-19).'
 
-  it('дает открыть прежнюю опись во время проверки и собирает только подтвержденное новое издание', async () => {
+  it('собирает только подтвержденное новое издание', async () => {
     const answer = deferred<ReturnType<typeof ok<boolean>>>()
     const updating = deferred<ReturnType<typeof ok<BuildReport>>>()
     overviewEdition.mockResolvedValueOnce(ok(previous)).mockResolvedValue(ok(current))
     corpusUpdate.mockReturnValue(answer.promise)
     buildUpdate.mockReturnValue(updating.promise)
     await overPackage()
-    await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-    expect(openInventory).toHaveBeenCalledWith(INVENTORY)
     expect(screen.getByText(previous)).toBeInTheDocument()
     answer.settle(ok(true))
     await screen.findByRole('heading', { name: /Обновляю библиотеку/ })
-    await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-    expect(openInventory).toHaveBeenCalledTimes(2)
-    expect(openInventory).toHaveBeenLastCalledWith(INVENTORY)
     updating.settle(ok(report()))
     expect(await screen.findByText(current)).toBeInTheDocument()
     expect(buildUpdate).toHaveBeenCalledTimes(1)
@@ -1671,7 +1631,7 @@ describe('проверка издания при открытии библиот
     { code: 'checksum', cancelled: false },
     { code: 'cancelled', cancelled: true },
   ])(
-    'возвращается к прежней описи после автоматического обновления с исходом $code',
+    'возвращается к прежней библиотеке после автоматического обновления с исходом $code',
     async (cause) => {
       const answer = deferred<ReturnType<typeof ok<boolean>>>()
       overviewEdition.mockResolvedValue(ok(previous))
@@ -1679,10 +1639,10 @@ describe('проверка издания при открытии библиот
       buildUpdate.mockResolvedValue(bad(failure({ ...cause, retryable: false })))
       await overPackage()
       answer.settle(ok(true))
-      expect(await screen.findByText(/Можно открыть прежнюю опись/)).toBeInTheDocument()
-      await fireEvent.click(screen.getByRole('button', { name: 'Открыть опись' }))
-      expect(openInventory).toHaveBeenCalledWith(INVENTORY)
-      expect(screen.getByText(previous)).toBeInTheDocument()
+      expect(await screen.findByText(/Можно открыть прежнюю библиотеку/)).toBeInTheDocument()
+      await fireEvent.click(screen.getByRole('button', { name: 'Запустить' }))
+      await screen.findByRole('radiogroup')
+      expect(corpusTree).toHaveBeenCalledWith(PACKAGE)
     },
   )
 
@@ -1715,7 +1675,6 @@ describe('проверка издания при открытии библиот
       corpusUpdate.mockResolvedValue(result)
       await overPackage()
       expect(buildUpdate).not.toHaveBeenCalled()
-      expect(screen.getByText(previous)).toBeInTheDocument()
       if (result.status === 'error')
         expect(await screen.findByText(result.error)).toBeInTheDocument()
     },

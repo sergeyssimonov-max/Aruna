@@ -48,7 +48,7 @@ export function windowActions(state: WindowState) {
       if (reading !== revision) return
       if (located.status === 'error') {
         state.trouble = located.error
-        state.screen = { kind: 'unreadable', inventory: null }
+        state.screen = { kind: 'unreadable' }
         return
       }
       state.destination = located.data.destination ?? null
@@ -64,37 +64,24 @@ export function windowActions(state: WindowState) {
           : { stats: { status: 'error' as const, data: overview.error }, edition: null, xml: null }
       if (data.stats.status === 'error') {
         state.trouble = data.stats.data
-        // Опись доступна, если она на месте, даже при отказе чтения статистики.
-        state.screen = {
-          kind: 'unreadable',
-          inventory: located.data.inventory_exists ? located.data.inventory : null,
-        }
+        state.screen = { kind: 'unreadable' }
         return
-      }
-      if (mode === 'startup' && located.data.inventory_exists) {
-        // Чтение локального корпуса не ждет Zenodo и не запускает пересборку.
-        const result = await commands.readerWindow()
-        if (reading !== revision) return
-        if (result.status === 'ok') {
-          state.screen = { kind: 'reader', package: located.data.package }
-          return
-        }
-        state.trouble = result.error
       }
       state.edition = data.edition
       state.screen = {
         kind: 'present',
         stats: data.stats.data,
-        inventory: located.data.inventory_exists ? located.data.inventory : null,
+        package: located.data.package,
         markup: data.xml,
       }
-      if (mode === 'rebuild' && state.edition !== null && located.data.inventory_exists) {
-        // The saved inventory is already openable while Zenodo answers.
+      if (mode === 'startup') {
+        await launch(located.data.package)
+      } else if (state.edition !== null) {
         void refresh(located.data.package, reading)
       }
     } catch {
       state.trouble = 'Не удалось прочитать сведения о пакете.'
-      state.screen = { kind: 'unreadable', inventory: null }
+      state.screen = { kind: 'unreadable' }
     }
   }
 
@@ -110,6 +97,7 @@ export function windowActions(state: WindowState) {
   }
 
   async function build(chosen: string | null, updatePath?: string): Promise<void> {
+    if (state.launching) return
     revision++
     const previous =
       updatePath !== undefined && state.screen.kind === 'present' ? state.screen : null
@@ -118,13 +106,13 @@ export function windowActions(state: WindowState) {
       if (previous !== null) {
         state.screen = previous
         state.trouble = failure.cancelled
-          ? 'Обновление остановлено. Можно открыть прежнюю опись.'
-          : explain(failure) + ' Можно открыть прежнюю опись.'
+          ? 'Обновление остановлено. Можно открыть прежнюю библиотеку.'
+          : explain(failure) + ' Можно открыть прежнюю библиотеку.'
       } else {
         state.screen = { kind: 'failed', failure }
       }
     }
-    state.begin(chosen, previous?.inventory ?? null)
+    state.begin(chosen, previous?.package ?? null)
     try {
       const built =
         updatePath === undefined
@@ -163,6 +151,7 @@ export function windowActions(state: WindowState) {
   /** Папка для пакета. Отмененный выбор – не событие: окно остается как было. */
   async function pickFolder(): Promise<void> {
     // Пока открыт диалог, окно может закрыться или начать другую сборку.
+    if (state.launching) return
     const picking = ++revision
     try {
       const chosen = await open({ multiple: false, directory: true })
@@ -197,29 +186,21 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  /**
-   * Опись – документ, и открывает его система, а не окно.
-   *
-   * Просит об этом ядро, а не плагин из окна: до 07.09.2026 здесь стоял
-   * `openPath`, и он отказывал всегда. Разрешение включает команду, но области
-   * путей ей не дает, а наполнить область было нечем – опись лежит там, куда
-   * выбрали собирать. Граница переехала в `open_inventory`, где она уже: один
-   * файл с именем, объявленным ядром, где бы он ни лежал.
-   *
-   * Удачное открытие `trouble` не гасит: там может стоять сообщение о другом –
-   * например, о числах, которые не сошлись при чтении папки, – и оно остается
-   * верным.
-   */
-  async function reveal(path: string): Promise<void> {
+  async function launch(path: string): Promise<void> {
+    if (state.launching) return
+    const launching = ++revision
+    state.launching = true
     try {
-      const opened = await commands.openInventory(path)
-      if (opened.status === 'error') {
-        state.trouble = opened.error
-      }
+      const result = await commands.readerWindow()
+      if (launching !== revision) return
+      if (result.status === 'ok') state.screen = { kind: 'reader', package: path }
+      else state.trouble = result.error
     } catch {
-      state.trouble = 'Не удалось открыть опись. Попробуйте еще раз.'
+      if (launching === revision) state.trouble = 'Не удалось открыть читалку.'
+    } finally {
+      state.launching = false
     }
   }
 
-  return { subscribe, load, build, pickFolder, stop, reveal }
+  return { subscribe, load, build, pickFolder, stop, launch }
 }

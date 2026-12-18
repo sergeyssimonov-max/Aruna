@@ -6,11 +6,25 @@ pub(super) fn startup_font_check_failed(fonts: tauri::State<crate::FontResources
     fonts.failed()
 }
 
-// Меняем только вызывающее окно. WebView не нужны общие разрешения управления окнами.
+// Окно сборки становится читалкой. Прежняя читалка закрывается после настройки нового окна.
 #[tauri::command]
 #[specta::specta]
 pub(super) fn reader_window(window: tauri::Window) -> Result<(), String> {
-    prepare_reader(&window).map_err(|error| {
+    use tauri::Manager as _;
+    let apply = || -> tauri::Result<()> {
+        prepare_reader(&window)?;
+        for label in ["main", "builder"] {
+            if label != window.label() {
+                if let Some(previous) = window.get_webview_window(label) {
+                    if previous.is_resizable()? {
+                        previous.destroy()?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    };
+    apply().map_err(|error| {
         log::error!("Окно чтения: {error}");
         "Не удалось настроить окно чтения.".into()
     })

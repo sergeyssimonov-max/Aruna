@@ -1,7 +1,5 @@
-//! Расположение библиотеки, восстановление пакета и открытие описи.
+//! Расположение библиотеки и восстановление пакета.
 
-#[cfg(doc)]
-use super::read::{corpus_stats, corpus_xml};
 use super::said;
 use crate::build;
 use crate::dto::{CommandError, CorpusLocation};
@@ -51,8 +49,7 @@ pub(super) fn locate_reader(
 ) -> Result<CorpusLocation, String> {
     let mut chosen = chosen.filter(|p| p != downloads);
     let (mut package, mut inventory) = reader_paths(chosen.as_deref().unwrap_or(downloads))?;
-    if chosen.is_some() && !(named_package(&package).is_ok() && named_inventory(&inventory).is_ok())
-    {
+    if chosen.is_some() && (!package.is_dir() || named_package(&package).is_err()) {
         chosen = None;
         (package, inventory) = reader_paths(downloads)?;
     }
@@ -62,108 +59,8 @@ pub(super) fn locate_reader(
         package: package.display().to_string(),
         inventory: inventory.display().to_string(),
         package_exists: package.is_dir(),
-        inventory_exists: inventory.is_file(),
+        inventory_exists: named_inventory(&inventory).is_ok(),
     })
-}
-
-/// Открыть опись тем, чем читатель обычно открывает HTML.
-///
-/// Открыть можно ровно один файл – опись, чье имя объявлено ядром; лежать она
-/// при этом может где угодно, потому что «Собрать в папку…» кладет ее туда,
-/// куда указал человек. Путь приходит от окна, как у [`corpus_stats`] и
-/// [`corpus_xml`]: из [`corpus_location`] или из `BuildReport` той сборки,
-/// которая его и написала.
-// Комментарии ниже намеренно обычные, а не доксрока: доксроки команд specta
-// переносит в `bindings.ts`, и объяснение, адресованное этому файлу, уехало бы
-// в продукт – то же правило, что у `corpus_stats` про поток.
-//
-// **Почему это команда оболочки, а не вызов плагина из окна.** До 07.09.2026
-// окно звало `openPath` плагина `opener` напрямую, и кнопка не работала ни в
-// одной выпущенной сборке. Разрешение `opener:allow-open-path` включает
-// команду, но не наполняет ее область путей – так и написано в самом плагине:
-// «enables the open_path command without any pre-configured scope». Область
-// осталась пустой, `is_path_allowed` вернул `false` обоими своими условиями, и
-// на экран легло `Not allowed to open path …`. Наполнить область было нечем:
-// область, разрешающая любой путь – это отмена области, а не ее настройка.
-//
-// Граница, которую область должна была дать, стоит здесь и уже. Rust-сторона
-// плагина области не строит вовсе: `Scope::new` во всем плагине встречается
-// только в `commands.rs`.
-//
-// `async` по той же причине, что у соседей: открытие запускает стороннюю
-// программу, а синхронная команда осталась бы на главном потоке и подвесила бы
-// окно на ее запуск, что запрещает 4.9.7.
-#[tauri::command]
-#[specta::specta]
-pub(super) async fn open_inventory(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || open_inventory_from_disk(&app, &path))
-        .await
-        .map_err(|_| said(CommandError::Opening))?
-}
-
-fn open_inventory_from_disk(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
-    use tauri::Manager as _;
-    use tauri_plugin_opener::OpenerExt as _;
-
-    let inventory = Path::new(path);
-    let chosen = app
-        .path()
-        .app_config_dir()
-        .ok()
-        .and_then(|dir| build::last_library(&dir));
-    let downloads = aruna::paths::downloads_dir().ok();
-    check_inventory_for_opening(inventory, chosen.as_deref(), downloads.as_deref())?;
-    let opener = app.opener();
-    let view = app
-        .path()
-        .app_cache_dir()
-        .ok()
-        .and_then(|cache| crate::reader_inventory::prepare(inventory, &cache));
-    if let Some(view) = view.as_deref().and_then(Path::to_str) {
-        if opener.open_path(view, None::<&str>).is_ok() {
-            return Ok(());
-        }
-    }
-    opener
-        .open_path(path, None::<&str>)
-        .map_err(|_| said(CommandError::Opening))
-}
-
-pub(super) fn check_inventory_for_opening(
-    inventory: &Path,
-    chosen: Option<&Path>,
-    downloads: Option<&Path>,
-) -> Result<(), String> {
-    // Only inspect the configured library parent. IPC also accepts standalone
-    // inventories, whose location must not authorize recovery in another folder.
-    let stem = inventory_stem(inventory).map_err(said)?;
-    if let Some(package) = inventory
-        .parent()
-        .filter(|p| p.file_name() == Some(stem.as_ref()))
-    {
-        let parent = package
-            .parent()
-            .ok_or_else(|| said(CommandError::NotInventory))?;
-        if let Some(root) = configured_library_root(parent, [chosen, downloads]) {
-            reader_paths(&root)?;
-        }
-    }
-    check_inventory_file(inventory, stem).map_err(said)
-}
-
-// An exact match keeps the configured spelling. For an alias, recovery must
-// use the very directory we compared, even if the alias is later redirected.
-fn configured_library_root(parent: &Path, configured: [Option<&Path>; 2]) -> Option<PathBuf> {
-    if configured.contains(&Some(parent)) {
-        return Some(parent.to_owned());
-    }
-    let resolved = parent.canonicalize().ok()?;
-    for root in configured.into_iter().flatten() {
-        if root.canonicalize().is_ok_and(|path| path == resolved) {
-            return Some(resolved);
-        }
-    }
-    None
 }
 
 /// Проверка без Tauri, чтобы обе отказные ветки проверялись тестом.
