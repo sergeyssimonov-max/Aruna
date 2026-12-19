@@ -260,8 +260,7 @@ fn every_link_carries_its_name(
     }
 }
 
-/// Все проверки провода на пакете `package`, где `decomposed` – имя
-/// документа, записанное в NFD и названное манифестом.
+/// Сверяем сводку отказов и все ссылки описи с исходным манифестом.
 ///
 /// Каждое имя из манифеста доходит до провода байт в байт и называет файл
 /// пакета. Отрицательных контролей два, потому что APFS ищет файл без учета
@@ -269,7 +268,7 @@ fn every_link_carries_its_name(
 /// копия манифеста с тем же именем в NFC дает на проводе именно эти байты –
 /// провод не нормализует, но проверка по диску эту подмену не различит;
 /// копия с именем, которого в пакете нет, ловится по диску.
-fn wire_carries_every_name(package: &std::path::Path, decomposed: &str) {
+fn wire_carries_every_name(package: &std::path::Path) {
     let text = fs::read_to_string(package.join(aruna::export::MANIFEST)).unwrap();
     let manifest: serde_json::Value = serde_json::from_str(&text).unwrap();
 
@@ -283,26 +282,38 @@ fn wire_carries_every_name(package: &std::path::Path, decomposed: &str) {
         assert!(package.join(name).is_file(), "в пакете нет {name:?}");
     }
     every_link_carries_its_name(package, &manifest, &arrived);
-    assert!(
-        arrived
-            .iter()
-            .any(|name| name.as_bytes() == decomposed.as_bytes()),
-        "имя в NFD не дошло до провода тем же UTF-8"
-    );
+    // В Beta 0.3 Çorum 6-1-96 есть в сводке, в Beta 0.4 у него уже есть PDF.
+    // Для контроля NFD берем реальное имя из сводки, а если там нет C с
+    // комбинируемой седилью, подставляем контрольное имя только в копию.
+    let original = arrived
+        .iter()
+        .find(|name| name.contains("C\u{327}"))
+        .unwrap_or_else(|| {
+            arrived
+                .first()
+                .expect("для подмены нужен хотя бы один отказ")
+        });
+    let decomposed = if original.contains("C\u{327}") {
+        original.as_str()
+    } else {
+        "CTH 1/C\u{327}orum-control.xml"
+    };
 
     let swapped_to = |to: &str| {
         let copy = tempfile::tempdir().unwrap();
         fs::write(
             copy.path().join(aruna::export::MANIFEST),
-            text.replace(decomposed, to),
+            text.replace(original, to),
         )
         .unwrap();
         names_on_the_wire(copy.path())
     };
 
+    let nfd = swapped_to(decomposed);
+    assert!(nfd.iter().any(|name| name == decomposed));
     let composed = decomposed.replace("C\u{327}", "\u{c7}");
     let recomposed = swapped_to(&composed);
-    assert_ne!(recomposed, expected, "подмена формы не видна на проводе");
+    assert_ne!(recomposed, nfd, "подмена формы не видна на проводе");
     assert!(recomposed
         .iter()
         .any(|name| name.as_bytes() == composed.as_bytes()));
@@ -310,7 +321,7 @@ fn wire_carries_every_name(package: &std::path::Path, decomposed: &str) {
         .iter()
         .any(|name| name.as_bytes() == decomposed.as_bytes()));
 
-    let elsewhere = decomposed.replace(".xml", " (elsewhere).xml");
+    let elsewhere = original.replace(".xml", " (elsewhere).xml");
     let renamed = swapped_to(&elsewhere);
     let missing: Vec<_> = renamed
         .iter()
@@ -372,10 +383,13 @@ fn every_name_the_manifest_gives_reaches_the_window_byte_for_byte() {
         serde_json::from_str(&fs::read_to_string(package.join(aruna::export::MANIFEST)).unwrap())
             .unwrap();
     assert_eq!(names_in(&manifest).len(), 2, "в пакете не те два документа");
-    wire_carries_every_name(&package, "CTH 5/C\u{327}orum 1.xml");
+    assert!(names_in(&manifest)
+        .iter()
+        .any(|name| name == "CTH 5/C\u{327}orum 1.xml"));
+    wire_carries_every_name(&package);
 }
 
-/// **На настоящем пакете – те же проверки, на 223 именах.**
+/// **На настоящем пакете – те же проверки, на всех именах сводки.**
 ///
 /// Пакет, названный `ARUNA_PACKAGE`, или собранный здесь же из архива
 /// корпуса – тем же путем, каким тяжелые тесты берут фикстуру.
@@ -406,5 +420,5 @@ fn every_name_of_a_real_package_reaches_the_window_byte_for_byte() {
             package
         }
     };
-    wire_carries_every_name(&package, "CTH 565/C\u{327}orum 6-1-96.xml");
+    wire_carries_every_name(&package);
 }
