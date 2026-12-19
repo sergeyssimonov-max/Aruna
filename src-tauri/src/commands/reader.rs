@@ -1,5 +1,6 @@
 //! Читалка получает ключ из дерева. Пути к XML и PDF выбирает только манифест.
 mod dto;
+mod fragments;
 mod package;
 
 use aruna::{document::Document, error::ArunaError, pdf::layout::reading, sha256::sha256_hex};
@@ -24,27 +25,28 @@ pub(super) fn corpus_fragment(pkg: String, cth: u32, id: String) -> Result<Fragm
     let root = Path::new(&pkg);
     with_package(root, |package| {
         let entry = package.find(cth, &id)?;
-        read_fragment(root, entry, cth, id)
+        read_fragment(root, &package.fragments, entry, cth, id)
     })
 }
 
-fn read_fragment(root: &Path, entry: &Entry, cth: u32, id: String) -> Result<FragmentDoc, String> {
+fn read_fragment(
+    root: &Path,
+    cache: &fragments::Fragments,
+    entry: &Entry,
+    cth: u32,
+    id: String,
+) -> Result<FragmentDoc, String> {
     let bytes = package::read_file(&root.join(&entry.file)).ok_or(XML_ERROR)?;
     if sha256_hex(&bytes) != entry.sha256 {
         return Err(XML_ERROR.into());
     }
-    let doc = Document::read(&bytes).map_err(|_| XML_ERROR)?;
-    let manuscript = reading::manuscript(&doc);
-    let pages = dto::pages(manuscript.lines);
-    if pages.is_empty() {
-        return Err(XML_ERROR.into());
-    }
+    let content = cache.read(&entry.sha256, &bytes)?;
     Ok(FragmentDoc {
         key: FragmentKey { cth, id },
         cth,
         cth_name: package::title(cth),
-        notes: dto::parts(manuscript.notes),
-        pages,
+        notes: content.notes.clone(),
+        pages: content.pages.clone(),
         pdf: entry.pdf_path(root).is_some(),
         label: entry.siglum.clone(),
         detail: entry.detail.clone(),

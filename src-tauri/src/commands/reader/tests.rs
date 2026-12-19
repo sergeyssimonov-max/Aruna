@@ -29,12 +29,16 @@ fn cached_tree_does_not_authorize_changed_xml_or_an_old_run() {
     let tree = corpus_tree(pkg.clone()).unwrap();
     let id = &tree[0].fragments[0].id;
     let xml = root.join("CTH 1/test.xml");
+    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).unwrap().pdf);
+    fs::remove_file(root.join("CTH 1/test.pdf")).unwrap();
+    assert!(!corpus_fragment(pkg.clone(), 1, id.clone()).unwrap().pdf);
     fs::write(&xml, [FIXTURE, b" "].concat()).unwrap();
     assert_eq!(
         corpus_fragment(pkg.clone(), 1, id.clone()).err().unwrap(),
         XML_ERROR
     );
     fs::write(xml, FIXTURE).unwrap();
+    fs::write(root.join("CTH 1/test.pdf"), PDF).unwrap();
     let path = root.join("manifest.json");
     let next = root.join("new.json");
     let original = fs::read_to_string(&path).unwrap();

@@ -42,6 +42,8 @@ pub(super) struct Package {
     groups: Vec<Group>,
     #[serde(skip)]
     by_cth: HashMap<u32, usize>,
+    #[serde(skip)]
+    pub fragments: super::fragments::Fragments,
 }
 #[derive(Deserialize)]
 struct Run {

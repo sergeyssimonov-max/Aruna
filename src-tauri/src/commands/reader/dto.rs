@@ -56,8 +56,8 @@ pub(crate) struct FragmentDoc {
     pub cth_name: String,
     #[specta(optional)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub notes: Vec<Part>,
-    pub pages: Vec<Page>,
+    pub notes: std::sync::Arc<Vec<Part>>,
+    pub pages: std::sync::Arc<Vec<Page>>,
     pub meta: FragmentMeta,
     pub pdf: bool,
 }

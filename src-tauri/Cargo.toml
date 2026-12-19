@@ -18,7 +18,7 @@ tauri-build = { version = "=2.8.1", features = [] }
 
 [dependencies]
 aruna = { path = "../cli" }
-serde = { version = "=1.0.230", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive", "rc"] }
 # Читает `counts` из манифеста пакета для команды `corpus_stats`. Новой строкой
 # в графе зависимостей это не становится: serde_json уже приходит сюда через
 # tauri (json-patch → tauri-utils), и версия у него та же, что записана в
