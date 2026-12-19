@@ -230,7 +230,8 @@ export function corpusLifecycle(): void {
         window.arunaBuildProbe?.unlisten()
         delete window.arunaBuildProbe
       })
-      await launchReader()
+      // Cancellation leaves the stop screen. A fresh load opens the preserved library.
+      await browser.refresh()
       await expectReader()
       // Exercise the embedded driver's special keys across the virtualized tree.
       await $('input[type="search"]').click()
