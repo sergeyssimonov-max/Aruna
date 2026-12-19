@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
 import ReaderScreen from './ReaderScreen.svelte'
 import Tree from './Tree.svelte'
+import { Panels } from './panels.svelte'
 import type { CthNode, FragmentDoc, FragmentRef, ReaderApi, WindowApi } from './types'
 
 // jsdom не измеряет дерево и лист. Каждый тест получает своего наблюдателя.
@@ -392,6 +393,39 @@ describe('ReaderScreen', () => {
     expect(savePdf).toHaveBeenCalledWith('/p', { cth: 1, id: 'KBo 3.22' })
     refuse(new Error('Рукопись недоступна.'))
     expect(await screen.findByText('Рукопись недоступна.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Скачать PDF' })).toBeDisabled()
+    expect(screen.getByRole('heading', { name: /Proclamation of Anitta/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Скачать PDF' }))
+    expect(savePdf).toHaveBeenLastCalledWith('/p', doc().key)
+  })
+
+  it('при закрытии отменяет запрос и сохраняет вторую панель', async () => {
+    const panes = new Panels()
+    const first = panes.active
+    const next = panes.split()
+    expect(panes.active).toBe(next)
+    const pending = first.open(api(), '/p', doc().key, 'hash')
+    expect(panes.close(first)).toBe(next)
+    await pending
+    expect(first.doc).toBeNull()
+    expect(panes.activate(first)).toBe(false)
+    expect(panes.close(next)).toBeUndefined()
+    expect(panes.active).toBe(next)
+  })
+
+  it('записывает состояние при уходе со страницы один раз и снимает слушатель', async () => {
+    const { unmount } = render(ReaderScreen, { pkg: '/p', api: api() })
+    await userEvent.click(await screen.findByText('CTH 1'))
+    const write = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      await userEvent.click(screen.getByText('CTH 81'))
+      window.dispatchEvent(new Event('pagehide'))
+      window.dispatchEvent(new Event('pagehide'))
+      expect(write).toHaveBeenCalledTimes(1)
+      unmount()
+      window.dispatchEvent(new Event('pagehide'))
+      expect(write).toHaveBeenCalledTimes(1)
+    } finally {
+      write.mockRestore()
+    }
   })
 })

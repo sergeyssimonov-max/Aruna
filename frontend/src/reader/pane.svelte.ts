@@ -43,6 +43,13 @@ export class Pane {
     this.ticket++
   }
 
+  updatePosition(next: Position) {
+    const { page, line, zoom } = this.position
+    if (page === next.page && line === next.line && zoom === next.zoom) return false
+    this.position = next
+    return true
+  }
+
   previous(direction: 'Back' | 'Forward') {
     return (direction === 'Back' ? this.back : this.forward).at(-1)
   }
@@ -60,7 +67,7 @@ export class Pane {
     if (!this.doc) this.message = 'Открываю…'
     try {
       const doc = await api.fragment(pkg, key)
-      if (request !== this.ticket) return false
+      if (request !== this.ticket) return
       const current = this.place()
       if (direction === 'Back') this.back.pop()
       else if (direction === 'Forward') this.forward.pop()
@@ -70,9 +77,10 @@ export class Pane {
         stack.push(current)
         if (stack.length > 100) stack.shift()
       }
-      this.initial = restore
-        ? { page: restore.page, line: restore.line, zoom: restore.zoom }
-        : { page: 0, line: 0, zoom: this.position.zoom }
+      const page = Math.max(0, Math.min(restore?.page ?? 0, doc.pages.length - 1))
+      const lines = doc.pages[page]?.lines.length ?? 0
+      const line = Math.max(0, Math.min(restore?.line ?? 0, lines - 1))
+      this.initial = { page, line, zoom: restore?.zoom ?? this.position.zoom }
       this.position = this.initial
       this.fingerprint = fingerprint
       if (restore) this.mode = restore.mode
@@ -81,8 +89,9 @@ export class Pane {
       this.revision++
       return true
     } catch (error) {
-      if (request !== this.ticket) return false
-      this.doc = null
+      if (request !== this.ticket) return
+      // При отказе оставляем видимый лист, его позицию и историю без изменений.
+      this.selected = this.doc?.key ?? key
       this.message = error instanceof Error ? error.message : String(error)
       return false
     }

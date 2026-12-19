@@ -4,7 +4,9 @@
   import Reader from './Reader.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
   import Tree from './Tree.svelte'
-  import { Pane } from './pane.svelte'
+  import type { Pane } from './pane.svelte'
+  import { CatalogIndex } from './catalog-index'
+  import { Panels } from './panels.svelte'
   import {
     DEFAULT_TREE_WIDTH,
     MAX_TREE_WIDTH,
@@ -16,14 +18,12 @@
   } from './session'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
-  import { CatalogIndex } from './catalog-index'
-
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
   const saved = untrack(() => readSession(pkg))
-  const primary = new Pane()
-  primary.message = 'Читаю корпус…'
-  let panels = $state.raw([primary])
-  let active = $state.raw(primary)
+  const panes = new Panels()
+  panes.active.message = 'Читаю корпус…'
+  const panels = $derived(panes.items)
+  const active = $derived(panes.active)
   const readers = $state<{ focusText(): void }[]>([])
   let catalog: {
     snapshot(): TreeState
@@ -57,22 +57,27 @@
     noticeTimer = setTimeout(() => (notice = ''), 3200)
   }
 
+  let lastPlace = saved.last
+  let lastWritten: string | undefined
   function save() {
     clearTimeout(saveTimer)
     if (!ready || !catalog || disposed) return
-    const last = active.place() ?? panels[0].place()
+    const last = active.place() ?? panels.find((p) => p.doc)?.place()
+    if (last?.fingerprint) lastPlace = last
     try {
-      localStorage.setItem(
-        sessionKey(pkg),
-        JSON.stringify({
-          last: last?.fingerprint ? last : saved.last,
-          bookmarks,
-          tree: catalog.snapshot(),
-          width: sidebar,
-          collapsed,
-          numbers,
-        }),
-      )
+      const json = JSON.stringify({
+        last: lastPlace,
+        bookmarks,
+        tree: catalog.snapshot(),
+        width: sidebar,
+        collapsed,
+        numbers,
+      })
+      if (json !== lastWritten) {
+        localStorage.setItem(sessionKey(pkg), json)
+        lastWritten = json
+      }
+      return true
     } catch {
       say('Не удалось сохранить место чтения и закладки.')
     }
@@ -98,7 +103,11 @@
     const pane = active
     const ref = lookup.find(key)
     drawer = false
-    if (!(await pane.open(api, pkg, key, ref?.fingerprint ?? '', restore, direction))) return
+    const opened = await pane.open(api, pkg, key, ref?.fingerprint ?? '', restore, direction)
+    if (!opened) {
+      if (opened === false && panels.includes(pane) && pane.doc) say(pane.message)
+      return
+    }
     await tick()
     if (disposed || pane !== active) return
     if (!startup) {
@@ -115,25 +124,16 @@
   }
 
   async function closePane(pane: Pane) {
-    const remaining = panels.find((item) => item !== pane)
+    const remaining = panes.close(pane)
     if (!remaining) return
-    pane.cancel()
-    panels = [remaining]
-    active = remaining
     schedule()
     await tick()
     if (!disposed && active === remaining) readers[0]?.focusText()
   }
 
   async function compare() {
-    const [first, second] = panels
-    if (second) return closePane(second)
-    const next = new Pane()
-    next.mode = first.mode
-    next.initial = { page: 0, line: 0, zoom: first.position.zoom }
-    next.position = next.initial
-    panels = [first, next]
-    active = next
+    if (panels[1]) return closePane(panels[1])
+    const next = panes.split()
     if (!treeShown) toggleTree()
     await tick()
     if (!disposed && active === next) catalog.focusSearch()
@@ -192,9 +192,8 @@
             (b) => !(b.key.id === place.key.id && b.page === place.page && b.line === place.line),
           ),
         ]
-        save()
-        say('Закладка добавлена.')
-        break
+        if (save()) say('Закладка добавлена.')
+        return
       }
       case 'Bookmarks':
         dialog.showModal()
@@ -204,6 +203,10 @@
   }
 
   onMount(watchSystemTheme)
+  onMount(() => {
+    window.addEventListener('pagehide', save)
+    return () => window.removeEventListener('pagehide', save)
+  })
   onMount(() => {
     let stop: (() => void) | undefined
     void api
@@ -218,7 +221,7 @@
       .then(async (data) => {
         if (disposed) return
         tree = data
-        primary.message = 'Выберите фрагмент слева.'
+        panes.active.message = 'Выберите фрагмент слева.'
         await tick()
         if (disposed) return
         if (saved.tree) await catalog.restore(saved.tree)
@@ -231,13 +234,13 @@
         }
       })
       .catch((e: unknown) => {
-        if (!disposed) primary.message = e instanceof Error ? e.message : String(e)
+        if (!disposed) panes.active.message = e instanceof Error ? e.message : String(e)
       })
     return () => {
       save()
       disposed = true
       stop?.()
-      for (const pane of panels) pane.cancel()
+      panes.cancel()
       clearTimeout(noticeTimer)
       clearTimeout(saveTimer)
     }
@@ -305,12 +308,12 @@
         aria-label={i ? 'Вторая рукопись' : 'Основная рукопись'}
         class:active={active === pane}
         onpointerdown={() => {
-          if (panels.includes(pane)) active = pane
+          if (panes.activate(pane)) schedule()
         }}
         onfocusin={(event) => {
           // Кнопка сравнения управляет обеими панелями, даже если фокус вернулся на нее.
           if (event.target instanceof Element && event.target.closest('.compare')) return
-          if (panels.includes(pane)) active = pane
+          if (panes.activate(pane)) schedule()
         }}
       >
         {#key pane.revision}
@@ -335,8 +338,7 @@
             allNumbers={numbers}
             initial={pane.initial}
             onposition={(p: Pane['position']) => {
-              pane.position = p
-              schedule()
+              if (pane.updatePosition(p)) schedule()
             }}
           />
         {/key}
