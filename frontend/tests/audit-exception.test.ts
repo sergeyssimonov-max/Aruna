@@ -327,10 +327,9 @@ describe('the fixed glob and minimatch tooling', () => {
     expect(vulnerableTooling('packages:\n  glob@14.0.6:\n  minimatch@11.0.10:\n')).toEqual([])
   })
 
-  it('resolves the fixed chain from all three exact installed parents', () => {
+  it('resolves the fixed chain from both exact installed glob parents', () => {
     for (const [name, version] of [
-      ['@wdio/config', '9.31.9'],
-      ['archiver-utils', '5.0.2'],
+      ['@wdio/config', '9.33.1'],
       ['mocha', '10.8.2'],
     ]) {
       for (const dir of packageCopies(name, version)) {
@@ -378,21 +377,24 @@ describe('the fixed glob and minimatch tooling', () => {
       writeFileSync(join(directory, 'skip.xml'), 'skip')
       writeFileSync(join(directory, '.hidden.xml'), 'hidden')
       writeFileSync(join(directory, 'nested', 'Çorum.xml'), 'nested')
-      for (const dir of packageCopies('archiver-utils', '5.0.2')) {
+      for (const dir of packageCopies('archiver', '8.0.0')) {
         const caller = createRequire(join(dir, 'package.json'))
-        const { expand } = caller('./file.js') as {
-          expand(options: { cwd: string; dot?: boolean }, patterns: string[]): string[]
-        }
-        expect(expand({ cwd: directory }, ['**/*.xml', '!skip.xml']).sort()).toEqual([
+        const read = createRequire(caller.resolve('readdir-glob'))
+        expect(read('minimatch/package.json').version).toBe('11.0.10')
+        const expand = (pattern: string, dot = false, ignore: string[] = []) =>
+          new Promise<string[]>((resolve, reject) => {
+            const files: string[] = []
+            caller('readdir-glob')(directory, { pattern, dot, ignore })
+              .on('match', (item: { relative: string }) => files.push(item.relative))
+              .on('error', reject)
+              .on('end', () => resolve(files.sort()))
+          })
+        expect(await expand('**/*.xml', false, ['skip.xml'])).toEqual([
           'nested/Çorum.xml',
           'one.xml',
         ])
-        expect(expand({ cwd: directory, dot: true }, ['*.xml']).sort()).toEqual([
-          '.hidden.xml',
-          'one.xml',
-          'skip.xml',
-        ])
-        expect(expand({ cwd: directory }, ['missing/*.xml'])).toEqual([])
+        expect(await expand('*.xml', true)).toEqual(['.hidden.xml', 'one.xml', 'skip.xml'])
+        expect(await expand('missing/*.xml')).toEqual([])
       }
     } finally {
       await rm(directory, { recursive: true, force: true })
@@ -406,7 +408,7 @@ describe('the fixed glob and minimatch tooling', () => {
         mkdirSync(join(directory, String(index), 'nested'), { recursive: true })
         writeFileSync(join(directory, String(index), 'nested', 'file.xml'), 'data')
       }
-      for (const dir of packageCopies('@wdio/config', '9.31.9')) {
+      for (const dir of packageCopies('@wdio/config', '9.33.1')) {
         const caller = createRequire(join(dir, 'package.json'))
         const output = execFileSync(
           process.execPath,
@@ -454,7 +456,7 @@ describe('the fixed glob and minimatch tooling', () => {
   })
 
   it('bounds globstar parent traversal patterns in the installed minimatch', () => {
-    for (const dir of packageCopies('@wdio/config', '9.31.9')) {
+    for (const dir of packageCopies('@wdio/config', '9.33.1')) {
       const glob = createRequire(createRequire(join(dir, 'package.json')).resolve('glob'))
       const result = execFileSync(
         process.execPath,
@@ -477,12 +479,12 @@ describe('the fixed glob and minimatch tooling', () => {
   })
 
   it('keeps the reviewed synchronous glob call and repository-controlled test pattern', () => {
-    for (const text of callerSources('@wdio/config', '9.31.9', 'build/node/index.js')) {
+    for (const text of callerSources('@wdio/config', '9.33.1', 'build/node/index.js')) {
       expect(text).toContain('import { sync as globSync } from "glob"')
       expect(text).toMatch(/globSync\(pattern, \{\s*cwd: rootDir,\s*matchBase: true\s*\}\)/)
     }
-    for (const text of callerSources('archiver-utils', '5.0.2', 'file.js')) {
-      expect(text).toContain('return glob.sync(pattern, options)')
+    for (const text of callerSources('archiver', '8.0.0', 'lib/core.js')) {
+      expect(text).toContain('readdirGlob(dirpath, globOptions)')
     }
     const config = readFileSync(join(FRONTEND, 'wdio.conf.ts'), 'utf8')
     expect(config.match(/specs:\s*\[[^\]]*\]/g)).toEqual(["specs: ['./e2e/**/*.e2e.ts']"])
@@ -514,7 +516,7 @@ describe('the fixed glob and minimatch tooling', () => {
       .map((file) => 'e2e/' + file)
       .sort()
     expect(expected.length).toBeGreaterThan(0)
-    for (const dir of packageCopies('@wdio/config', '9.31.9')) {
+    for (const dir of packageCopies('@wdio/config', '9.33.1')) {
       const entry = pathToFileURL(join(dir, 'build/node/index.js')).href
       const { FileSystemPathService } = (await import(entry)) as {
         FileSystemPathService: new () => { glob(pattern: string, root: string): string[] }

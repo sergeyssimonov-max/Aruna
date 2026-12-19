@@ -14,7 +14,7 @@ name = "aruna_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "=2.7.6", features = [] }
+tauri-build = { version = "=2.8.1", features = [] }
 
 [dependencies]
 aruna = { path = "../cli" }
@@ -34,12 +34,12 @@ thiserror = "=2.0.21"
 # повторяет строку ядра.
 # 16.11.2026: точечный подъем до 0.4.35; фасад остается единым для плагина и окна.
 log = "=0.4.35"
-tauri = { version = "=2.12.7", features = [] }
-tauri-plugin-log = "=2.10.1"
-tauri-plugin-dialog = "=2.8.4"
-tauri-plugin-window-state = "=2.5.0"
-tauri-plugin-wdio-webdriver = { version = "=1.5.1", optional = true }
-tauri-plugin-wdio = { version = "=1.5.1", optional = true }
+tauri = { version = "=2.13.1", features = [] }
+tauri-plugin-log = "=2.10.2"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-window-state = "=2.5.1"
+tauri-plugin-wdio-webdriver = { version = "=2.0.0", optional = true }
+tauri-plugin-wdio = { version = "=2.0.0", optional = true }
 # Типы команд и событий, порожденные из Rust вместо объявленных вторично от руки.
 # Версии закреплены точным равенством, а не кареткой: под Tauri 2 у этого
 # семейства стабильного выпуска нет — старший стабильный tauri-specta это 1.0.2
