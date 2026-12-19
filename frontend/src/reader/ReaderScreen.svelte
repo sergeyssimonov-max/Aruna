@@ -234,7 +234,10 @@
         if (saved.last) {
           const key = resolvePlace(lookup, saved.last)
           if (key) await select(key, saved.last, undefined, true)
-          else say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
+          else {
+            lastPlace = undefined
+            if (save()) say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
+          }
         }
       })
       .catch((e: unknown) => {

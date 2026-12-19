@@ -5,6 +5,7 @@ import Reader from './Reader.svelte'
 import ReaderScreen from './ReaderScreen.svelte'
 import Tree from './Tree.svelte'
 import { Panels } from './panels.svelte'
+import { readSession, sessionKey, type Place } from './session'
 import type { CthNode, FragmentDoc, FragmentRef, ReaderApi, WindowApi } from './types'
 
 // jsdom не измеряет дерево и лист. Каждый тест получает своего наблюдателя.
@@ -298,6 +299,55 @@ describe('ReaderScreen', () => {
     tree: vi.fn().mockResolvedValue(cths),
     fragment,
     savePdf: vi.fn().mockResolvedValue(undefined),
+  })
+
+  const last: Place = {
+    key: { cth: 1, id: 'old' },
+    fingerprint: 'sha',
+    label: 'KBo 3.22',
+    caption: 'KBo 3.22',
+    mode: 'both',
+    page: 1,
+    line: 0,
+    zoom: 1,
+  }
+
+  it.each([0, 2])('предупреждает только один раз при числе совпадений %i', async (count) => {
+    const pkg = '/library/pkg'
+    localStorage.setItem(sessionKey(pkg), JSON.stringify({ last, bookmarks: [last] }))
+    const fragments = Array.from({ length: count }, (_, i) =>
+      frag(String(i), { label: last.label, fingerprint: last.fingerprint }),
+    )
+    const reader = {
+      ...api(),
+      tree: vi.fn().mockResolvedValue([{ ...cths[0], fragments }, cths[1]]),
+      fragment: vi.fn(),
+    }
+    const first = render(ReaderScreen, { pkg, api: reader })
+    expect(await screen.findByText(/Прежнюю рукопись/)).toBeInTheDocument()
+    expect(readSession(pkg).last).toBeUndefined()
+    first.unmount()
+    render(ReaderScreen, { pkg, api: reader })
+    expect(await screen.findByText('CTH 81')).toBeInTheDocument()
+    expect(screen.queryByText(/Прежнюю рукопись/)).not.toBeInTheDocument()
+    expect(reader.fragment).not.toHaveBeenCalled()
+    expect(readSession(pkg).bookmarks).toEqual([last])
+  })
+
+  it('сохраняет место для повторной попытки при ошибке чтения найденной рукописи', async () => {
+    const pkg = '/library/pkg'
+    localStorage.setItem(sessionKey(pkg), JSON.stringify({ last, bookmarks: [] }))
+    const entry = frag('new', { label: last.label, fingerprint: last.fingerprint })
+    const reader = {
+      ...api(),
+      tree: vi.fn().mockResolvedValue([{ ...cths[0], fragments: [entry] }]),
+      fragment: vi.fn().mockRejectedValue(new Error('Ошибка чтения.')),
+    }
+    const view = render(ReaderScreen, { pkg, api: reader })
+    expect(await screen.findByText('Ошибка чтения.')).toBeInTheDocument()
+    window.dispatchEvent(new Event('pagehide'))
+    view.unmount()
+    expect(readSession(pkg).last).toEqual(last)
   })
 
   it('держит переключатель темы в нижней строке, даже когда документ не открыт', () => {
