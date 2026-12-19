@@ -68,7 +68,8 @@ describe('Инструменты читалки', () => {
     expect(container.querySelector('[data-k="sup"]')).toHaveTextContent('a')
     expect(screen.getByText('3′')).toBeVisible()
     const copy = 'Копировать текст страницы'
-    expect(button(copy).parentElement).toHaveClass('reading-field')
+    expect(button(copy).parentElement).toHaveClass('page-actions')
+    expect(button(copy).parentElement?.parentElement).toHaveClass('reading-field')
     await click(copy)
     expect(writeText).toHaveBeenLastCalledWith('𒀀𒉌\nḫa2a LUGAL\nnu')
     await click('Клинопись')

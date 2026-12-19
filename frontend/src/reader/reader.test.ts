@@ -225,12 +225,6 @@ describe('Reader', () => {
     expect(cu.closest('.ln')?.nextElementSibling).toHaveTextContent('a-ni-it-ta-aš LUGAL')
   })
 
-  it('держит переключатель темы в нижней строке, даже когда документ не открыт', () => {
-    render(Reader, { ...props, doc: null })
-    expect(screen.getByRole('radiogroup', { name: 'Тема оформления' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Реквизиты документа')).not.toBeInTheDocument()
-  })
-
   it('сохраняет все языки и порядок из описи в нижней строке', () => {
     const fragment = doc()
     fragment.meta.lang = 'Hit, Hat, Sum'
@@ -303,6 +297,12 @@ describe('ReaderScreen', () => {
     tree: vi.fn().mockResolvedValue(cths),
     fragment,
     savePdf: vi.fn().mockResolvedValue(undefined),
+  })
+
+  it('держит переключатель темы в нижней строке, даже когда документ не открыт', () => {
+    render(ReaderScreen, { pkg: '/p', api: api() })
+    expect(screen.getByRole('radiogroup', { name: 'Тема оформления' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Реквизиты документа')).not.toBeInTheDocument()
   })
 
   it('меняет тему окна и снимает слушатель при закрытии', async () => {

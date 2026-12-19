@@ -19,6 +19,8 @@
     onfail?: (message: string) => void
     active?: boolean
     secondary?: boolean
+    oncompare?: () => void
+    onclose?: () => void
     mode?: ReadingMode
     onmode?: (value: ReadingMode) => void
     allNumbers?: boolean
@@ -36,6 +38,8 @@
     onfail,
     active = true,
     secondary = false,
+    oncompare,
+    onclose,
     mode: chosen = 'both',
     onmode,
     allNumbers = false,
@@ -259,6 +263,30 @@
     </h1>
 
     <div class="ctl">
+      {#if !secondary && oncompare}
+        <button
+          type="button"
+          class="compare"
+          aria-label="Сравнение рукописей"
+          aria-pressed={!!onclose}
+          title={onclose ? 'Закрыть вторую панель' : 'Сравнить две рукописи'}
+          onclick={oncompare}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M12 4v16" />
+          </svg>
+        </button>
+        <span class="sep"></span>
+      {/if}
       <ReaderModes
         {mode}
         onmode={(value: ReadingMode) => {
@@ -328,30 +356,51 @@
     </div>
   </header>
   <div class="reading-field">
-    {#if page}
-      <button
-        type="button"
-        class="page-copy"
-        aria-label="Копировать текст страницы"
-        title="Копировать текст страницы"
-        disabled={!canCopy}
-        onclick={() => stage && copy(visibleText(stage))}
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          ><rect x="8" y="3" width="13" height="13" rx="1.8" /><path
-            d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
-          /></svg
-        >
-      </button>
+    {#if onclose || page}
+      <div class="page-actions">
+        {#if onclose}
+          {@const label = secondary ? 'Закрыть вторую панель' : 'Закрыть первую панель'}
+          <button type="button" aria-label={label} title={label} onclick={onclose}>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M5 5l14 14M19 5L5 19" />
+            </svg>
+          </button>
+        {/if}
+        {#if page}
+          <button
+            type="button"
+            class="page-copy"
+            aria-label="Копировать текст страницы"
+            title="Копировать текст страницы"
+            disabled={!canCopy}
+            onclick={() => stage && copy(visibleText(stage))}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              ><rect x="8" y="3" width="13" height="13" rx="1.8" /><path
+                d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
+              /></svg
+            >
+          </button>
+        {/if}
+      </div>
     {/if}
     {#key id}
       <div class="pages" tabindex="-1" bind:this={stage} {@attach wheelzoom} onscroll={report}>
@@ -384,7 +433,7 @@
       </div>
     {/key}
   </div>
-  <StatusBar {secondary} meta={doc?.meta ?? null} />
+  <StatusBar meta={doc?.meta ?? null} />
 </section>
 
 <style>
@@ -426,7 +475,7 @@
     gap: 0.25rem;
   }
   header button,
-  .page-copy {
+  .page-actions button {
     display: grid;
     place-items: center;
     width: 1.9rem;
@@ -439,16 +488,16 @@
     cursor: pointer;
   }
   header button:hover:not(:disabled),
-  .page-copy:hover:not(:disabled) {
+  .page-actions button:hover:not(:disabled) {
     background: var(--r-sel);
   }
   header button:disabled,
-  .page-copy:disabled {
+  .page-actions button:disabled {
     color: var(--r-lac);
     cursor: default;
   }
   header button:focus-visible,
-  .page-copy:focus-visible {
+  .page-actions button:focus-visible {
     outline: 1.5px solid var(--r-ink);
     outline-offset: 2px;
   }
@@ -493,10 +542,25 @@
     flex-direction: column;
     min-height: 0;
   }
+  .compare {
+    padding: 0;
+    color: var(--r-mute);
+    margin-right: 0.5rem;
+  }
+  .compare[aria-pressed='true'] {
+    background: var(--r-sel);
+    color: var(--r-ink);
+  }
   .page-copy {
-    align-self: flex-end;
+    margin-left: auto;
+  }
+  .page-actions {
+    display: flex;
     flex: none;
     margin: 0.55rem 1rem 0.15rem;
+  }
+  .page-actions button {
+    padding: 0;
     color: var(--r-mute);
   }
   .pages {

@@ -1,8 +1,7 @@
 <script lang="ts">
-  import ThemeToggle from './ThemeToggle.svelte'
   import type { FragmentMeta } from './types'
 
-  const { meta, secondary = false }: { meta: FragmentMeta | null; secondary?: boolean } = $props()
+  const { meta }: { meta: FragmentMeta | null } = $props()
 
   const dash = '–'
   const items = $derived<readonly (readonly [string, string | null])[]>(
@@ -30,21 +29,25 @@
       {/each}
     </dl>
   {/if}
-  {#if !secondary}<div class="corner"><ThemeToggle /></div>{/if}
 </footer>
 
 <style>
   .status {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    flex: none;
+    box-sizing: content-box;
+    height: 1.9rem;
     border-top: 1px solid var(--r-line);
-    padding: 0.75rem 1.5rem;
+    padding: 0.75rem var(--theme-space, 1.5rem) 0.75rem 1.5rem;
     color: var(--r-mute);
   }
   dl {
     display: flex;
-    flex-wrap: wrap;
+    white-space: nowrap;
+    overflow-x: auto;
+    align-items: center;
+    height: 100%;
     flex: 1;
     min-width: 0;
     gap: 0.15rem 1.75rem;
@@ -52,6 +55,7 @@
   }
   div {
     display: flex;
+    flex: none;
     gap: 0.45rem;
     min-width: 0;
   }
@@ -67,16 +71,9 @@
     text-overflow: ellipsis;
     user-select: text;
   }
-  dl > div:first-child dd {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .corner {
-    margin-left: auto;
-  }
   @media (max-width: 760px) {
     .status {
-      padding: 0.75rem 1rem;
+      padding-left: 1rem;
     }
   }
 </style>

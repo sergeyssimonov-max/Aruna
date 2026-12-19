@@ -2,6 +2,7 @@
   import { onMount, tick, untrack } from 'svelte'
   import { theme, watchSystemTheme } from '../theme.svelte'
   import Reader from './Reader.svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
   import Tree from './Tree.svelte'
   import { Pane } from './pane.svelte'
   import {
@@ -56,7 +57,7 @@
   function save() {
     clearTimeout(saveTimer)
     if (!ready || !catalog || disposed) return
-    const last = active.place() ?? primary.place()
+    const last = active.place() ?? panels[0].place()
     try {
       localStorage.setItem(
         sessionKey(pkg),
@@ -110,21 +111,27 @@
     void select(key, place)
   }
 
-  function compare() {
-    if (panels.length === 2) {
-      panels[1].cancel()
-      panels = [primary]
-      active = primary
-    } else {
-      const second = new Pane()
-      second.mode = primary.mode
-      second.initial = { page: 0, line: 0, zoom: primary.position.zoom }
-      second.position = second.initial
-      panels = [primary, second]
-      active = second
-      if (!treeShown) toggleTree()
-    }
+  async function closePane(pane: Pane) {
+    const remaining = panels.find((item) => item !== pane)
+    if (!remaining) return
+    pane.cancel()
+    panels = [remaining]
+    active = remaining
     schedule()
+    await tick()
+    if (!disposed && active === remaining) readers[0]?.focusText()
+  }
+
+  function compare() {
+    const [first, second] = panels
+    if (second) return void closePane(second)
+    const next = new Pane()
+    next.mode = first.mode
+    next.initial = { page: 0, line: 0, zoom: first.position.zoom }
+    next.position = next.initial
+    panels = [first, next]
+    active = next
+    if (!treeShown) toggleTree()
   }
 
   async function action(cmd: ReaderAction) {
@@ -311,6 +318,8 @@
             onfail={say}
             active={active === pane}
             secondary={i === 1}
+            oncompare={() => void action('Compare')}
+            onclose={panels.length === 2 ? () => void closePane(pane) : undefined}
             mode={pane.mode}
             onmode={(next: Pane['mode']) => {
               pane.mode = next
@@ -326,6 +335,7 @@
         {/key}
       </section>
     {/each}
+    <div class="corner"><ThemeToggle /></div>
   </main>
   <dialog bind:this={dialog} aria-label="Закладки">
     <header>Закладки<button onclick={() => dialog.close()}>Закрыть</button></header>
@@ -404,7 +414,13 @@
   .resize:focus-visible {
     outline: 1px solid var(--r-mute);
   }
+  .corner {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 0.75rem;
+  }
   main {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
@@ -416,6 +432,22 @@
     min-width: 0;
     min-height: 0;
     position: relative;
+  }
+  main > section:last-of-type {
+    --theme-space: 6.5rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .split > section + section {
+      animation: reveal 140ms ease-out;
+    }
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.65;
+    }
+    to {
+      opacity: 1;
+    }
   }
   .split > section + section {
     border-left: 1px solid var(--r-line);
@@ -472,6 +504,9 @@
     }
   }
   @media (max-width: 760px) {
+    .corner {
+      right: 1rem;
+    }
     .resize {
       display: none;
     }
