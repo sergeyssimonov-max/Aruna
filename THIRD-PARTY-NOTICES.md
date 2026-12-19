@@ -534,7 +534,7 @@ Packages: 1355 – crates 686, npm 669. Distinct licence texts: 660. Requires re
 | tiny-skia-path | 0.12.0 | crate | BSD-3-Clause | T137 |
 | tinystr | 0.8.4 | crate | Unicode-3.0 | T8 |
 | tinyvec | 1.13.3 | crate | Zlib OR Apache-2.0 OR MIT | T20, T642, T87 |
-| tokio | 1.54.1 | crate | MIT | T117 |
+| tokio | 1.54.2 | crate | MIT | T117 |
 | tokio-macros | 2.7.2 | crate | MIT | T214 |
 | tokio-util | 0.7.19 | crate | MIT | T117 |
 | toml | 0.8.2 | crate | MIT OR Apache-2.0 | T12, T25 |
@@ -8587,7 +8587,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T117
 
-SHA-256 `253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552`. Used by: tokio 1.54.1 (LICENSE), tokio-util 0.7.19 (LICENSE).
+SHA-256 `253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552`. Used by: tokio 1.54.2 (LICENSE), tokio-util 0.7.19 (LICENSE).
 
 ```text
 MIT License
