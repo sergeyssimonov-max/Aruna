@@ -150,6 +150,10 @@ it('сохраняет вторую панель и общую тему при �
   const toggle = () => screen.getByLabelText('Сравнение рукописей')
   await fireEvent.click(toggle())
   expect(toggle()).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('searchbox')).toHaveFocus()
+  toggle().focus()
+  await tick()
+  expect(screen.getByLabelText('Вторая рукопись')).toHaveClass('active')
   await fireEvent.click(screen.getByText('Two'))
   await waitFor(() => expect(container.querySelector('.active h1')).toHaveTextContent('Two'))
   const kept = container.querySelectorAll('.reader')[1]

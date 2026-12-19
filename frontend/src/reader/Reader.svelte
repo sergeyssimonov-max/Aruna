@@ -616,6 +616,8 @@
     }
     .title {
       flex-basis: calc(100% - 2.5rem);
+      min-height: 1.9rem;
+      line-height: 1.9rem;
     }
     .ctl {
       flex-wrap: wrap;

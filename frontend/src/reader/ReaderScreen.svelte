@@ -122,9 +122,9 @@
     if (!disposed && active === remaining) readers[0]?.focusText()
   }
 
-  function compare() {
+  async function compare() {
     const [first, second] = panels
-    if (second) return void closePane(second)
+    if (second) return closePane(second)
     const next = new Pane()
     next.mode = first.mode
     next.initial = { page: 0, line: 0, zoom: first.position.zoom }
@@ -132,6 +132,8 @@
     panels = [first, next]
     active = next
     if (!treeShown) toggleTree()
+    await tick()
+    if (!disposed && active === next) catalog.focusSearch()
   }
 
   async function action(cmd: ReaderAction) {
@@ -159,7 +161,7 @@
         theme.set('dark')
         break
       case 'Compare':
-        compare()
+        await compare()
         break
       case 'SearchTree':
       case 'Reveal':
@@ -300,10 +302,12 @@
         aria-label={i ? 'Вторая рукопись' : 'Основная рукопись'}
         class:active={active === pane}
         onpointerdown={() => {
-          active = pane
+          if (panels.includes(pane)) active = pane
         }}
-        onfocusin={() => {
-          active = pane
+        onfocusin={(event) => {
+          // Кнопка сравнения управляет обеими панелями, даже если фокус вернулся на нее.
+          if (event.target instanceof Element && event.target.closest('.compare')) return
+          if (panels.includes(pane)) active = pane
         }}
       >
         {#key pane.revision}
@@ -449,8 +453,15 @@
       opacity: 1;
     }
   }
-  .split > section + section {
-    border-left: 1px solid var(--r-line);
+  /* Разделитель не меняет ширину панели у порога переноса инструментов. */
+  .split > section + section::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 1px;
+    background: var(--r-line);
+    pointer-events: none;
+    z-index: 1;
   }
   .split > section.active::after {
     content: '';
