@@ -16,6 +16,8 @@
   } from './session'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
+  import { CatalogIndex } from './catalog-index'
+
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
   const saved = untrack(() => readSession(pkg))
   const primary = new Pane()
@@ -31,6 +33,7 @@
     focusSearch(): void
   }
   let tree = $state.raw<CthNode[]>([])
+  const lookup = $derived(new CatalogIndex(tree))
   let notice = $state('')
   let collapsed = $state(saved.collapsed)
   let drawer = $state(false)
@@ -93,7 +96,7 @@
     startup = false,
   ) {
     const pane = active
-    const ref = tree.find((g) => g.cth === key.cth)?.fragments.find((f) => f.id === key.id)
+    const ref = lookup.find(key)
     drawer = false
     if (!(await pane.open(api, pkg, key, ref?.fingerprint ?? '', restore, direction))) return
     await tick()
@@ -106,7 +109,7 @@
   }
 
   function jump(place: Place) {
-    const key = resolvePlace(tree, place)
+    const key = resolvePlace(lookup, place)
     if (!key) return say('Не удалось однозначно найти эту версию рукописи в библиотеке.')
     void select(key, place)
   }
@@ -222,7 +225,7 @@
         if (disposed) return
         ready = true
         if (saved.last) {
-          const key = resolvePlace(tree, saved.last)
+          const key = resolvePlace(lookup, saved.last)
           if (key) await select(key, saved.last, undefined, true)
           else say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
         }

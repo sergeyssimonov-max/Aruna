@@ -1,0 +1,73 @@
+import { expect, it } from 'vitest'
+import { CatalogIndex, catalogRows, catalogSearch } from './catalog-index'
+import { resolvePlace, type Place } from './session'
+import type { CthNode } from './types'
+
+const ref = {
+  id: 'a',
+  label: 'KBo 3.22',
+  fingerprint: 'sha',
+  lang: 'Hit, Hat',
+  corpus: null,
+  editor: 'Ḫattuša',
+  editorAliases: ['Other'],
+  year: '1997',
+}
+const tree: CthNode[] = [
+  { cth: 1, name: 'Anitta', fragments: [ref, { ...ref, id: 'b', lang: null }] },
+  { cth: 2, name: 'CTH₂', fragments: [{ ...ref, lang: 'Hit' }] },
+]
+
+it('восстанавливает точное место, не выбирая произвольный дубль после пересборки', () => {
+  const index = new CatalogIndex(tree)
+  const place: Place = {
+    key: { cth: 1, id: 'b' },
+    label: ref.label,
+    fingerprint: 'sha',
+    mode: 'both',
+    caption: '',
+    page: 0,
+    line: 0,
+    zoom: 1,
+  }
+  expect(index.find({ cth: 2, id: 'a' })).toBe(tree[1].fragments[0])
+  expect(index.find({ cth: 3, id: 'a' })).toBeUndefined()
+  for (const input of [tree, index]) {
+    expect(resolvePlace(input, place)).toEqual(place.key)
+    expect(resolvePlace(input, { ...place, key: { cth: 1, id: 'old' } })).toBeUndefined()
+    expect(resolvePlace(input, { ...place, key: { cth: 2, id: 'old' } })).toEqual({
+      cth: 2,
+      id: 'a',
+    })
+    expect(resolvePlace(input, { ...place, fingerprint: 'other' })).toBeUndefined()
+  }
+})
+
+it('сохраняет правила свертки, точного языка и совпадений заголовка', () => {
+  const search = catalogSearch(tree)
+  expect(search('lang:hat')).toEqual([{ node: tree[0], fragments: [ref] }])
+  expect(search('lang:ha')).toEqual([])
+  expect(search('anitta')[0].fragments).toBe(tree[0].fragments)
+  expect(search('cth2')[0].node.cth).toBe(2)
+  for (const q of ['hattusa', 'other', '1997']) expect(search(q)).toEqual(search(''))
+  expect(search('other1997')).toEqual([])
+})
+
+it('вычисляет видимые строки и закрепленный заголовок по границам групп', () => {
+  const groups = catalogSearch(tree)('')
+  const rows = catalogRows(groups, () => true)
+  expect(rows.length).toBe(5)
+  expect(rows.at(-1)).toBeUndefined()
+  expect(rows.at(5)).toBeUndefined()
+  expect(rows.position({ cth: 2, id: 'a' })).toBe(4)
+  expect(rows.visible(2, 5, 0).map(({ index, row }) => [index, row.kind])).toEqual([
+    [0, 'cth'],
+    [2, 'frag'],
+    [3, 'cth'],
+    [4, 'frag'],
+  ])
+  const collapsed = catalogRows(groups, (cth) => cth === 2)
+  expect(collapsed.position({ cth: 1, id: 'a' })).toBe(-1)
+  expect(collapsed.at(2)).toMatchObject({ kind: 'frag', parent: 1 })
+  expect(catalogRows([], () => true).visible(0, 0, -1)).toEqual([])
+})

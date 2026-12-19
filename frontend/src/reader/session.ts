@@ -1,3 +1,4 @@
+import type { CatalogIndex } from './catalog-index'
 import type { CthNode, FragmentKey } from './types'
 
 export const DEFAULT_TREE_WIDTH = 300
@@ -33,15 +34,27 @@ export interface Session {
 
 // Номер записи в группе действителен только внутри одной сборки.
 // После пересборки допускаем только однозначное совпадение по содержимому.
-export function resolvePlace(tree: CthNode[], place: Place): FragmentKey | undefined {
-  const group = tree.find((g) => g.cth === place.key.cth)
-  if (!group || !place.fingerprint) return
-  const matches = group.fragments.filter(
-    (f) => f.label === place.label && f.fingerprint === place.fingerprint,
-  )
-  const found =
-    matches.find((f) => f.id === place.key.id) ?? (matches.length === 1 ? matches[0] : undefined)
-  if (found) return { cth: group.cth, id: found.id }
+export function resolvePlace(
+  tree: CthNode[] | CatalogIndex,
+  place: Place,
+): FragmentKey | undefined {
+  if (!place.fingerprint) return
+  const { cth, id } = place.key
+  const group = Array.isArray(tree) ? tree.find((g) => g.cth === cth) : tree.group(cth)
+  if (!group) return
+  if (!Array.isArray(tree)) {
+    const exact = tree.find(place.key)
+    if (exact?.label === place.label && exact.fingerprint === place.fingerprint) return { cth, id }
+  }
+  let candidate: string | undefined
+  let ambiguous = false
+  for (const ref of group.fragments) {
+    if (ref.label !== place.label || ref.fingerprint !== place.fingerprint) continue
+    if (ref.id === id) return { cth, id }
+    if (candidate !== undefined) ambiguous = true
+    candidate = ref.id
+  }
+  if (!ambiguous && candidate !== undefined) return { cth, id: candidate }
 }
 
 function validPlace(p: Place) {
