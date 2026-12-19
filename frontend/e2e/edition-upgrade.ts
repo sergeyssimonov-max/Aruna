@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative, isAbsolute } from 'node:path'
 import type { BuildReport, CorpusLocation } from '../src/bindings'
-import { expectReader } from './corpus.lifecycle'
+import { expectReader, reloadReader } from './corpus.lifecycle'
 
 declare global {
   interface Window {
@@ -70,10 +70,7 @@ export function editionUpgrade(): void {
       const outcome = await browser.execute(() => window.arunaUpgrade)
       if (!outcome || 'error' in outcome) throw new Error(outcome?.error ?? 'Missing update result')
       await expectReader()
-      await browser.refresh()
-      // The driver acknowledges reload before WebKit replaces the old document.
-      await browser.waitUntil(async () => browser.execute(() => !window.arunaUpgrade))
-      await expectReader()
+      await reloadReader()
       const location = (await browser.tauri.execute(({ core }) =>
         core.invoke('corpus_location'),
       )) as CorpusLocation

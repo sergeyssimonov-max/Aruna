@@ -172,7 +172,6 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     const launch = await $('button=Запустить')
     await launch.waitForDisplayed()
     await launchReader()
-    await expectReader()
     await $('input[type="search"]').setValue('KBo 3.22')
     const fragment = await $('.frag')
     await fragment.waitForDisplayed()

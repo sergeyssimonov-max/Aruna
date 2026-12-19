@@ -1,3 +1,4 @@
+import { newReaderWindow } from './reader-window'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
@@ -35,17 +36,44 @@ async function heard(): Promise<BuildProgress[]> {
   return await browser.tauri.execute(() => window.arunaBuildProbe?.events ?? [])
 }
 
-/** A saved library goes directly to the reader, without the build report or a back button. */
+// После пересборки старое окно читалки может еще существовать.
 export async function launchReader(): Promise<void> {
   const builder = await browser.getWindowHandle()
+  const previous = new Set(await browser.getWindowHandles())
   await $('button=Запустить').click()
+  let handles: string[] = []
   let reader: string | undefined
-  await browser.waitUntil(async () => {
-    const handles = await browser.getWindowHandles()
-    reader = handles.find((handle) => handle === 'reader' || handle === 'reader-next')
-    return !!reader && !handles.includes(builder)
+  try {
+    await browser.waitUntil(async () => {
+      handles = await browser.getWindowHandles()
+      reader = newReaderWindow(builder, previous, handles)
+      return !!reader
+    })
+  } catch (cause) {
+    throw new Error(
+      `Переход из ${builder}: окна до запуска [${[...previous]}], после [${handles}]`,
+      { cause },
+    )
+  }
+  if (!reader) throw new Error('Не найдено новое окно читалки.')
+  await browser.tauri.switchWindow(reader)
+  await expectReader()
+}
+
+// WebDriver возвращает управление до замены документа в WebKit.
+export async function reloadReader(): Promise<void> {
+  await browser.execute(() => {
+    document.documentElement.dataset.beforeReload = '1'
   })
-  await browser.tauri.switchWindow(reader!)
+  await browser.refresh()
+  await browser.waitUntil(
+    () =>
+      browser.execute(
+        () => !!document.documentElement && !document.documentElement.dataset.beforeReload,
+      ),
+    { timeoutMsg: 'WebKit не заменил документ при перезагрузке читалки.' },
+  )
+  await expectReader()
 }
 
 export async function expectReader(): Promise<void> {
@@ -231,8 +259,7 @@ export function corpusLifecycle(): void {
         delete window.arunaBuildProbe
       })
       // Cancellation leaves the stop screen. A fresh load opens the preserved library.
-      await browser.refresh()
-      await expectReader()
+      await reloadReader()
       // Exercise the embedded driver's special keys across the virtualized tree.
       await $('input[type="search"]').click()
       await browser.keys('ArrowDown')
