@@ -101,6 +101,19 @@ mod tests {
     const XML: &[u8] = include_bytes!("../../../../cli/fixtures/xml/valid/typical.xml");
 
     #[test]
+    fn oversized_manuscript_opens_but_is_not_cached() {
+        // Короткие строки занимают в разобранном виде больше места, чем в XML.
+        let lines = r#"<lb lnr="1"/>a b "#.repeat(32_768);
+        let xml = format!("<AOxml><text>{lines}</text></AOxml>");
+        assert!(xml.len() < MAX_BYTES);
+        let cache = Fragments::default();
+        let first = cache.read("large", xml.as_bytes()).unwrap();
+        assert!(first.heap_bytes() > MAX_BYTES);
+        let second = cache.read("large", xml.as_bytes()).unwrap();
+        assert!(!Arc::ptr_eq(&first, &second));
+    }
+
+    #[test]
     fn concurrent_reads_share_one_result() {
         let cache = Fragments::default();
         std::thread::scope(|scope| {
