@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack, onMount } from 'svelte'
+  import { lineAt, scrollReports, centerText } from './reader-geometry'
   import ReaderModes from './ReaderModes.svelte'
   import Note from './Note.svelte'
   import ReadingRow from './ReadingRow.svelte'
@@ -80,32 +81,31 @@
   )
   let destroyed = false
 
-  function lineAt(y: number) {
-    if (!stage) return 0
-    const lines = stage.querySelectorAll<HTMLElement>('.pair')
-    let lo = 0,
-      hi = lines.length
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2)
-      if (lines[mid].getBoundingClientRect().bottom <= y) lo = mid + 1
-      else hi = mid
-    }
-    return Math.max(0, Math.min(lo, lines.length - 1))
+  const lines = $derived(stage?.getElementsByClassName('pair'))
+  const reports = scrollReports(report)
+
+  export function flushPosition() {
+    reports.flush()
   }
 
+  let previous: Position | undefined
   function report() {
-    if (!stage || !doc || destroyed) return
-    onposition?.({ page: index, line: lineAt(stage.getBoundingClientRect().top), zoom })
+    if (!stage || !lines || !doc || destroyed) return
+    const line = lineAt(lines, stage.getBoundingClientRect().top)
+    if (previous?.page === index && previous.line === line && previous.zoom === zoom) return
+    previous = { page: index, line, zoom }
+    onposition?.(previous)
   }
 
   onMount(() => {
     if (stage && start?.line) {
-      const line = stage.querySelectorAll('.pair')[start.line]
+      const line = lines?.[start.line]
       if (line)
         stage.scrollTop += line.getBoundingClientRect().top - stage.getBoundingClientRect().top
     }
     report()
     return () => {
+      reports.cancel()
       destroyed = true
     }
   })
@@ -135,18 +135,22 @@
   function anchorAt(y?: number) {
     const viewport = stage
     const anchor =
-      viewport?.querySelectorAll('.pair')[lineAt(y ?? viewport.getBoundingClientRect().top)]
+      viewport && lines
+        ? lines[lineAt(lines, y ?? viewport.getBoundingClientRect().top)]
+        : undefined
     const top = anchor?.getBoundingClientRect().top
     return () => {
-      if (viewport && anchor?.isConnected && top !== undefined)
+      if (!destroyed && viewport && anchor?.isConnected && top !== undefined)
         viewport.scrollTop += anchor.getBoundingClientRect().top - top
       report()
     }
   }
 
   async function setZoom(value: number, y?: number) {
+    const next = Math.min(Z_MAX, Math.max(Z_MIN, Math.round(value * 10) / 10))
+    if (zoom === next) return
     const restore = anchorAt(y)
-    zoom = Math.min(Z_MAX, Math.max(Z_MIN, Math.round(value * 10) / 10))
+    zoom = next
     await tick()
     restore()
   }
@@ -215,29 +219,6 @@
     }
     node.addEventListener('wheel', h, { passive: false })
     return () => node.removeEventListener('wheel', h)
-  }
-
-  // После переноса самая длинная строка может оказаться короче колонки.
-  // Сдвигаем весь лист вместе с номерами, сохраняя единый левый край строк.
-  function centerText(sheet: HTMLElement) {
-    const range = document.createRange()
-    function align() {
-      const box = sheet.getBoundingClientRect()
-      let left = Infinity
-      let right = -Infinity
-      for (const text of sheet.querySelectorAll('.cu, .t')) {
-        range.selectNodeContents(text)
-        const bounds = range.getBoundingClientRect()
-        if (!bounds.width) continue
-        left = Math.min(left, bounds.left)
-        right = Math.max(right, bounds.right)
-      }
-      const shift = left < right ? (box.left + box.right - left - right) / 2 : 0
-      sheet.style.transform = `translateX(${shift}px)`
-    }
-    const observer = new ResizeObserver(align)
-    observer.observe(sheet)
-    return () => observer.disconnect()
   }
 </script>
 
@@ -403,7 +384,13 @@
       </div>
     {/if}
     {#key id}
-      <div class="pages" tabindex="-1" bind:this={stage} {@attach wheelzoom} onscroll={report}>
+      <div
+        class="pages"
+        tabindex="-1"
+        bind:this={stage}
+        {@attach wheelzoom}
+        onscroll={reports.scroll}
+      >
         {#if doc && page}
           {#key page}
             {#if index === 0 && doc.notes?.length}
