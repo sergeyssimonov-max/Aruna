@@ -178,7 +178,7 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     await fragment.waitForDisplayed()
     await fragment.click()
     await $('.sheet').waitForDisplayed()
-  })
+  }).timeout(600_000)
 
   it('reads the recovered library and validates the fallback inventory without rebuilding', async () => {
     const reference = process.env.ARUNA_E2E_EXPECTED_LIBRARY

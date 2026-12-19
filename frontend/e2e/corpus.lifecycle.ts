@@ -45,7 +45,7 @@ export async function launchReader(): Promise<void> {
     reader = handles.find((handle) => handle === 'reader' || handle === 'reader-next')
     return !!reader && !handles.includes(builder)
   })
-  await browser.switchToWindow(reader!)
+  await browser.tauri.switchWindow(reader!)
 }
 
 export async function expectReader(): Promise<void> {
