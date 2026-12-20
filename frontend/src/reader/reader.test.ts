@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
+import { tick } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
 import ReaderScreen from './ReaderScreen.svelte'
 import Tree from './Tree.svelte'
 import { Panels } from './panels.svelte'
 import { readSession, sessionKey, type Place } from './session'
-import type { CthNode, FragmentDoc, FragmentRef, ReaderApi, WindowApi } from './types'
+import type { CthNode, FragmentDoc, FragmentRef, ReaderAction, ReaderApi, WindowApi } from './types'
 
 // jsdom не измеряет дерево и лист. Каждый тест получает своего наблюдателя.
 const disconnect = vi.fn()
@@ -252,6 +253,61 @@ describe('Reader', () => {
     expect(disconnect).toHaveBeenCalledTimes(2)
   })
 
+  it('удерживает строку одним пересчетом для серии жестов до обновления листа', async () => {
+    const onposition = vi.fn()
+    const { container } = render(Reader, { ...props, doc: doc(), onposition })
+    const page = container.querySelector<HTMLElement>('.pages')!
+    const row = container.querySelector<HTMLElement>('.pair')!
+    const box = vi
+      .spyOn(row, 'getBoundingClientRect')
+      .mockImplementation(
+        () =>
+          new DOMRect(
+            0,
+            (container
+              .querySelector<HTMLElement>('.sheet')
+              ?.style.getPropertyValue('--z')
+              .trim() === '1.4'
+              ? 45
+              : 30) - page.scrollTop,
+            60,
+            30,
+          ),
+      )
+    onposition.mockClear()
+    for (let i = 0; i < 4; i++) {
+      page.dispatchEvent(new WheelEvent('wheel', { metaKey: true, clientY: 40, deltaY: -1 }))
+    }
+    await tick()
+    await tick()
+    expect(screen.getByLabelText('Вернуть масштаб 100%')).toHaveTextContent('140%')
+    expect(page.scrollTop).toBe(15)
+    expect(onposition).toHaveBeenCalledExactlyOnceWith({ page: 0, line: 0, zoom: 1.4 })
+    // Двоичный поиск и верх строки до переноса, затем сдвиг и запись позиции.
+    expect(box.mock.calls.length).toBeLessThanOrEqual(4)
+  })
+
+  it('не переносит сдвиг и отложенные измерения на новый лист', async () => {
+    const onposition = vi.fn()
+    const { container, unmount } = render(Reader, { ...props, doc: doc(), onposition })
+    const page = container.querySelector<HTMLElement>('.pages')!
+    const zoom = screen.getByLabelText('Увеличить')
+    const next = screen.getByLabelText('Следующая страница')
+    page.scrollTop = 70
+    onposition.mockClear()
+    zoom.click()
+    next.click()
+    await tick()
+    await tick()
+    expect(page.scrollTop).toBe(0)
+    expect(onposition).toHaveBeenCalledExactlyOnceWith({ page: 1, line: 0, zoom: 1.1 })
+    onposition.mockClear()
+    zoom.click()
+    unmount()
+    await tick()
+    expect(onposition).not.toHaveBeenCalled()
+  })
+
   it('меняет масштаб и возвращает 100%', async () => {
     render(Reader, { ...props, doc: doc() })
     const reset = screen.getByRole('button', { name: 'Вернуть масштаб 100%' })
@@ -460,6 +516,229 @@ describe('ReaderScreen', () => {
     expect(panes.activate(first)).toBe(false)
     expect(panes.close(next)).toBeUndefined()
     expect(panes.active).toBe(next)
+  })
+
+  function loadSequence() {
+    const responses: {
+      resolve: (doc: FragmentDoc) => void
+      reject: (error: Error) => void
+    }[] = []
+    const entries = ['A', 'B', 'C'].map((id) => frag(id, { fingerprint: 'sha-' + id }))
+    let menu!: (cmd: ReaderAction) => void
+    const unsubscribe = vi.fn()
+    const savePdf = vi.fn<ReaderApi['savePdf']>().mockResolvedValue(undefined)
+    const reader: ReaderApi = {
+      tree: () => Promise.resolve([{ ...cths[0], fragments: entries }]),
+      fragment: () => new Promise((resolve, reject) => responses.push({ resolve, reject })),
+      savePdf,
+      menu: (handle) => {
+        menu = handle
+        return Promise.resolve(unsubscribe)
+      },
+    }
+    const pkg = '/library/pkg'
+    const view = render(ReaderScreen, { pkg, api: reader })
+    const choose = (label: string) => {
+      const row = Array.from(view.container.querySelectorAll('.frag .label')).find(
+        (node) => node.textContent === label,
+      )
+      if (!row?.parentElement) throw new Error('В дереве нет строки ' + label)
+      return fireEvent.click(row.parentElement)
+    }
+    const finish = async (n: number, id: string) => {
+      const d = doc()
+      d.key = { cth: 1, id }
+      d.label = id
+      d.pages[0].lines[0].words = [[{ k: 'syl', t: 'Текст ' + id }]]
+      responses[n].resolve(d)
+      await tick()
+      await tick()
+    }
+    const act = async (cmd: ReaderAction) => {
+      menu(cmd)
+      await tick()
+    }
+    return { ...view, responses, choose, finish, act, savePdf, pkg, unsubscribe }
+  }
+
+  it('сохраняет последний выбор, режим, цитату и PDF при ответах в обратном порядке', async () => {
+    const run = loadSequence()
+    const write = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText: write } })
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    await run.choose('B')
+    await run.choose('A')
+    await run.act('Text')
+    await run.finish(2, 'A')
+    const page = run.container.querySelector('.pages')
+    await vi.waitFor(() => expect(page).toHaveFocus())
+    await run.finish(1, 'B')
+    run.responses[0].reject(new Error('Поздний отказ.'))
+    await tick()
+    expect(run.container.querySelector('.pages')).toBe(page)
+    expect(run.container.querySelector('.sheet .cu')).toBeNull()
+    expect(run.container.querySelector('.frag[aria-selected="true"]')).toHaveTextContent('A')
+    expect(screen.queryByText('Поздний отказ.')).not.toBeInTheDocument()
+    await fireEvent.click(screen.getByLabelText(/Копировать цитату/))
+    expect(write).toHaveBeenCalledWith(expect.stringMatching(/^Текст A\nA/))
+    await fireEvent.click(screen.getByLabelText('Скачать PDF'))
+    expect(run.savePdf).toHaveBeenCalledWith(run.pkg, { cth: 1, id: 'A' })
+    await run.act('Bookmark')
+    expect(readSession(run.pkg).bookmarks[0].key.id).toBe('A')
+    await run.choose('C')
+    await run.finish(3, 'C')
+    await run.act('Back')
+    await run.finish(4, 'A')
+    expect(screen.getByText('Текст A')).toBeInTheDocument()
+    await run.act('Forward')
+    await run.finish(5, 'C')
+    expect(screen.getByText('Текст C')).toBeInTheDocument()
+  })
+
+  it.each([0, 1])(
+    'закрывает панель %i во время открытия и оставляет фокус на уцелевшем листе',
+    async (i) => {
+      const run = loadSequence()
+      await fireEvent.click(await screen.findByText('CTH 1'))
+      await run.choose('A')
+      await run.finish(0, 'A')
+      await run.act('Compare')
+      await run.choose('B')
+      await run.finish(1, 'B')
+      const sheets = run.container.querySelectorAll<HTMLElement>('.pages')
+      sheets[i].focus()
+      await tick()
+      await run.choose('C')
+      await fireEvent.click(
+        screen.getByLabelText(i ? 'Закрыть вторую панель' : 'Закрыть первую панель'),
+      )
+      await run.finish(2, 'C')
+      expect(run.container.querySelector('.pages')).toBe(sheets[1 - i])
+      expect(sheets[1 - i]).toHaveFocus()
+      await fireEvent.click(screen.getByLabelText('Следующая страница'))
+      await run.act('Bookmark')
+      expect(readSession(run.pkg).bookmarks[0]).toMatchObject({ label: i ? 'A' : 'B', page: 1 })
+      await run.act('Compare')
+      await run.choose('C')
+      await run.finish(3, 'C')
+      expect(run.container.querySelector('.active .sheet')).toHaveTextContent('Текст C')
+      run.unmount()
+      expect(run.unsubscribe).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('при позднем ответе оставляет фокус в другой панели', async () => {
+    const run = loadSequence()
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    await run.act('Compare')
+    const input = run.container.querySelector('aside input')
+    expect(input).toHaveFocus()
+    await run.finish(0, 'A')
+    expect(input).toHaveFocus()
+    expect(run.container.querySelector('main > section.active .sheet')).toBeNull()
+    expect(screen.getByText('Текст A')).toBeInTheDocument()
+  })
+
+  it('не заменяет открытую рукопись ответом с чужим ключом', async () => {
+    const run = loadSequence()
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    await run.finish(0, 'A')
+    await run.choose('B')
+    await run.finish(1, 'C')
+    expect(run.container.querySelector('h1 span')).toHaveTextContent('A')
+    expect(run.container.querySelector('.frag[aria-selected="true"]')).toHaveTextContent('A')
+    expect(run.container.querySelector('.sheet')).toHaveTextContent('Текст A')
+  })
+
+  it('обрабатывает pagehide один раз и освобождает отложенную подписку', async () => {
+    const source = api()
+    let connect!: (unsubscribe: () => void) => void
+    let command!: (cmd: ReaderAction) => void
+    source.menu = (fn) => {
+      command = fn
+      return new Promise((resolve) => (connect = resolve))
+    }
+    const stop = vi.fn()
+    const view = render(ReaderScreen, { pkg: '/p', api: source })
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    const stringify = vi.spyOn(JSON, 'stringify')
+    const write = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      window.dispatchEvent(new Event('pagehide'))
+      const saves = stringify.mock.calls.filter(
+        ([data]) =>
+          typeof data === 'object' && data !== null && 'tree' in data && 'bookmarks' in data,
+      )
+      expect(write).toHaveBeenCalledOnce()
+      expect(saves).toHaveLength(1)
+    } finally {
+      write.mockRestore()
+      stringify.mockRestore()
+      view.unmount()
+    }
+    connect(stop)
+    await tick()
+    expect(stop).toHaveBeenCalledOnce()
+    command('Compare')
+    expect(view.container.querySelector('.reader')).toBeNull()
+  })
+
+  it.each(['Text', 'Both'] as const)(
+    'учитывает выбор %s во время восстановления',
+    async (choice) => {
+      const pkg = '/library/pkg'
+      const place: Place = {
+        ...last,
+        key: { cth: 1, id: 'A' },
+        label: 'A',
+        fingerprint: 'sha-A',
+        mode: 'signs',
+        page: 0,
+      }
+      localStorage.setItem(sessionKey(pkg), JSON.stringify({ last: place, bookmarks: [place] }))
+      const run = loadSequence()
+      await vi.waitFor(() => expect(run.responses).toHaveLength(1))
+      await run.act(choice)
+      await run.finish(0, 'A')
+      expect(Boolean(run.container.querySelector('.sheet .cu'))).toBe(choice === 'Both')
+      expect(run.container.querySelector('.sheet .t')).toHaveTextContent('Текст A')
+    },
+  )
+
+  it('пропускает устаревшие запросы одного такта до вызова ядра', async () => {
+    const pane = new Panels().active
+    const source = api()
+    const open = vi.fn().mockResolvedValue(doc())
+    source.fragment = open
+    const first = pane.open(source, '/p', { cth: 1, id: 'B' }, 'sha-B')
+    const second = pane.open(source, '/p', doc().key, 'sha-A')
+    await Promise.all([first, second])
+    expect(open).toHaveBeenCalledExactlyOnceWith('/p', doc().key)
+    expect(pane.doc?.label).toBe('KBo 3.22')
+    expect(pane.previous('Back')).toBeUndefined()
+  })
+
+  it('не показывает отказ PDF от уже закрытой панели', async () => {
+    const run = loadSequence()
+    let reject!: (e: Error) => void
+    const saving = new Promise<void>((_, no) => {
+      reject = no
+    })
+    run.savePdf.mockReturnValueOnce(saving)
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    await run.finish(0, 'A')
+    await fireEvent.click(screen.getByLabelText('Скачать PDF'))
+    await run.act('Compare')
+    await fireEvent.click(screen.getByLabelText('Закрыть первую панель'))
+    expect(run.savePdf).toHaveBeenCalledOnce()
+    reject(new Error('Ошибка экспорта A.'))
+    await saving.catch(() => undefined)
+    await tick()
+    expect(screen.queryByText('Ошибка экспорта A.')).not.toBeInTheDocument()
   })
 
   it('записывает состояние при уходе со страницы один раз и снимает слушатель', async () => {

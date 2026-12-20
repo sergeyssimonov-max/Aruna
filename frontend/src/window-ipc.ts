@@ -12,7 +12,7 @@ export function windowActions(state: WindowState) {
 
     void events.buildProgress
       .listen((event) => {
-        state.advance(event.payload)
+        if (!gone) state.advance(event.payload)
       })
       .then((stop) => {
         if (gone) {
@@ -22,7 +22,7 @@ export function windowActions(state: WindowState) {
         }
       })
       .catch(() => {
-        state.trouble = 'Не удалось получать сообщения о ходе сборки.'
+        if (!gone) state.trouble = 'Не удалось получать сообщения о ходе сборки.'
       })
 
     return () => {
@@ -80,6 +80,7 @@ export function windowActions(state: WindowState) {
         void refresh(located.data.package, reading)
       }
     } catch {
+      if (reading !== revision) return
       state.trouble = 'Не удалось прочитать сведения о пакете.'
       state.screen = { kind: 'unreadable' }
     }
@@ -98,7 +99,7 @@ export function windowActions(state: WindowState) {
 
   async function build(chosen: string | null, updatePath?: string): Promise<void> {
     if (state.launching) return
-    revision++
+    const building = ++revision
     const previous =
       updatePath !== undefined && state.screen.kind === 'present' ? state.screen : null
     function failed(failure: import('./bindings').BuildFailure) {
@@ -118,11 +119,13 @@ export function windowActions(state: WindowState) {
         updatePath === undefined
           ? await commands.buildCorpus(chosen)
           : await commands.buildUpdate(updatePath)
+      if (building !== revision) return
       if (built.status === 'ok') {
         state.finish(built.data.job)
         // Итоги сборки дает отчет. Разбивку и пояснения читаем из того пакета,
         // который только что опубликован, в том числе при выборе другой папки.
         const overview = await commands.corpusOverview(built.data.package).catch(() => null)
+        if (building !== revision) return
         const summary = overview?.status === 'ok' ? overview.data : null
         state.edition = summary?.edition ?? null
         state.screen = {
@@ -135,6 +138,7 @@ export function windowActions(state: WindowState) {
         failed(built.error)
       }
     } catch (error: unknown) {
+      if (building !== revision) return
       // Опоздавшие события этого прогона возможны и после обрыва моста.
       failed({
         code: 'broken',
@@ -144,7 +148,7 @@ export function windowActions(state: WindowState) {
         cancelled: false,
       })
     } finally {
-      state.stopping = false
+      if (building === revision) state.stopping = false
     }
   }
 
@@ -174,10 +178,12 @@ export function windowActions(state: WindowState) {
    * вовсе.
    */
   async function stop(): Promise<void> {
+    const stopping = revision
     state.stopping = true
     try {
       await commands.cancelBuild()
     } catch {
+      if (stopping !== revision || !state.stopping) return
       // `cancel_build` в Rust возвращает unit и отказать не может, так что
       // сюда попадает только сорванный вызов – а значит, никто ничего не
       // просил, и кнопка обязана вернуться.
@@ -198,7 +204,7 @@ export function windowActions(state: WindowState) {
     } catch {
       if (launching === revision) state.trouble = 'Не удалось открыть читалку.'
     } finally {
-      state.launching = false
+      if (launching === revision) state.launching = false
     }
   }
 

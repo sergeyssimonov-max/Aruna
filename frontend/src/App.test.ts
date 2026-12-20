@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { tick } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.svelte'
+import { WindowState } from './window-state.svelte'
+import { windowActions } from './window-ipc'
 import { STATS_SAMPLE } from './stats'
 import type {
   BuildFailure,
@@ -1604,6 +1606,32 @@ it('снимает подписку на прогресс при каждом з
   second.unmount()
 
   await vi.waitFor(() => expect(unlisten).toHaveBeenCalledTimes(2))
+})
+
+it('игнорирует события и результат сборки после закрытия окна', async () => {
+  const state = new WindowState()
+  const actions = windowActions(state)
+  const pending = deferred<ReturnType<typeof ok<BuildReport>>>()
+  buildCorpus.mockReturnValueOnce(pending.promise)
+  const close = actions.subscribe()
+  const result = actions.build(null)
+  close()
+  emit(tock())
+  pending.settle(ok(report()))
+  await result
+  expect(state.screen).toMatchObject({ kind: 'building', progress: null })
+  expect(corpusOverview).not.toHaveBeenCalled()
+  expect(unlisten).toHaveBeenCalledOnce()
+})
+
+it('не сообщает об устаревшем отказе подписки после закрытия окна', async () => {
+  const state = new WindowState()
+  listen.mockRejectedValueOnce(new Error('Нет окна.'))
+  const close = windowActions(state).subscribe()
+  close()
+  await tick()
+  await tick()
+  expect(state.trouble).toBeNull()
 })
 
 it('снимает подписку даже при регистрации после закрытия окна', async () => {

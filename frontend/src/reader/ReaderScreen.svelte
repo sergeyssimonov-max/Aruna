@@ -24,7 +24,6 @@
   panes.active.message = 'Читаю корпус…'
   const panels = $derived(panes.items)
   const active = $derived(panes.active)
-  const readers = $state<{ focusText(): void; flushPosition(): void }[]>([])
   let catalog: {
     snapshot(): TreeState
     restore(state: TreeState): Promise<void>
@@ -62,7 +61,7 @@
   function save() {
     clearTimeout(saveTimer)
     if (!ready || !catalog || disposed) return
-    for (const reader of readers) reader?.flushPosition()
+    for (const pane of panels) pane.reader?.flushPosition()
     clearTimeout(saveTimer)
     const last = active.place() ?? panels.find((p) => p.doc)?.place()
     if (last?.fingerprint) lastPlace = last
@@ -103,7 +102,7 @@
     startup = false,
   ) {
     const pane = active
-    readers[panels.indexOf(pane)]?.flushPosition()
+    pane.reader?.flushPosition()
     const ref = lookup.find(key)
     drawer = false
     const opened = await pane.open(api, pkg, key, ref?.fingerprint ?? '', restore, direction)
@@ -112,9 +111,9 @@
       return
     }
     await tick()
-    if (disposed || pane !== active) return
+    if (disposed || pane !== active || pane.selected !== key) return
     if (!startup) {
-      readers[panels.indexOf(pane)]?.focusText()
+      pane.reader?.focusText()
       if (restore) await catalog.revealSelected()
     }
     schedule()
@@ -131,7 +130,7 @@
     if (!remaining) return
     schedule()
     await tick()
-    if (!disposed && active === remaining) readers[0]?.focusText()
+    if (!disposed && active === remaining) remaining.reader?.focusText()
   }
 
   async function compare() {
@@ -187,7 +186,7 @@
         break
       }
       case 'Bookmark': {
-        readers[panels.indexOf(active)]?.flushPosition()
+        active.reader?.flushPosition()
         const place = active.place()
         if (!place?.fingerprint) return say('Сначала откройте рукопись.')
         bookmarks = [
@@ -207,10 +206,6 @@
   }
 
   onMount(watchSystemTheme)
-  onMount(() => {
-    window.addEventListener('pagehide', save)
-    return () => window.removeEventListener('pagehide', save)
-  })
   onMount(() => {
     let stop: (() => void) | undefined
     void api
@@ -255,9 +250,11 @@
 
   async function pdf(pane: Pane) {
     if (!pane.doc) return
+    const revision = pane.revision
     try {
       await api.savePdf(pkg, pane.doc.key)
     } catch (e) {
+      if (!panels.includes(pane) || pane.revision !== revision) return
       say(e instanceof Error ? e.message : String(e))
     }
   }
@@ -325,7 +322,7 @@
       >
         {#key pane.revision}
           <Reader
-            bind:this={readers[i]}
+            bind:this={pane.reader}
             doc={pane.doc}
             message={pane.message}
             {treeShown}

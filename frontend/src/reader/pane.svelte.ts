@@ -1,3 +1,4 @@
+import { tick } from 'svelte'
 import type { FragmentDoc, FragmentKey, ReaderApi } from './types'
 import type { Mode, Place, Position } from './session'
 
@@ -5,7 +6,10 @@ export class Pane {
   doc = $state.raw<FragmentDoc | null>(null)
   message = $state('Выберите фрагмент слева.')
   selected = $state.raw<FragmentKey | null>(null)
-  mode = $state<Mode>('both')
+  // Компонент привязан к панели и сохраняется при смене ее номера.
+  reader?: { focusText(): void; flushPosition(): void }
+  private layer = $state<Mode>('both')
+  private modeRevision = 0
   initial = $state.raw<Position>({ page: 0, line: 0, zoom: 1 })
   position = this.initial
   fingerprint = ''
@@ -13,6 +17,16 @@ export class Pane {
   private ticket = 0
   private back: Place[] = []
   private forward: Place[] = []
+
+  get mode() {
+    return this.layer
+  }
+
+  set mode(value: Mode) {
+    // Даже явный выбор уже показанного слоя важнее сохраненного режима.
+    this.modeRevision++
+    this.layer = value
+  }
 
   place(): Place | undefined {
     const d = this.doc
@@ -63,11 +77,19 @@ export class Pane {
     direction?: 'Back' | 'Forward',
   ) {
     const request = ++this.ticket
+    const modeRevision = this.modeRevision
     this.selected = key
     if (!this.doc) this.message = 'Открываю…'
     try {
+      // До обновления дерева выбор может измениться несколько раз.
+      // Уже переданный ядру запрос завершается независимо от панели.
+      await tick()
+      if (request !== this.ticket) return
       const doc = await api.fragment(pkg, key)
       if (request !== this.ticket) return
+      if (doc.key.cth !== key.cth || doc.key.id !== key.id || doc.cth !== key.cth) {
+        throw new Error('Из библиотеки получена другая рукопись.')
+      }
       const current = this.place()
       if (direction === 'Back') this.back.pop()
       else if (direction === 'Forward') this.forward.pop()
@@ -83,7 +105,7 @@ export class Pane {
       this.initial = { page, line, zoom: restore?.zoom ?? this.position.zoom }
       this.position = this.initial
       this.fingerprint = fingerprint
-      if (restore) this.mode = restore.mode
+      if (restore && this.modeRevision === modeRevision) this.mode = restore.mode
       this.doc = doc
       this.message = ''
       this.revision++

@@ -117,9 +117,12 @@
   async function go(d: number, bottom = false) {
     const i = index + d
     if (!doc || i < 0 || i > lastIndex) return
+    reports.cancel()
     pos = { id, i }
+    const target = pos
     await tick()
-    if (stage) stage.scrollTop = bottom ? stage.scrollHeight : 0
+    if (destroyed || !stage || pos !== target || target.id !== id) return
+    stage.scrollTop = bottom ? stage.scrollHeight : 0
     report()
   }
 
@@ -130,29 +133,31 @@
     else stage.scrollTop += d * stage.clientHeight * 0.9
   }
 
-  // При смене слоя или масштаба удерживаем строку под указателем
-  // или у верхнего края листа, даже если изменились все переносы.
-  function anchorAt(y?: number) {
+  // До следующего обновления DOM у всего ряда жестов один исходный лист.
+  // Снимаем положение строки один раз и восстанавливаем после последнего изменения.
+  let anchoring = false
+  async function keepLine(y?: number) {
+    if (anchoring || !stage || !lines || destroyed) return
     const viewport = stage
-    const anchor =
-      viewport && lines
-        ? lines[lineAt(lines, y ?? viewport.getBoundingClientRect().top)]
-        : undefined
+    const sheet = page
+    const anchor = lines[lineAt(lines, y ?? viewport.getBoundingClientRect().top)]
     const top = anchor?.getBoundingClientRect().top
-    return () => {
-      if (!destroyed && viewport && anchor?.isConnected && top !== undefined)
-        viewport.scrollTop += anchor.getBoundingClientRect().top - top
-      report()
+    anchoring = true
+    await tick()
+    anchoring = false
+    if (destroyed || viewport !== stage || sheet !== page) return
+    if (anchor?.isConnected && top !== undefined) {
+      const shift = anchor.getBoundingClientRect().top - top
+      if (shift) viewport.scrollTop += shift
     }
+    report()
   }
 
-  async function setZoom(value: number, y?: number) {
+  function setZoom(value: number, y?: number) {
     const next = Math.min(Z_MAX, Math.max(Z_MIN, Math.round(value * 10) / 10))
     if (zoom === next) return
-    const restore = anchorAt(y)
     zoom = next
-    await tick()
-    restore()
+    void keepLine(y)
   }
 
   // Оба источника выбора слоя – меню macOS и кнопки читалки.
@@ -160,8 +165,7 @@
   $effect.pre(() => {
     if (previousMode === mode) return
     previousMode = mode
-    const restore = anchorAt()
-    void tick().then(restore)
+    untrack(() => void keepLine())
   })
 
   function onkeydown(e: KeyboardEvent) {
@@ -187,13 +191,13 @@
         break
       case '+':
       case '=':
-        void setZoom(zoom + 0.1)
+        setZoom(zoom + 0.1)
         break
       case '-':
-        void setZoom(zoom - 0.1)
+        setZoom(zoom - 0.1)
         break
       case '0':
-        void setZoom(1)
+        setZoom(1)
         break
       default:
         return
@@ -215,7 +219,7 @@
     const h = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
       e.preventDefault()
-      if (e.deltaY) void setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1), e.clientY)
+      if (e.deltaY) setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1), e.clientY)
     }
     node.addEventListener('wheel', h, { passive: false })
     return () => node.removeEventListener('wheel', h)
