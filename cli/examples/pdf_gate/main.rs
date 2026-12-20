@@ -115,15 +115,10 @@ fn build(zip: &Path, fonts: &Path, destination: &Path) -> bool {
     };
     let cancel = Cancel::new();
     let started = Instant::now();
-    let built = export::build(
-        zip,
-        destination,
-        aruna::SOURCE_LABEL,
-        &fonts,
-        &Job::new(&clock, &cancel),
-    );
+    // Издание определяется по байтам архива, как в окне при локальной сборке.
+    let built = export::build_local_with_path(zip, destination, &fonts, &Job::new(&clock, &cancel));
     let whole = started.elapsed().as_secs_f64();
-    let built = match built {
+    let (built, root) = match built {
         Ok(b) => b,
         Err(e) => {
             println!("FAILED {e}");
@@ -131,11 +126,7 @@ fn build(zip: &Path, fonts: &Path, destination: &Path) -> bool {
         }
     };
     let phase = clock.phase.lock().expect("unpoisoned").unwrap_or(0.0);
-    let (files, sum) = package_sum(
-        &aruna::editions::library_paths(destination)
-            .expect("read library paths")
-            .0,
-    );
+    let (files, sum) = package_sum(&root);
     println!("phase_seconds {phase:.1}");
     println!("build_seconds {whole:.1}");
     println!("documents {}", built.documents);
@@ -145,6 +136,32 @@ fn build(zip: &Path, fonts: &Path, destination: &Path) -> bool {
     );
     println!("package {sum} {files}");
     true
+}
+
+#[cfg(test)]
+#[path = "../../tests/support/mod.rs"]
+mod support;
+
+#[test]
+fn gate_does_not_invent_provenance() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let zip = support::archive(
+        &dir.path().join("local.zip"),
+        &[(
+            "root/CTH 5_XML_HFR/KBo 1.1.xml",
+            support::manuscript("KBo 1.1", "FB", "2017-03-28"),
+        )],
+    );
+    let destination = dir.path().join("output");
+    assert!(build(&zip, &support::fonts_dir(), &destination));
+    let bytes = std::fs::read(destination.join(export::PACKAGE).join(export::MANIFEST))?;
+    let manifest: serde_json::Value = serde_json::from_slice(&bytes)?;
+    assert_eq!(
+        manifest["source"]["label"],
+        "Local archive; edition not identified"
+    );
+    assert!(manifest["source"]["zenodo"].is_null());
+    Ok(())
 }
 
 /// The sum of 6.7: every file, sorted by its path's bytes (`LC_ALL=C`),
