@@ -155,7 +155,9 @@ name = "aruna-desktop"
 version = "4.0.4"
 dependencies = [
  "aruna",
+ "block2",
  "log",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "specta",
