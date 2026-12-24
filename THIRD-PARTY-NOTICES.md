@@ -704,7 +704,7 @@ Packages: 1356 – crates 686, npm 670. Distinct licence texts: 661. Requires re
 | zerotrie | 0.2.5 | crate | Unicode-3.0 | T8 |
 | zerovec | 0.11.8 | crate | Unicode-3.0 | T8 |
 | zerovec-derive | 0.11.6 | crate | Unicode-3.0 | T8 |
-| zip | 9.10.0 | crate | MIT | T350 |
+| zip | 9.10.1 | crate | MIT | T350 |
 | zlib-rs | 0.6.10 | crate | Zlib | T597 |
 | zmij | 1.0.23 | crate | MIT | T2 |
 | zune-core | 0.5.3 | crate | MIT OR Apache-2.0 OR Zlib | T9, T171, T170 |
@@ -20908,7 +20908,7 @@ copy of the Program in return for a fee.
 
 ### T350
 
-SHA-256 `58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79`. Used by: zip 9.10.0 (LICENSE).
+SHA-256 `58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79`. Used by: zip 9.10.1 (LICENSE).
 
 ```text
 The MIT License (MIT)
