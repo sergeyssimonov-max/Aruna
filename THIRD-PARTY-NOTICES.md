@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1355 – crates 686, npm 669. Distinct licence texts: 660. Requires review: 141.
+Packages: 1356 – crates 686, npm 670. Distinct licence texts: 661. Requires review: 141.
 
 ## Packages
 
@@ -1000,9 +1000,12 @@ Packages: 1355 – crates 686, npm 669. Distinct licence texts: 660. Requires re
 | dom-accessibility-api | 0.5.16 | npm | MIT | T109 |
 | dom-accessibility-api | 0.6.3 | npm | MIT | T109 |
 | dom-serializer | 2.0.0 | npm | MIT | T463 |
+| dom-serializer | 3.2.0 | npm | MIT | T661 |
 | domelementtype | 2.3.0 | npm | BSD-2-Clause | T28 |
+| domelementtype | 3.0.0 | npm | BSD-2-Clause | T28 |
 | domhandler | 5.0.3 | npm | BSD-2-Clause | T28 |
-| domutils | 3.2.2 | npm | BSD-2-Clause | T28 |
+| domhandler | 6.0.1 | npm | BSD-2-Clause | T28 |
+| domutils | 4.1.2 | npm | BSD-2-Clause | T28 |
 | dotenv | 17.4.2 | npm | BSD-2-Clause | T404 |
 | easy-table | 1.2.0 | npm | MIT | requires review |
 | edge-paths | 3.0.5 | npm | MIT | T604 |
@@ -1012,9 +1015,8 @@ Packages: 1355 – crates 686, npm 669. Distinct licence texts: 660. Requires re
 | emoji-regex | 8.0.0 | npm | MIT | T33 |
 | encoding-sniffer | 0.2.1 | npm | MIT | T222 |
 | entities | 4.5.0 | npm | BSD-2-Clause | T28 |
-| entities | 6.0.1 | npm | BSD-2-Clause | T28 |
 | entities | 7.0.1 | npm | BSD-2-Clause | T28 |
-| entities | 8.0.0 | npm | BSD-2-Clause | T28 |
+| entities | 9.0.0 | npm | BSD-2-Clause | T28 |
 | error-ex | 1.3.4 | npm | MIT | T149 |
 | es-module-lexer | 2.3.2 | npm | MIT | T442 |
 | esbuild | 0.28.2 | npm | MIT | T521 |
@@ -1202,8 +1204,7 @@ Packages: 1355 – crates 686, npm 669. Distinct licence texts: 660. Requires re
 | parse-ms | 4.0.0 | npm | MIT | T4 |
 | parse5-htmlparser2-tree-adapter | 7.1.0 | npm | MIT | T62 |
 | parse5-parser-stream | 7.1.2 | npm | MIT | T62 |
-| parse5 | 7.3.0 | npm | MIT | T62 |
-| parse5 | 8.0.1 | npm | MIT | T62 |
+| parse5 | 8.1.1 | npm | MIT | T62 |
 | path-exists | 4.0.0 | npm | MIT | T13 |
 | path-exists | 5.0.0 | npm | MIT | T4 |
 | path-key | 3.1.1 | npm | MIT | T13 |
@@ -3985,7 +3986,7 @@ SHA-256 `a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9`. Used
 
 ### T28
 
-SHA-256 `cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164`. Used by: cheerio-select 2.1.0 (LICENSE), css-select 5.2.2 (LICENSE), css-what 8.1.0 (LICENSE), domelementtype 2.3.0 (LICENSE), domhandler 5.0.3 (LICENSE), domutils 3.2.2 (LICENSE), entities 4.5.0 (LICENSE), entities 6.0.1 (LICENSE), entities 7.0.1 (LICENSE), entities 8.0.0 (LICENSE), nth-check 2.1.1 (LICENSE).
+SHA-256 `cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164`. Used by: cheerio-select 2.1.0 (LICENSE), css-select 5.2.2 (LICENSE), css-what 8.1.0 (LICENSE), domelementtype 2.3.0 (LICENSE), domelementtype 3.0.0 (LICENSE), domhandler 5.0.3 (LICENSE), domhandler 6.0.1 (LICENSE), domutils 4.1.2 (LICENSE), entities 4.5.0 (LICENSE), entities 7.0.1 (LICENSE), entities 9.0.0 (LICENSE), nth-check 2.1.1 (LICENSE).
 
 ```text
 Copyright (c) Felix Böhm
@@ -5889,7 +5890,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T62
 
-SHA-256 `8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d`. Used by: parse5-htmlparser2-tree-adapter 7.1.0 (LICENSE), parse5-parser-stream 7.1.2 (LICENSE), parse5 7.3.0 (LICENSE), parse5 8.0.1 (LICENSE).
+SHA-256 `8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d`. Used by: parse5-htmlparser2-tree-adapter 7.1.0 (LICENSE), parse5-parser-stream 7.1.2 (LICENSE), parse5 8.1.1 (LICENSE).
 
 ```text
 Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
@@ -42059,4 +42060,18 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### T661
+
+SHA-256 `fd495b1bdd024995c6b3bd612584a4e37513250317bb5a6586f62c7756f9aff1`. Used by: dom-serializer 3.2.0 (LICENSE).
+
+```text
+Copyright © 2022 The Cheerio contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```

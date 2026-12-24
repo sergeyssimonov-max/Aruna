@@ -14,6 +14,17 @@ minimumReleaseAgeExclude:
   - '@wdio/tauri-service@2.0.0'
 
 overrides:
+  # В тестовой цепочке WebdriverIO → Cheerio четыре родителя требуют domutils 3.x.
+  # Исправления GHSA-qx47-vpjg-465w и связанных отказов появились в 4.1.0.
+  # Снять закрепления, когда все четыре родителя разрешат исправленный domutils.
+  # Удалить патч вместе с переходом обоих селекторов на isTag из domhandler.
+  'cheerio@1.2.0>domutils': '4.1.2'
+  'cheerio-select@2.1.0>domutils': '4.1.2'
+  'css-select@5.2.2>domutils': '4.1.2'
+  'htmlparser2@10.1.0>domutils': '4.1.2'
+  # GHSA-wp8c-jm64-5g84 затрагивает обе линии parse5 в Cheerio и jsdom.
+  # Снять, когда оба дерева без подмены разрешатся в parse5 >=8.1.1.
+  'parse5@>=7 <8.1.1': '8.1.1'
   # Обе зависимости Cheerio ограничены css-what 6.x. Исправления GHSA-4x64-245j-54h4,
   # GHSA-2xp8-p559-r942 и GHSA-9j36-46c5-8qff доступны с 8.1.0.
   'cheerio-select@2.1.0>css-what': '8.1.0'
@@ -28,3 +39,4 @@ overrides:
 patchedDependencies:
   picomatch@2.3.2: patches/picomatch@2.3.2.patch
   picomatch@4.0.7: patches/picomatch@4.0.7.patch
+  domutils@4.1.2: patches/domutils@4.1.2.patch
