@@ -6,6 +6,25 @@ pub(super) fn startup_font_check_failed(fonts: tauri::State<crate::FontResources
     fonts.failed()
 }
 
+#[cfg(all(feature = "e2e", not(test)))]
+#[tauri::command]
+#[specta::specta]
+pub(super) async fn e2e_open_builder(app: tauri::AppHandle) -> Result<(), String> {
+    crate::menu::open_builder(&app).map_err(|error| error.to_string())
+}
+
+#[cfg(all(feature = "e2e", not(test)))]
+#[tauri::command]
+#[specta::specta]
+pub(super) async fn e2e_window_size(window: tauri::Window) -> Result<(u32, u32), String> {
+    let scale = window.scale_factor().map_err(|error| error.to_string())?;
+    let size = window
+        .outer_size()
+        .map_err(|error| error.to_string())?
+        .to_logical(scale);
+    Ok((size.width, size.height))
+}
+
 // При обычном запуске восстанавливаем читалку в основном окне.
 #[tauri::command]
 #[specta::specta]

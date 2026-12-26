@@ -27,27 +27,40 @@ pub(super) fn said(error: impl std::fmt::Display) -> String {
 /// написание ее аргумента и форма ответа не могут разойтись между Rust и
 /// TypeScript – раньше их держала внимательность и один файл образцов.
 pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
+    // Только драйвер E2E вызывает обработчик меню без эмуляции нажатий в macOS.
+    // Тесты контракта и генератор bindings всегда проверяют обычный набор команд.
+    macro_rules! window_commands {
+        ($($extra:ident),*) => {
+            tauri_specta::collect_commands![
+                startup::startup_font_check_failed,
+                startup::reader_window,
+                startup::launch_reader,
+                inventory::corpus_location,
+                reader::corpus_tree,
+                reader::corpus_fragment,
+                reader::save_pdf,
+                read::corpus_stats,
+                read::corpus_overview,
+                read::corpus_edition,
+                build::corpus_update,
+                build::build_update,
+                read::corpus_xml,
+                build::build_corpus,
+                build::cancel_build,
+                $(startup::$extra),*
+            ]
+        };
+    }
+    #[cfg(all(feature = "e2e", not(test)))]
+    let commands = window_commands!(e2e_open_builder, e2e_window_size);
+    #[cfg(any(not(feature = "e2e"), test))]
+    let commands = window_commands!();
+
     tauri_specta::Builder::<tauri::Wry>::new()
         // Keep the status-tagged errors and shared DTOs used by the window.
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
         .disable_serde_phases()
-        .commands(tauri_specta::collect_commands![
-            startup::startup_font_check_failed,
-            startup::reader_window,
-            startup::launch_reader,
-            inventory::corpus_location,
-            reader::corpus_tree,
-            reader::corpus_fragment,
-            reader::save_pdf,
-            read::corpus_stats,
-            read::corpus_overview,
-            read::corpus_edition,
-            build::corpus_update,
-            build::build_update,
-            read::corpus_xml,
-            build::build_corpus,
-            build::cancel_build
-        ])
+        .commands(commands)
         .events(tauri_specta::collect_events![
             BuildProgress,
             crate::menu::ReaderAction

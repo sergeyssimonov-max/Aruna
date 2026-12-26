@@ -15,13 +15,16 @@ import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
 
-const readerPackage = (window as Window & { __ARUNA_READER_PACKAGE__?: string })
-  .__ARUNA_READER_PACKAGE__
+// Роль окна задается при его создании в Tauri и не зависит от навигации.
+const native = window as Window & {
+  __ARUNA_READER_PACKAGE__?: string
+  __ARUNA_BUILDER__?: boolean
+}
 
 mount(App, {
   props: {
-    readerPackage,
-    mode: new URLSearchParams(location.search).has('rebuild') ? 'rebuild' : 'startup',
+    readerPackage: native.__ARUNA_READER_PACKAGE__,
+    mode: native.__ARUNA_BUILDER__ === true ? 'rebuild' : 'startup',
   },
   target: document.getElementById('app')!,
 })

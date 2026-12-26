@@ -4,7 +4,13 @@ import type { CorpusLocation } from '../src/bindings'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { editionUpgrade } from './edition-upgrade'
-import { corpusLifecycle, expectReader, filesBelow, launchReader } from './corpus.lifecycle'
+import {
+  corpusLifecycle,
+  expectReader,
+  filesBelow,
+  launchReader,
+  reloadReader,
+} from './corpus.lifecycle'
 
 /**
  * Версия, которую приложение обязано о себе сообщать.
@@ -164,13 +170,25 @@ else if (process.env.ARUNA_E2E_CORPUS_CACHE) corpusLifecycle()
 if (process.env.ARUNA_E2E_CRASH_STATE) {
   it('launches the reader from the rebuild screen in the native window', async () => {
     await expectReader()
-    await browser.execute(() => {
-      const url = new URL(location.href)
-      url.searchParams.set('rebuild', '')
-      location.href = url.href
-    })
+    // Прежний адрес пересборки не должен превращать читалку в окно сборки.
+    await browser.execute(() => history.replaceState(null, '', '?rebuild'))
+    await reloadReader()
+    await expect($('button=Запустить')).not.toExist()
+    const reader = await browser.getWindowHandle()
+    await browser.tauri.execute(({ core }) => core.invoke('e2e_open_builder'))
+    await browser.waitUntil(async () => (await browser.getWindowHandles()).includes('builder'))
+    await browser.tauri.switchWindow('builder')
+    expect(await browser.getWindowHandle()).not.toBe(reader)
+    await $('#app').waitForExist()
+    // Размер рамки включает системный заголовок, в отличие от innerHeight.
+    const size = () => browser.tauri.execute(({ core }) => core.invoke('e2e_window_size'))
+    const initial = await size()
+    expect(initial).toEqual([800, 600])
     const launch = await $('button=Запустить')
     await launch.waitForDisplayed()
+    const ready = await size()
+    expect(ready).toEqual(initial)
+    console.info('Окно сборки при открытии и после появления кнопки', initial, ready)
     await launchReader()
     await $('input[type="search"]').setValue('KBo 3.22')
     const fragment = await $('.frag')

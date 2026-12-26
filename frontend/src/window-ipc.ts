@@ -68,16 +68,19 @@ export function windowActions(state: WindowState) {
         return
       }
       state.edition = data.edition
-      state.screen = {
-        kind: 'present',
+      const report = {
+        kind: 'present' as const,
         stats: data.stats.data,
         package: located.data.package,
         markup: data.xml,
       }
       if (mode === 'startup') {
-        await openInstalled(located.data.package)
-      } else if (state.edition !== null) {
-        void refresh(located.data.package, reading)
+        await enterReader(located.data.package, () => {
+          state.screen = report
+        })
+      } else {
+        state.screen = report
+        if (state.edition !== null) void refresh(located.data.package, reading)
       }
     } catch {
       if (reading !== revision) return
@@ -192,24 +195,28 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  async function enterReader(path: string, installed: boolean): Promise<void> {
+  async function enterReader(path: string, onStartupFailure?: () => void): Promise<void> {
     if (state.launching) return
     const launching = ++revision
     state.launching = true
     try {
-      const result = installed ? await commands.readerWindow() : await commands.launchReader(path)
+      const result = onStartupFailure
+        ? await commands.readerWindow()
+        : await commands.launchReader(path)
       if (launching !== revision) return
       if (result.status === 'error') state.trouble = result.error
-      else if (installed) state.screen = { kind: 'reader', package: path }
+      else if (onStartupFailure) state.screen = { kind: 'reader', package: path }
     } catch {
       if (launching === revision) state.trouble = 'Не удалось открыть читалку.'
     } finally {
-      if (launching === revision) state.launching = false
+      if (launching === revision) {
+        state.launching = false
+        if (state.screen.kind !== 'reader') onStartupFailure?.()
+      }
     }
   }
 
-  const openInstalled = (path: string) => enterReader(path, true)
-  const launch = (path: string) => enterReader(path, false)
+  const launch = (path: string) => enterReader(path)
 
   return { subscribe, load, build, pickFolder, stop, launch }
 }

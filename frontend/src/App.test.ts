@@ -1055,6 +1055,20 @@ describe('кончилось', () => {
     expect(screen.getByRole('radiogroup')).toBeInTheDocument()
   })
 
+  it('не показывает отчет о сборке при увеличении окна для чтения', async () => {
+    corpusLocation.mockResolvedValue(location(true))
+    overviewStats.mockResolvedValue(ok(bare))
+    const pending = deferred<unknown>()
+    readerWindow.mockReturnValueOnce(pending.promise)
+    corpusTree.mockResolvedValueOnce(ok([]))
+    render(App)
+    await vi.waitFor(() => expect(readerWindow).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(/готова к работе/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Запустить' })).toBeNull()
+    pending.settle(ok(null))
+    await screen.findByRole('radiogroup')
+  })
+
   it('позволяет повторить запуск при ошибке настройки окна чтения', async () => {
     corpusLocation.mockResolvedValue(location(true))
     overviewStats.mockResolvedValue(ok(bare))
