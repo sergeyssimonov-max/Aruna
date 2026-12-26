@@ -55,7 +55,7 @@ fn main() -> ExitCode {
             Path::new(arg(1)),
             Path::new(arg(2)),
             Path::new(arg(3)),
-            arg(4).parse().unwrap_or(5),
+            args.get(4).map_or(5, |n| n.parse().unwrap_or(0)),
         ),
         "check" => check_package(
             Path::new(arg(1)),
@@ -125,7 +125,10 @@ fn build(zip: &Path, fonts: &Path, destination: &Path) -> bool {
             return false;
         }
     };
-    let phase = clock.phase.lock().expect("unpoisoned").unwrap_or(0.0);
+    let Some(phase) = *clock.phase.lock().expect("unpoisoned") else {
+        eprintln!("Не получено событие завершения этапа PDF.");
+        return false;
+    };
     let (files, sum) = package_sum(&root);
     println!("phase_seconds {phase:.1}");
     println!("build_seconds {whole:.1}");
@@ -199,39 +202,55 @@ fn package_sum(root: &Path) -> (usize, String) {
 }
 
 fn series(zip: &Path, fonts: &Path, scratch: &Path, n: usize) -> bool {
-    let me = std::env::current_exe().expect("the gate itself");
+    match measure_series(zip, fonts, scratch, n) {
+        Ok(pass) => pass,
+        Err(error) => {
+            eprintln!("Ошибка серии PDF – {error}");
+            false
+        }
+    }
+}
+
+fn measure_series(zip: &Path, fonts: &Path, scratch: &Path, n: usize) -> std::io::Result<bool> {
+    if n == 0 || scratch.as_os_str().is_empty() {
+        return Err(std::io::Error::other(
+            "укажите рабочую папку и положительное число прогонов",
+        ));
+    }
+    std::fs::create_dir_all(scratch)?;
+    let me = std::env::current_exe()?;
     let mut times = Vec::new();
     let mut sums = Vec::new();
     for i in 1..=n {
-        let dest = scratch.join(format!("run-{i}"));
-        let _ = std::fs::remove_dir_all(&dest);
+        // Удалять можно только свою папку, даже если два замера
+        // одновременно запущены с одним и тем же scratch.
+        let dest = tempfile::tempdir_in(scratch)?;
         let out = Command::new(&me)
             .args(["build"])
             .arg(zip)
             .arg(fonts)
-            .arg(&dest)
-            .output()
-            .expect("a build process");
+            .arg(dest.path())
+            .output()?;
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         print!("run {i}:\n{text}");
-        let field = |key: &str| {
-            text.lines()
-                .find_map(|l| l.strip_prefix(key))
-                .map(str::trim)
-                .map(String::from)
-        };
-        times.push(
-            field("phase_seconds")
-                .and_then(|t| t.parse::<f64>().ok())
-                .unwrap_or(f64::MAX),
-        );
-        sums.push(field("package").unwrap_or_default());
-        let _ = std::fs::remove_dir_all(&dest);
+        if !out.status.success() {
+            eprintln!("{}", String::from_utf8_lossy(&out.stderr));
+            return Err(std::io::Error::other(format!(
+                "прогон {i} завершился с {}",
+                out.status
+            )));
+        }
+        let (time, sum) = measurement(&text).ok_or_else(|| {
+            std::io::Error::other(format!("прогон {i} не вернул время и контрольную сумму"))
+        })?;
+        times.push(time);
+        sums.push(sum.to_owned());
+        dest.close()?;
     }
     let mut sorted = times.clone();
     sorted.sort_by(f64::total_cmp);
     let median = sorted[sorted.len() / 2];
-    let same = sums.windows(2).all(|w| w[0] == w[1]) && !sums[0].is_empty();
+    let same = sums.windows(2).all(|w| w[0] == w[1]);
     println!("times {times:?}");
     println!(
         "median {median:.1} s against {LIMIT} s: {}",
@@ -241,7 +260,34 @@ fn series(zip: &Path, fonts: &Path, scratch: &Path, n: usize) -> bool {
         "packages of {n} processes: {}",
         if same { "one package" } else { "DIFFER" }
     );
-    median <= LIMIT && same
+    Ok(median <= LIMIT && same)
+}
+
+fn measurement(text: &str) -> Option<(f64, &str)> {
+    let field = |key: &str| text.lines().find_map(|l| l.strip_prefix(key));
+    let seconds = field("phase_seconds ")?.parse::<f64>().ok()?;
+    let package = field("package ")?;
+    let (hash, count) = package.split_once(' ')?;
+    (seconds.is_finite()
+        && seconds >= 0.0
+        && hash.len() == 64
+        && hash.bytes().all(|b| b.is_ascii_hexdigit())
+        && count.parse::<usize>().is_ok_and(|n| n > 0))
+    .then_some((seconds, package))
+}
+
+#[test]
+fn incomplete_measurements_cannot_pass_on_the_median() {
+    let package = format!("{} 47654", "a".repeat(64));
+    let valid = format!("phase_seconds 143.5\npackage {package}\n");
+    assert_eq!(measurement(&valid), Some((143.5, package.as_str())));
+    for bad in ["NaN", "inf", "-1", "", "2 s"] {
+        assert!(measurement(&valid.replace("143.5", bad)).is_none());
+    }
+    assert!(measurement(&format!("package {package}")).is_none());
+    assert!(measurement("phase_seconds 120.0\npackage abc 1").is_none());
+    assert!(measurement(&valid.replace("47654", "0")).is_none());
+    assert!(!series(Path::new(""), Path::new(""), Path::new("."), 0));
 }
 
 // ---------------------------------------------------------------------------
