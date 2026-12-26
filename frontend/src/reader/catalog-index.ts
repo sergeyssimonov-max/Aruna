@@ -44,22 +44,23 @@ export function catalogSearch(tree: CthNode[]) {
     fold(`CTH ${cth}\n${name}\n${name.replace(/[ᵃ₀-₉]/g, (c) => c.normalize('NFKD'))}`),
   )
   const texts = new Map<CthNode, string[]>()
-  const languages = new Map<CthNode, string[][]>()
+  let hattic: Group[] | undefined
   return (q: string): Group[] => {
     if (!q) return all
-    // Hat без префикса исключает совпадения с названиями вроде Ḫattušili.
-    const language = q === 'hat' ? q : q.startsWith('lang:') ? q.slice(5).trim() : ''
+    // Ищем код языка, исключая совпадения с названиями вроде Ḫattušili.
+    if (q === 'hat') {
+      hattic ??= all
+        .map(({ node, fragments }) => ({
+          node,
+          fragments: fragments.filter((f) => f.lang?.toLowerCase().split(', ').includes('hat')),
+        }))
+        .filter(({ fragments }) => fragments.length > 0)
+      return hattic
+    }
     const result: Group[] = []
     for (const [i, node] of tree.entries()) {
       let fragments = node.fragments
-      if (language) {
-        let codes = languages.get(node)
-        if (!codes) {
-          codes = fragments.map((f) => f.lang?.toLowerCase().split(', ') ?? [])
-          languages.set(node, codes)
-        }
-        fragments = fragments.filter((_, j) => codes[j].includes(language))
-      } else if (!headers[i].includes(q)) {
+      if (!headers[i].includes(q)) {
         let values = texts.get(node)
         if (!values) {
           values = fragments.map((f) =>

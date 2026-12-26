@@ -161,7 +161,7 @@ describe('Tree', () => {
     await userEvent.type(input, 'Hattu')
     expect(screen.getByText('KUB 1.1')).toBeInTheDocument()
     await userEvent.clear(input)
-    await userEvent.type(input, 'lang:Hat')
+    await userEvent.type(input, 'HAT')
     expect(screen.queryByText('KUB 1.1')).not.toBeInTheDocument()
     expect(screen.getByText('KUB 30.21+')).toBeInTheDocument()
   })
