@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1357 – crates 687, npm 670. Distinct licence texts: 661. Requires review: 141.
+Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires review: 141.
 
 ## Packages
 
@@ -316,7 +316,7 @@ Packages: 1357 – crates 687, npm 670. Distinct licence texts: 661. Requires re
 | mime | 0.3.18 | crate | MIT OR Apache-2.0 | T1, T586 |
 | miniz_oxide | 0.8.9 | crate | MIT OR Zlib OR Apache-2.0 | T126, T10, T143, T104 |
 | miniz_oxide | 0.9.1 | crate | MIT OR Zlib OR Apache-2.0 | T126, T10, T143, T104 |
-| mio | 1.2.2 | crate | MIT | T210 |
+| mio | 1.2.6 | crate | MIT | T210 |
 | moxcms | 0.8.1 | crate | BSD-3-Clause OR Apache-2.0 | T91, T74 |
 | muda | 0.22.3 | crate | Apache-2.0 OR MIT | T1, T120, T530 |
 | multiversion_no_op | 1.0.0 | crate | Apache-2.0 OR MIT | T562, T20, T46 |
@@ -535,7 +535,7 @@ Packages: 1357 – crates 687, npm 670. Distinct licence texts: 661. Requires re
 | tiny-skia-path | 0.12.0 | crate | BSD-3-Clause | T137 |
 | tinystr | 0.8.4 | crate | Unicode-3.0 | T8 |
 | tinyvec | 1.13.3 | crate | Zlib OR Apache-2.0 OR MIT | T20, T642, T87 |
-| tokio | 1.54.2 | crate | MIT | T117 |
+| tokio | 1.55.0 | crate | MIT | T117 |
 | tokio-macros | 2.7.2 | crate | MIT | T214 |
 | tokio-util | 0.7.19 | crate | MIT | T117 |
 | toml | 0.8.2 | crate | MIT OR Apache-2.0 | T12, T25 |
@@ -646,6 +646,7 @@ Packages: 1357 – crates 687, npm 670. Distinct licence texts: 661. Requires re
 | windows-implement | 0.60.2 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-interface | 0.59.3 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-link | 0.2.1 | crate | MIT OR Apache-2.0 | T6, T3 |
+| windows-link | 0.101.0 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-numerics | 0.3.1 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-result | 0.4.1 | crate | MIT OR Apache-2.0 | T6, T3 |
 | windows-strings | 0.5.1 | crate | MIT OR Apache-2.0 | T6, T3 |
@@ -1786,7 +1787,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T3
 
-SHA-256 `c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383`. Used by: windows 0.62.2 (license-mit), windows-collections 0.3.2 (license-mit), windows-core 0.62.2 (license-mit), windows-future 0.3.2 (license-mit), windows-implement 0.60.2 (license-mit), windows-interface 0.59.3 (license-mit), windows-link 0.2.1 (license-mit), windows-numerics 0.3.1 (license-mit), windows-result 0.4.1 (license-mit), windows-strings 0.5.1 (license-mit), windows-sys 0.45.0 (license-mit), windows-sys 0.48.0 (license-mit), windows-sys 0.52.0 (license-mit), windows-sys 0.59.0 (license-mit), windows-sys 0.61.2 (license-mit), windows-targets 0.42.2 (license-mit), windows-targets 0.48.5 (license-mit), windows-targets 0.52.6 (license-mit), windows-threading 0.2.1 (license-mit), windows-version 0.1.7 (license-mit), windows_aarch64_gnullvm 0.42.2 (license-mit), windows_aarch64_gnullvm 0.48.5 (license-mit), windows_aarch64_gnullvm 0.52.6 (license-mit), windows_aarch64_msvc 0.42.2 (license-mit), windows_aarch64_msvc 0.48.5 (license-mit), windows_aarch64_msvc 0.52.6 (license-mit), windows_i686_gnu 0.42.2 (license-mit), windows_i686_gnu 0.48.5 (license-mit), windows_i686_gnu 0.52.6 (license-mit), windows_i686_gnullvm 0.52.6 (license-mit), windows_i686_msvc 0.42.2 (license-mit), windows_i686_msvc 0.48.5 (license-mit), windows_i686_msvc 0.52.6 (license-mit), windows_x86_64_gnu 0.42.2 (license-mit), windows_x86_64_gnu 0.48.5 (license-mit), windows_x86_64_gnu 0.52.6 (license-mit), windows_x86_64_gnullvm 0.42.2 (license-mit), windows_x86_64_gnullvm 0.48.5 (license-mit), windows_x86_64_gnullvm 0.52.6 (license-mit), windows_x86_64_msvc 0.42.2 (license-mit), windows_x86_64_msvc 0.48.5 (license-mit), windows_x86_64_msvc 0.52.6 (license-mit), @types/aria-query 5.0.4 (LICENSE), @types/chai 5.2.3 (LICENSE), @types/deep-eql 4.0.2 (LICENSE), @types/esrecurse 4.3.1 (LICENSE), @types/estree 1.0.9 (LICENSE), @types/istanbul-lib-coverage 2.0.6 (LICENSE), @types/istanbul-lib-report 3.0.3 (LICENSE), @types/istanbul-reports 3.0.4 (LICENSE), @types/json-schema 7.0.15 (LICENSE), @types/mocha 10.0.10 (LICENSE), @types/node 20.19.43 (LICENSE), @types/node 22.20.5 (LICENSE), @types/node 22.20.7 (LICENSE), @types/normalize-package-data 2.4.4 (LICENSE), @types/sinonjs__fake-timers 8.1.5 (LICENSE), @types/stack-utils 2.0.3 (LICENSE), @types/which 2.0.2 (LICENSE), @types/ws 8.18.1 (LICENSE), @types/yargs-parser 21.0.3 (LICENSE), @types/yargs 17.0.35 (LICENSE).
+SHA-256 `c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383`. Used by: windows 0.62.2 (license-mit), windows-collections 0.3.2 (license-mit), windows-core 0.62.2 (license-mit), windows-future 0.3.2 (license-mit), windows-implement 0.60.2 (license-mit), windows-interface 0.59.3 (license-mit), windows-link 0.2.1 (license-mit), windows-link 0.101.0 (license-mit), windows-numerics 0.3.1 (license-mit), windows-result 0.4.1 (license-mit), windows-strings 0.5.1 (license-mit), windows-sys 0.45.0 (license-mit), windows-sys 0.48.0 (license-mit), windows-sys 0.52.0 (license-mit), windows-sys 0.59.0 (license-mit), windows-sys 0.61.2 (license-mit), windows-targets 0.42.2 (license-mit), windows-targets 0.48.5 (license-mit), windows-targets 0.52.6 (license-mit), windows-threading 0.2.1 (license-mit), windows-version 0.1.7 (license-mit), windows_aarch64_gnullvm 0.42.2 (license-mit), windows_aarch64_gnullvm 0.48.5 (license-mit), windows_aarch64_gnullvm 0.52.6 (license-mit), windows_aarch64_msvc 0.42.2 (license-mit), windows_aarch64_msvc 0.48.5 (license-mit), windows_aarch64_msvc 0.52.6 (license-mit), windows_i686_gnu 0.42.2 (license-mit), windows_i686_gnu 0.48.5 (license-mit), windows_i686_gnu 0.52.6 (license-mit), windows_i686_gnullvm 0.52.6 (license-mit), windows_i686_msvc 0.42.2 (license-mit), windows_i686_msvc 0.48.5 (license-mit), windows_i686_msvc 0.52.6 (license-mit), windows_x86_64_gnu 0.42.2 (license-mit), windows_x86_64_gnu 0.48.5 (license-mit), windows_x86_64_gnu 0.52.6 (license-mit), windows_x86_64_gnullvm 0.42.2 (license-mit), windows_x86_64_gnullvm 0.48.5 (license-mit), windows_x86_64_gnullvm 0.52.6 (license-mit), windows_x86_64_msvc 0.42.2 (license-mit), windows_x86_64_msvc 0.48.5 (license-mit), windows_x86_64_msvc 0.52.6 (license-mit), @types/aria-query 5.0.4 (LICENSE), @types/chai 5.2.3 (LICENSE), @types/deep-eql 4.0.2 (LICENSE), @types/esrecurse 4.3.1 (LICENSE), @types/estree 1.0.9 (LICENSE), @types/istanbul-lib-coverage 2.0.6 (LICENSE), @types/istanbul-lib-report 3.0.3 (LICENSE), @types/istanbul-reports 3.0.4 (LICENSE), @types/json-schema 7.0.15 (LICENSE), @types/mocha 10.0.10 (LICENSE), @types/node 20.19.43 (LICENSE), @types/node 22.20.5 (LICENSE), @types/node 22.20.7 (LICENSE), @types/normalize-package-data 2.4.4 (LICENSE), @types/sinonjs__fake-timers 8.1.5 (LICENSE), @types/stack-utils 2.0.3 (LICENSE), @types/which 2.0.2 (LICENSE), @types/ws 8.18.1 (LICENSE), @types/yargs-parser 21.0.3 (LICENSE), @types/yargs 17.0.35 (LICENSE).
 
 ```text
     MIT License
@@ -2013,7 +2014,7 @@ END OF TERMS AND CONDITIONS
 
 ### T6
 
-SHA-256 `c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b`. Used by: windows 0.62.2 (license-apache-2.0), windows-collections 0.3.2 (license-apache-2.0), windows-core 0.62.2 (license-apache-2.0), windows-future 0.3.2 (license-apache-2.0), windows-implement 0.60.2 (license-apache-2.0), windows-interface 0.59.3 (license-apache-2.0), windows-link 0.2.1 (license-apache-2.0), windows-numerics 0.3.1 (license-apache-2.0), windows-result 0.4.1 (license-apache-2.0), windows-strings 0.5.1 (license-apache-2.0), windows-sys 0.45.0 (license-apache-2.0), windows-sys 0.48.0 (license-apache-2.0), windows-sys 0.52.0 (license-apache-2.0), windows-sys 0.59.0 (license-apache-2.0), windows-sys 0.61.2 (license-apache-2.0), windows-targets 0.42.2 (license-apache-2.0), windows-targets 0.48.5 (license-apache-2.0), windows-targets 0.52.6 (license-apache-2.0), windows-threading 0.2.1 (license-apache-2.0), windows-version 0.1.7 (license-apache-2.0), windows_aarch64_gnullvm 0.42.2 (license-apache-2.0), windows_aarch64_gnullvm 0.48.5 (license-apache-2.0), windows_aarch64_gnullvm 0.52.6 (license-apache-2.0), windows_aarch64_msvc 0.42.2 (license-apache-2.0), windows_aarch64_msvc 0.48.5 (license-apache-2.0), windows_aarch64_msvc 0.52.6 (license-apache-2.0), windows_i686_gnu 0.42.2 (license-apache-2.0), windows_i686_gnu 0.48.5 (license-apache-2.0), windows_i686_gnu 0.52.6 (license-apache-2.0), windows_i686_gnullvm 0.52.6 (license-apache-2.0), windows_i686_msvc 0.42.2 (license-apache-2.0), windows_i686_msvc 0.48.5 (license-apache-2.0), windows_i686_msvc 0.52.6 (license-apache-2.0), windows_x86_64_gnu 0.42.2 (license-apache-2.0), windows_x86_64_gnu 0.48.5 (license-apache-2.0), windows_x86_64_gnu 0.52.6 (license-apache-2.0), windows_x86_64_gnullvm 0.42.2 (license-apache-2.0), windows_x86_64_gnullvm 0.48.5 (license-apache-2.0), windows_x86_64_gnullvm 0.52.6 (license-apache-2.0), windows_x86_64_msvc 0.42.2 (license-apache-2.0), windows_x86_64_msvc 0.48.5 (license-apache-2.0), windows_x86_64_msvc 0.52.6 (license-apache-2.0).
+SHA-256 `c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b`. Used by: windows 0.62.2 (license-apache-2.0), windows-collections 0.3.2 (license-apache-2.0), windows-core 0.62.2 (license-apache-2.0), windows-future 0.3.2 (license-apache-2.0), windows-implement 0.60.2 (license-apache-2.0), windows-interface 0.59.3 (license-apache-2.0), windows-link 0.2.1 (license-apache-2.0), windows-link 0.101.0 (license-apache-2.0), windows-numerics 0.3.1 (license-apache-2.0), windows-result 0.4.1 (license-apache-2.0), windows-strings 0.5.1 (license-apache-2.0), windows-sys 0.45.0 (license-apache-2.0), windows-sys 0.48.0 (license-apache-2.0), windows-sys 0.52.0 (license-apache-2.0), windows-sys 0.59.0 (license-apache-2.0), windows-sys 0.61.2 (license-apache-2.0), windows-targets 0.42.2 (license-apache-2.0), windows-targets 0.48.5 (license-apache-2.0), windows-targets 0.52.6 (license-apache-2.0), windows-threading 0.2.1 (license-apache-2.0), windows-version 0.1.7 (license-apache-2.0), windows_aarch64_gnullvm 0.42.2 (license-apache-2.0), windows_aarch64_gnullvm 0.48.5 (license-apache-2.0), windows_aarch64_gnullvm 0.52.6 (license-apache-2.0), windows_aarch64_msvc 0.42.2 (license-apache-2.0), windows_aarch64_msvc 0.48.5 (license-apache-2.0), windows_aarch64_msvc 0.52.6 (license-apache-2.0), windows_i686_gnu 0.42.2 (license-apache-2.0), windows_i686_gnu 0.48.5 (license-apache-2.0), windows_i686_gnu 0.52.6 (license-apache-2.0), windows_i686_gnullvm 0.52.6 (license-apache-2.0), windows_i686_msvc 0.42.2 (license-apache-2.0), windows_i686_msvc 0.48.5 (license-apache-2.0), windows_i686_msvc 0.52.6 (license-apache-2.0), windows_x86_64_gnu 0.42.2 (license-apache-2.0), windows_x86_64_gnu 0.48.5 (license-apache-2.0), windows_x86_64_gnu 0.52.6 (license-apache-2.0), windows_x86_64_gnullvm 0.42.2 (license-apache-2.0), windows_x86_64_gnullvm 0.48.5 (license-apache-2.0), windows_x86_64_gnullvm 0.52.6 (license-apache-2.0), windows_x86_64_msvc 0.42.2 (license-apache-2.0), windows_x86_64_msvc 0.48.5 (license-apache-2.0), windows_x86_64_msvc 0.52.6 (license-apache-2.0).
 
 ```text
                                  Apache License
@@ -8589,7 +8590,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T117
 
-SHA-256 `253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552`. Used by: tokio 1.54.2 (LICENSE), tokio-util 0.7.19 (LICENSE).
+SHA-256 `253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552`. Used by: tokio 1.55.0 (LICENSE), tokio-util 0.7.19 (LICENSE).
 
 ```text
 MIT License
@@ -13782,7 +13783,7 @@ SOFTWARE.
 
 ### T210
 
-SHA-256 `07919255c7e04793d8ea760d6c2ce32d19f9ff02bdbdde3ce90b1e1880929a9b`. Used by: mio 1.2.2 (LICENSE).
+SHA-256 `07919255c7e04793d8ea760d6c2ce32d19f9ff02bdbdde3ce90b1e1880929a9b`. Used by: mio 1.2.6 (LICENSE).
 
 ```text
 Copyright (c) 2014 Carl Lerche and other MIO contributors
