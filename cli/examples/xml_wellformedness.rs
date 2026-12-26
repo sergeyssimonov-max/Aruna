@@ -1,40 +1,19 @@
-//! Classify the documents the corpus contains that are not well-formed XML.
+//! Диагностика отказов при разборе нормализованного XML (§ 4.13 спецификации).
 //!
 //! ```text
-//! cargo run --release --example xml_wellformedness
-//! cargo run --release --example xml_wellformedness -- fixtures/…zip
-//! ARUNA_ZIP=/path/to.zip cargo run --release --example xml_wellformedness
+//! cargo run --release --locked -p aruna --example xml_wellformedness -- /path/to.zip
 //! ```
 //!
-//! Step 2 of the parser acceptance in `docs/PROJECT-SPEC.ru.md` §4.13. Step 1
-//! measured what `quick-xml` costs the tree; this measures whether it fits. The
-//! decision it feeds is single: are the 210 defects repairable by a
-//! deterministic byte-level fix in normalisation — where §4.13 wants them — or
-//! do they need a parser that recovers from errors.
+//! Для каждого класса ошибок показываем место, контекст и принадлежность к
+//! body. Исправление внутри body могло бы исказить транслитерацию. Диагностика
+//! не исправляет исходники, не раскрывает сущности, DTD и XInclude.
 //!
-//! Three things it must show, and each is printed rather than argued:
-//!
-//! * how many classes of defect there are, and how unlike each other they are;
-//! * for each class, enough of the failing bytes to judge whether one rule
-//!   repairs every member of it;
-//! * whether a failure lands inside `body` — the transliteration itself —
-//!   rather than in the header. A silent repair there changes data, so those
-//!   are the dangerous ones however easy the fix looks.
-//!
-//! Nothing is written to disk and nothing is repaired. The archive is read, and
-//! its digest is taken before and after to say so.
-//!
-//! What is parsed is the *normalised* form of each document, not the bytes as
-//! they sit in the archive: normalisation is what the package contains, and the
-//! 210 was measured on the package. It only ever touches the prologue, so no
-//! failure below can be an artefact of it — but the run would be measuring the
-//! wrong bytes if it read the archive directly.
-//!
-//! Nothing here expands anything. Entities, DTDs and XInclude stay unexpanded
-//! because no call that expands them is made — not because a flag says so.
+//! quick-xml и xmllint по-разному учитывают ошибки в значениях атрибутов.
+//! Сравниваем показания каждого инструмента только с его собственным эталоном
+//! для того же ZIP. Историю измерений см. в docs/XML-CONTRACT.md, § 2.
 
-use aruna::export::normalize_into;
-use aruna::parse::{is_manuscript_xml, looks_like_manuscript, HEADER_READ_LIMIT};
+use aruna::export::{normalize_into, MAX_DOCUMENT};
+use aruna::parse::{entry_name, is_manuscript_xml, looks_like_manuscript, HEADER_READ_LIMIT};
 use quick_xml::errors::{Error, IllFormedError, SyntaxError};
 use quick_xml::events::attributes::AttrError;
 use quick_xml::events::Event;
@@ -42,18 +21,31 @@ use quick_xml::Reader;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::PathBuf;
-use std::process::ExitCode;
 
-/// What `docs/XML-CONTRACT.md` recorded with `xmllint --noout`.
-///
-/// Documents that are not well-formed XML, which is what `xmllint` exits
-/// non-zero on. It is not the widest figure: thirteen more are objected to as a
-/// namespace error, which `libxml2` exits zero on, and 206 + 4 + 13 = 223 is
-/// what a conforming parser refuses altogether. The three are laid out in
-/// `docs/XML-CONTRACT.md` §2 and written into the manifest's `xml.totals`.
-const EXPECTED_MALFORMED: usize = 210;
-/// Documents in the corpus, the denominator every other figure is read against.
-const EXPECTED_DOCUMENTS: usize = 23_936;
+struct Reference {
+    edition: &'static str,
+    documents: usize,
+    quick_xml: usize,
+    xmllint: usize,
+}
+
+fn reference(md5: &str) -> Option<Reference> {
+    match md5 {
+        aruna::download::ZENODO_ZIP_MD5 => Some(Reference {
+            edition: "Beta 0.3",
+            documents: 23_936,
+            quick_xml: 206,
+            xmllint: 210,
+        }),
+        "a31a1ac9808ac77432466a910ed85969" => Some(Reference {
+            edition: "Beta 0.4",
+            documents: 24_130,
+            quick_xml: 11,
+            xmllint: 13,
+        }),
+        _ => None,
+    }
+}
 
 /// One refusal: where it happened and what the bytes look like there.
 struct Failure {
@@ -78,86 +70,64 @@ impl Failure {
     }
 }
 
-fn main() -> ExitCode {
-    let Some(zip) = archive() else {
-        eprintln!(
-            "no archive: pass one as the first argument, set ARUNA_ZIP, or put it at\n\
-             cli/fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip"
-        );
-        return ExitCode::FAILURE;
-    };
-
-    let before = match aruna::md5::md5_file(&zip) {
-        Ok(digest) => digest,
-        Err(err) => {
-            eprintln!("cannot read {}: {err}", zip.display());
-            return ExitCode::FAILURE;
-        }
-    };
-
-    let file = match std::fs::File::open(&zip) {
-        Ok(file) => file,
-        Err(err) => {
-            eprintln!("cannot open {}: {err}", zip.display());
-            return ExitCode::FAILURE;
-        }
-    };
-    let mut corpus = match zip::ZipArchive::new(std::io::BufReader::new(file)) {
-        Ok(archive) => archive,
-        Err(err) => {
-            eprintln!("cannot read {}: {err}", zip.display());
-            return ExitCode::FAILURE;
-        }
-    };
-
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let zip = archive().ok_or("pass a ZIP path or set ARUNA_ZIP")?;
+    let before = aruna::md5::md5_file(&zip)?;
+    let file = std::fs::File::open(&zip)?;
+    let mut corpus = zip::ZipArchive::new(std::io::BufReader::new(file))?;
+    if corpus.len() > aruna::archive::MAX_ENTRIES {
+        return Err("too many ZIP entries".into());
+    }
     let mut documents = 0usize;
-    let mut failures: Vec<Failure> = Vec::new();
+    let mut failures = Vec::new();
     let mut source = Vec::new();
     let mut normalised = Vec::new();
-
     for i in 0..corpus.len() {
-        let mut entry = match corpus.by_index(i) {
-            Ok(entry) => entry,
-            Err(err) => {
-                eprintln!("entry {i} could not be read: {err}");
-                continue;
-            }
-        };
-        let name = match entry.name() {
-            Ok(name) => name.to_string(),
-            Err(err) => {
-                eprintln!("entry {i} has no readable name: {err}");
-                continue;
-            }
-        };
+        let entry = corpus
+            .by_index(i)
+            .map_err(|err| format!("entry {i}: {err}"))?;
+        let name = entry_name(entry.name_raw(), || entry.name())
+            .map_err(|err| format!("entry {i}: {err}"))?;
         if !is_manuscript_xml(&name) {
             continue;
         }
+        let name = name.into_owned();
         source.clear();
-        if entry.read_to_end(&mut source).is_err() {
-            continue;
+        entry
+            .take(MAX_DOCUMENT + 1)
+            .read_to_end(&mut source)
+            .map_err(|err| format!("{name}: {err}"))?;
+        if source.len() as u64 > MAX_DOCUMENT {
+            return Err(format!("{name}: exceeds {MAX_DOCUMENT} bytes").into());
         }
         let head = String::from_utf8_lossy(&source[..source.len().min(HEADER_READ_LIMIT)]);
         if !looks_like_manuscript(&head) {
             continue;
         }
-
         normalised.clear();
         normalize_into(&source, &mut normalised);
         documents += 1;
         classify(&name, &normalised, &mut failures);
     }
 
-    let after = match aruna::md5::md5_file(&zip) {
-        Ok(digest) => digest,
-        Err(err) => {
-            eprintln!("cannot re-read {}: {err}", zip.display());
-            return ExitCode::FAILURE;
+    if aruna::md5::md5_file(&zip)? != before {
+        return Err("ZIP changed during inspection".into());
+    }
+    if documents == 0 {
+        return Err("no manuscripts in ZIP".into());
+    }
+    let expected = reference(&before);
+    let refused = report(&zip, documents, &failures, &before, expected.as_ref());
+    if let Some(r) = expected {
+        if (documents, refused) != (r.documents, r.quick_xml) {
+            return Err(format!(
+                "{}: unexpected document or quick-xml refusal count",
+                r.edition
+            )
+            .into());
         }
-    };
-
-    report(&zip, documents, &failures, &before, &after);
-    ExitCode::SUCCESS
+    }
+    Ok(())
 }
 
 /// Run the parser over one document, recording every refusal it produces.
@@ -325,8 +295,8 @@ fn report(
     documents: usize,
     failures: &[Failure],
     before: &str,
-    after: &str,
-) {
+    expected: Option<&Reference>,
+) -> usize {
     // Documents per class, and documents overall: a document with an attribute
     // error and a tag mismatch is one document in each of two classes and one
     // document in the total, which is why both are counted over names.
@@ -345,9 +315,16 @@ fn report(
     println!();
     println!("archive:            {}", zip.display());
     println!("documents parsed:   {documents}");
-    println!("  expected:         {EXPECTED_DOCUMENTS}");
     println!("documents refused:  {}", refused.len());
-    println!("  expected:         {EXPECTED_MALFORMED}   (xmllint, docs/XML-CONTRACT.md)");
+    if let Some(r) = expected {
+        println!(
+            "{} reference: {} documents, {} refused by quick-xml",
+            r.edition, r.documents, r.quick_xml
+        );
+        println!("xmllint (independent historical count): {}", r.xmllint);
+    } else {
+        println!("no reference for this source digest");
+    }
     println!("refusals in total:  {}", failures.len());
     println!("classes:            {}", by_class.len());
     println!(
@@ -444,29 +421,8 @@ fn report(
     }
     println!();
 
-    println!("source digest:      {before}");
-    println!(
-        "  after the run:    {after}   {}",
-        if before == after {
-            "unchanged"
-        } else {
-            "CHANGED — the source was written to"
-        }
-    );
-    if documents != EXPECTED_DOCUMENTS {
-        println!();
-        println!("note: the corpus holds {documents} documents, not {EXPECTED_DOCUMENTS}");
-    }
-    if refused.len() != EXPECTED_MALFORMED {
-        println!();
-        println!(
-            "note: {} documents refused against {EXPECTED_MALFORMED} recorded. The two counts are \
-             made by different parsers and need not agree — `quick-xml` does not reject a raw `<` \
-             inside an attribute value, which is a class `xmllint` counts. The difference is a \
-             finding about the parser, not about the corpus.",
-            refused.len()
-        );
-    }
+    println!("source digest:      {before} (unchanged)");
+    refused.len()
 }
 
 /// The archive, wherever this run keeps it.
@@ -488,4 +444,29 @@ fn archive() -> Option<PathBuf> {
     let default = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures/TLHbasisONLINE25_1_ZENODO_Beta_03.zip");
     default.is_file().then_some(default)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn references_belong_to_the_archived_edition_not_the_filename() {
+        for (record, expected) in [
+            (
+                include_str!("../resources/editions/20328284.json"),
+                ("Beta 0.3", 23_936, 206, 210),
+            ),
+            (
+                include_str!("../resources/editions/24373727.json"),
+                ("Beta 0.4", 24_130, 11, 13),
+            ),
+        ] {
+            let metadata: serde_json::Value = serde_json::from_str(record).unwrap();
+            let checksum = metadata["files"][0]["checksum"].as_str().unwrap();
+            let r = reference(checksum.strip_prefix("md5:").unwrap()).unwrap();
+            assert_eq!((r.edition, r.documents, r.quick_xml, r.xmllint), expected);
+        }
+        assert!(reference("00000000000000000000000000000000").is_none());
+    }
 }
