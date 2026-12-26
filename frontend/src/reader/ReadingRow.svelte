@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { labelOf, wordRuns, visibleText } from './reading-text'
+  import { canCopyLine, hasSigns, labelOf, signRuns, visibleText, wordRuns } from './reading-text'
   import type { Mode as ReadingMode } from './session'
   import type { Line, Part } from './types'
   import Note from './Note.svelte'
@@ -17,16 +17,14 @@
     copy: (text: string) => void
   } = $props()
   const number = $derived(labelOf(line))
-  const show = $derived(allNumbers || line.n === null || line.n === 1 || line.n % 5 === 0)
-  const hasSigns = $derived(!!(line.cuParts?.length || line.cuneiform))
+  const showNumber = $derived(allNumbers || line.n === null || line.n === 1 || line.n % 5 === 0)
+  const showSigns = $derived(mode !== 'text' && (mode === 'signs' || hasSigns(line)))
   const text = $derived(wordRuns(line.words))
+  const copyLabel = $derived('Копировать цитату ' + address)
 </script>
 
-<!-- На macOS 13 WebKit может зависнуть при переносе строки с ▒ и клинописью
-     (KUB 23.41+, 200%). Выносим серии символов за пределами основной
-     плоскости Unicode в отдельные узлы, не добавляя пробелов. -->
 {#snippet signs(value: string)}
-  {@const runs = value.split(/([\u{10000}-\u{10ffff}]+)/u).filter(Boolean)}
+  {@const runs = signRuns(value)}
   {#if runs.length > 1}
     {#each runs as run, i (i)}<span>{run}</span>{/each}
   {:else}
@@ -47,10 +45,10 @@
 {/snippet}
 
 <div class="pair">
-  {#if mode !== 'text' && (hasSigns || mode === 'signs')}
+  {#if showSigns}
     <div class="ln cu-row">
-      <span class="n">{mode === 'signs' && show ? number : ''}</span>
-      {#if hasSigns}
+      <span class="n">{mode === 'signs' && showNumber ? number : ''}</span>
+      {#if hasSigns(line)}
         <span class="cu">
           <span class="ink" lang="hit-Xsux">
             {#if line.cuParts?.length}
@@ -69,24 +67,20 @@
   {/if}
   {#if mode !== 'signs'}
     <div class="ln">
-      <span class="n">{show ? number : ''}</span>
+      <span class="n">{showNumber ? number : ''}</span>
       <span class="t"><span class="ink">{@render rich(text)}</span></span>
     </div>
   {/if}
   <button
     type="button"
     class="cite"
-    aria-label={'Копировать цитату ' + address}
-    title={'Копировать цитату ' + address}
+    aria-label={copyLabel}
+    title={copyLabel}
     onclick={(e) => {
       const row = e.currentTarget.parentElement
       if (row) copy(visibleText(row) + '\n' + address)
     }}
-    disabled={mode === 'signs'
-      ? !hasSigns
-      : mode === 'text'
-        ? !text.length
-        : !text.length && !hasSigns}>❞</button
+    disabled={!canCopyLine(line, mode)}>❞</button
   >
 </div>
 

@@ -42,8 +42,34 @@ interface SearchGroup {
   texts?: string[]
 }
 
-// Как в HTML-описи, разделяем ячейки переводом строки и ищем по всему заголовку CTH.
-// Свертка текста нужна только при первом запросе, а не при открытии читалки.
+// Как в HTML-описи, разделяем ячейки переводом строки, чтобы совпадение
+// не могло начаться в одном поле и закончиться в следующем.
+function fragmentText(ref: FragmentRef) {
+  const editor = [ref.editor, ...ref.editorAliases].join(' ')
+  return fold([ref.label, ref.detail, ref.lang, ref.corpus, editor, ref.year].join('\n'))
+}
+
+function matchingFragments(group: SearchGroup, query: string) {
+  const { fragments } = group.node
+  if (group.header.includes(query)) return fragments
+  // Тексты рукописей нужны только при первом поиске внутри группы.
+  group.texts ??= fragments.map(fragmentText)
+  const { texts } = group
+  return fragments.filter((_, i) => texts[i].includes(query))
+}
+
+// Ищем код языка, исключая совпадения с названиями вроде Ḫattušili.
+function hatticGroups(tree: CthNode[]): Group[] {
+  const result: Group[] = []
+  for (const node of tree) {
+    const fragments = node.fragments.filter((ref) =>
+      ref.lang?.toLowerCase().split(', ').includes('hat'),
+    )
+    if (fragments.length) result.push({ node, fragments })
+  }
+  return result
+}
+
 export function catalogSearch(tree: CthNode[]) {
   const all = tree.map((node) => ({ node, fragments: node.fragments }))
   const index: SearchGroup[] = tree.map((node) => {
@@ -54,49 +80,25 @@ export function catalogSearch(tree: CthNode[]) {
   let previous = ''
   let candidates = index
   let hattic: Group[] | undefined
-  return (q: string): Group[] => {
-    if (!q) return all
-    // Ищем код языка, исключая совпадения с названиями вроде Ḫattušili.
-    if (q === 'hat') {
-      hattic ??= all
-        .map(({ node, fragments }) => ({
-          node,
-          fragments: fragments.filter((f) => f.lang?.toLowerCase().split(', ').includes('hat')),
-        }))
-        .filter(({ fragments }) => fragments.length > 0)
+  return (query: string): Group[] => {
+    if (!query) return all
+    // У Hat отдельный кеш. Продолжение ввода до Hattu снова ищет по всем полям.
+    if (query === 'hat') {
+      hattic ??= hatticGroups(tree)
       return hattic
     }
-    // При уточнении обычного запроса исключенная ранее группа уже
-    // не подойдет. «Hat» фильтрует только языки, поэтому не сужает
-    // область следующего поиска (например, «Hattu»).
-    const pool = previous && q.includes(previous) ? candidates : index
+
+    const pool = previous && query.includes(previous) ? candidates : index
     const matched: SearchGroup[] = []
     const result: Group[] = []
     for (const group of pool) {
-      const { node, header } = group
-      let fragments = node.fragments
-      if (!header.includes(q)) {
-        group.texts ??= fragments.map((f) =>
-          fold(
-            [
-              f.label,
-              f.detail,
-              f.lang,
-              f.corpus,
-              [f.editor, ...f.editorAliases].join(' '),
-              f.year,
-            ].join('\n'),
-          ),
-        )
-        const { texts } = group
-        fragments = fragments.filter((_, j) => texts[j].includes(q))
-      }
+      const fragments = matchingFragments(group, query)
       if (fragments.length) {
-        result.push({ node, fragments })
+        result.push({ node: group.node, fragments })
         matched.push(group)
       }
     }
-    previous = q
+    previous = query
     candidates = matched
     return result
   }

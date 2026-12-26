@@ -1,6 +1,9 @@
 import { tick } from 'svelte'
 import type { FragmentDoc, FragmentKey, ReaderApi } from './types'
-import type { Mode, Place, Position } from './session'
+import { initialPosition, type Mode, type Place, type Position } from './session'
+
+type Direction = 'Back' | 'Forward'
+const HISTORY_LIMIT = 100
 
 export class Pane {
   doc = $state.raw<FragmentDoc | null>(null)
@@ -64,8 +67,22 @@ export class Pane {
     return true
   }
 
-  previous(direction: 'Back' | 'Forward') {
+  previous(direction: Direction) {
     return (direction === 'Back' ? this.back : this.forward).at(-1)
+  }
+
+  // Меняем историю только после проверки ответа ядра. При обычном выборе
+  // рукописи прежний путь вперед больше не относится к текущему переходу.
+  private recordTransition(direction?: Direction) {
+    const current = this.place()
+    if (direction === 'Back') this.back.pop()
+    else if (direction === 'Forward') this.forward.pop()
+    else this.forward = []
+
+    if (!current) return
+    const stack = direction === 'Back' ? this.forward : this.back
+    stack.push(current)
+    if (stack.length > HISTORY_LIMIT) stack.shift()
   }
 
   async open(
@@ -74,7 +91,7 @@ export class Pane {
     key: FragmentKey,
     fingerprint: string,
     restore?: Place,
-    direction?: 'Back' | 'Forward',
+    direction?: Direction,
   ) {
     const request = ++this.ticket
     const modeRevision = this.modeRevision
@@ -93,19 +110,8 @@ export class Pane {
       // Пока ядро читало XML, можно было прокрутить прежний лист.
       // Доставляем и последнее событие, объединенное до следующего кадра.
       this.reader?.flushPosition()
-      const current = this.place()
-      if (direction === 'Back') this.back.pop()
-      else if (direction === 'Forward') this.forward.pop()
-      else this.forward = []
-      if (current) {
-        const stack = direction === 'Back' ? this.forward : this.back
-        stack.push(current)
-        if (stack.length > 100) stack.shift()
-      }
-      const page = Math.max(0, Math.min(restore?.page ?? 0, doc.pages.length - 1))
-      const lines = doc.pages[page]?.lines.length ?? 0
-      const line = Math.max(0, Math.min(restore?.line ?? 0, lines - 1))
-      this.initial = { page, line, zoom: restore?.zoom ?? this.position.zoom }
+      this.recordTransition(direction)
+      this.initial = initialPosition(doc.pages, restore, this.position.zoom)
       this.position = this.initial
       this.fingerprint = fingerprint
       if (restore && this.modeRevision === modeRevision) this.mode = restore.mode

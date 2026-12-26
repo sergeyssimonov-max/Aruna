@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { tick } from 'svelte'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ReaderScreen from './ReaderScreen.svelte'
-import { readSession, resolvePlace, sessionKey, type Place } from './session'
+import { initialPosition, readSession, resolvePlace, sessionKey, type Place } from './session'
 import type { CthNode, ReaderAction, ReaderApi } from './types'
 
 const pkg = '/test/TLHdig_Beta_0.4'
@@ -67,6 +67,28 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
 })
+
+it('ограничивает позицию по выбранной стороне и сохраняет масштаб при новом переходе', async () => {
+  const { pages } = await api.fragment(pkg, place.key)
+  pages[0].lines.push({ n: 2, words: [], cuneiform: null })
+  expect(initialPosition(pages, undefined, 1.7)).toEqual({ page: 0, line: 0, zoom: 1.7 })
+  expect(initialPosition(pages, { page: 0, line: 99, zoom: 0.7 })).toEqual({
+    page: 0,
+    line: 1,
+    zoom: 0.7,
+  })
+  expect(initialPosition(pages, { page: 9, line: 99, zoom: 3 })).toEqual({
+    page: 1,
+    line: 0,
+    zoom: 2,
+  })
+  expect(initialPosition([], { page: 9, line: 99, zoom: 0.3 })).toEqual({
+    page: 0,
+    line: 0,
+    zoom: 0.7,
+  })
+})
+
 it('после пересборки требует единственного совпадения и отклоняет измененный XML', () => {
   expect(resolvePlace(tree, place)).toEqual({ cth: 1, id: 'One' })
   const one = tree[0].fragments[0]

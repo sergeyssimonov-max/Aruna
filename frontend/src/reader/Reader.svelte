@@ -4,8 +4,15 @@
   import ReaderModes from './ReaderModes.svelte'
   import Note from './Note.svelte'
   import ReadingRow from './ReadingRow.svelte'
-  import { labelOf, visibleText, writeText } from './reading-text'
-  import type { Mode as ReadingMode, Position } from './session'
+  import { canCopyLine, citationAddress, visibleText, writeText } from './reading-text'
+  import {
+    clampZoom,
+    initialPosition,
+    MAX_ZOOM,
+    MIN_ZOOM,
+    type Mode as ReadingMode,
+    type Position,
+  } from './session'
   import StatusBar from './StatusBar.svelte'
   import WindowControls from './WindowControls.svelte'
   import type { FragmentDoc, WindowApi } from './types'
@@ -51,25 +58,13 @@
   }: Props = $props()
 
   let mode = $derived(chosen)
-  const Z_MIN = 0.7
-  const Z_MAX = 2
-  const start = untrack(() => initial)
-  let zoom = $state(Math.max(Z_MIN, Math.min(Z_MAX, start?.zoom ?? 1)))
+  const start = untrack(() => initialPosition(doc?.pages ?? [], initial))
+  let zoom = $state(start.zoom)
   let stage = $state<HTMLDivElement>()
   const lastIndex = $derived(doc ? doc.pages.length - 1 : 0)
   const id = $derived(doc ? doc.key.cth + '/' + doc.key.id : '')
-  const initialId = untrack(() => id)
-  let pos = $state({
-    id: initialId,
-    i: Math.max(
-      0,
-      Math.min(
-        untrack(() => lastIndex),
-        start?.page ?? 0,
-      ),
-    ),
-  })
-  const index = $derived(pos.id === id ? pos.i : 0)
+  let selection = $state.raw({ id: untrack(() => id), page: start.page })
+  const index = $derived(selection.id === id ? selection.page : 0)
   const page = $derived(doc?.pages[index])
   const suffix = $derived(doc?.detail)
   const siglum = $derived(doc ? doc.label + (suffix ? ' · ' + suffix : '') : '')
@@ -79,11 +74,7 @@
   const pageInfo = $derived(
     doc && page ? `${page.side ? page.side + ' · ' : ''}${index + 1} / ${doc.pages.length}` : '',
   )
-  const canCopy = $derived(
-    page?.lines.some(
-      (l) => (mode !== 'text' && l.cuneiform) || (mode !== 'signs' && l.words.length),
-    ),
-  )
+  const canCopy = $derived(page?.lines.some((line) => canCopyLine(line, mode)))
   let destroyed = false
 
   const lines = $derived(stage?.getElementsByClassName('pair'))
@@ -103,7 +94,7 @@
   }
 
   onMount(() => {
-    if (stage && start?.line) {
+    if (stage && start.line) {
       const line = lines?.[start.line]
       if (line)
         stage.scrollTop += line.getBoundingClientRect().top - stage.getBoundingClientRect().top
@@ -119,14 +110,14 @@
     stage?.focus({ preventScroll: true })
   }
 
-  async function go(d: number, bottom = false) {
-    const i = index + d
-    if (!doc || i < 0 || i > lastIndex) return
+  async function go(direction: number, bottom = false) {
+    const next = index + direction
+    if (!doc || next < 0 || next > lastIndex) return
     reports.cancel()
-    pos = { id, i }
-    const target = pos
+    const target = { id, page: next }
+    selection = target
     await tick()
-    if (destroyed || !stage || pos !== target || target.id !== id) return
+    if (destroyed || !stage || selection !== target || target.id !== id) return
     stage.scrollTop = bottom ? stage.scrollHeight : 0
     report()
   }
@@ -159,7 +150,7 @@
   }
 
   function setZoom(value: number, y?: number) {
-    const next = Math.min(Z_MAX, Math.max(Z_MIN, Math.round(value * 10) / 10))
+    const next = clampZoom(Math.round(value * 10) / 10)
     if (zoom === next) return
     zoom = next
     void keepLine(y)
@@ -308,7 +299,7 @@
         class="zb"
         aria-label="Уменьшить"
         title="Уменьшить"
-        disabled={zoom <= Z_MIN}
+        disabled={zoom <= MIN_ZOOM}
         onclick={() => setZoom(zoom - 0.1)}>−</button
       >
       <button
@@ -324,7 +315,7 @@
         class="zb"
         aria-label="Увеличить"
         title="Увеличить"
-        disabled={zoom >= Z_MAX}
+        disabled={zoom >= MAX_ZOOM}
         onclick={() => setZoom(zoom + 0.1)}>+</button
       >
 
@@ -415,9 +406,7 @@
                   {line}
                   {mode}
                   {allNumbers}
-                  address={[siglum, [page.side, labelOf(line)].filter(Boolean).join(' ')]
-                    .filter(Boolean)
-                    .join(', ')}
+                  address={citationAddress(siglum, page.side, line)}
                   {copy}
                 />
               {/each}

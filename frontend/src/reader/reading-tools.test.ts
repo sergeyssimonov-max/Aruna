@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
 import { wordRuns, visibleText } from './reading-text'
-import type { FragmentDoc } from './types'
+import type { FragmentDoc, Line } from './types'
 
 const doc: FragmentDoc = {
   key: { cth: 76, id: 'run:76:0' },
@@ -86,6 +86,27 @@ describe('Инструменты читалки', () => {
     expect(Array.from(runs, (run) => run.textContent)).toEqual(['▒▒', '𒉡𒌷𒄩𒀜𒌅𒅆'])
     await click('Копировать текст страницы')
     expect(writeText).toHaveBeenCalledWith(cuneiform)
+  })
+
+  it('одинаково определяет доступность копирования строки и страницы по разметке слоя', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const lines: Line[] = [{ n: 1, words: [], cuneiform: null, cuParts: [{ k: 'syl', t: '𒀀▒𒉡' }] }]
+    render(Reader, { ...props, doc: { ...doc, pages: [{ side: null, lines }] } })
+    const page = 'Копировать текст страницы'
+    const citation = 'Копировать цитату KUB 19.6+ · TLH, 1'
+    for (const mode of ['Клинопись и транслитерация', 'Клинопись']) {
+      await click(mode)
+      expect(button(page)).toBeEnabled()
+      expect(button(citation)).toBeEnabled()
+      await click(page)
+      expect(writeText).toHaveBeenLastCalledWith('𒀀▒𒉡')
+      await click(citation)
+      expect(writeText).toHaveBeenLastCalledWith('𒀀▒𒉡\nKUB 19.6+ · TLH, 1')
+    }
+    await click('Транслитерация')
+    expect(button(page)).toBeDisabled()
+    expect(button(citation)).toBeDisabled()
   })
 
   it('копирует только видимые слои текущей стороны и раскрытую сноску', async () => {

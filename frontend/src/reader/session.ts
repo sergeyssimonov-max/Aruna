@@ -1,8 +1,10 @@
 import type { CatalogIndex } from './catalog-index'
-import type { CthNode, FragmentKey } from './types'
+import type { CthNode, FragmentKey, Page } from './types'
 
 export const DEFAULT_TREE_WIDTH = 300
 export const MAX_TREE_WIDTH = 620
+export const MIN_ZOOM = 0.7
+export const MAX_ZOOM = 2
 
 export type Mode = 'both' | 'text' | 'signs'
 export interface Position {
@@ -30,6 +32,19 @@ export interface Session {
   width: number
   collapsed: boolean
   numbers: boolean
+}
+
+export function clampZoom(value: number) {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
+}
+
+// Сначала ограничиваем номер страницы, затем номер строки именно на этой странице.
+// При обычном переходе сохраняем масштаб панели, при возврате берем его из истории.
+export function initialPosition(pages: Page[], saved?: Position, currentZoom = 1): Position {
+  const page = Math.max(0, Math.min(saved?.page ?? 0, pages.length - 1))
+  const lines = pages[page]?.lines.length ?? 0
+  const line = Math.max(0, Math.min(saved?.line ?? 0, lines - 1))
+  return { page, line, zoom: clampZoom(saved?.zoom ?? currentZoom) }
 }
 
 // Номер записи в группе действителен только внутри одной сборки.
@@ -71,8 +86,8 @@ function validPlace(p: Place) {
     Number.isInteger(p.line) &&
     p.line >= 0 &&
     Number.isFinite(p.zoom) &&
-    p.zoom >= 0.7 &&
-    p.zoom <= 2
+    p.zoom >= MIN_ZOOM &&
+    p.zoom <= MAX_ZOOM
   )
 }
 

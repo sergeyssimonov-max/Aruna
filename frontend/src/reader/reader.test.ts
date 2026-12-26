@@ -770,6 +770,28 @@ describe('ReaderScreen', () => {
     expect(run.savePdf).toHaveBeenCalledTimes(2)
   })
 
+  it('сохраняет путь вперед при отказе и очищает его после нового перехода', async () => {
+    const pane = new Panels().active
+    const source = api()
+    source.fragment = (_, key) => Promise.resolve({ ...doc(), key, label: key.id })
+    const open = (id: string) => pane.open(source, '/p', { cth: 1, id }, 'sha-' + id)
+    await open('A')
+    await open('B')
+    const back = pane.previous('Back')!
+    await pane.open(source, '/p', back.key, back.fingerprint, back, 'Back')
+    expect(pane.doc?.label).toBe('A')
+    expect(pane.previous('Forward')?.label).toBe('B')
+
+    const unavailable = { ...source, fragment: vi.fn().mockRejectedValue(new Error('Ошибка XML')) }
+    await pane.open(unavailable, '/p', { cth: 1, id: 'C' }, 'sha-C')
+    expect(pane.doc?.label).toBe('A')
+    expect(pane.previous('Forward')?.label).toBe('B')
+
+    await open('C')
+    expect(pane.previous('Back')?.label).toBe('A')
+    expect(pane.previous('Forward')).toBeUndefined()
+  })
+
   it('при переходе забирает последнюю прокрутку до записи в историю', async () => {
     const pane = new Panels().active
     await pane.open(api(), '/p', doc().key, 'hash')

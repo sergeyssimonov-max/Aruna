@@ -1,7 +1,30 @@
+import type { Mode } from './session'
 import type { Line, Part } from './types'
 
 export function labelOf(line: Line): string {
   return line.label ?? line.n?.toString() ?? ''
+}
+
+export function citationAddress(siglum: string, side: string | null, line: Line): string {
+  const location = [side, labelOf(line)].filter(Boolean).join(' ')
+  return [siglum, location].filter(Boolean).join(', ')
+}
+
+export function hasSigns(line: Line): boolean {
+  return Boolean(line.cuParts?.length || line.cuneiform)
+}
+
+// И у цитаты, и у страницы доступность копирования зависит от видимых слоев.
+export function canCopyLine(line: Line, mode: Mode): boolean {
+  if (mode !== 'text' && hasSigns(line)) return true
+  return mode !== 'signs' && line.words.some((word) => word.length > 0)
+}
+
+// На macOS 13 WebKit может зависнуть при переносе смеси ▒ и клинописи
+// (KUB 23.41+, 200 %). Отделяем серии знаков за пределами основной
+// плоскости Unicode. При выводе между сериями нельзя вставлять пробелы.
+export function signRuns(value: string): string[] {
+  return value.split(/([\u{10000}-\u{10ffff}]+)/u).filter(Boolean)
 }
 
 // Межсловный пробел и соседние обычные слоги можно вывести одним
