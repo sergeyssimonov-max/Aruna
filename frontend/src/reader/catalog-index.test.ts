@@ -100,3 +100,36 @@ it('уточняет только обычные запросы и заново 
     expect(search(q)).toEqual(catalogSearch(corpus)(q))
   }
 })
+
+it('при уточнении пропускает исключенные рукописи, после очистки ищет заново', () => {
+  let reads = 0
+  const other = {
+    ...ref,
+    get label() {
+      reads++
+      return 'KUB 2.1'
+    },
+  }
+  const lookup = catalogSearch([{ ...tree[0], fragments: [ref, other] }])
+  expect(lookup('kbo')[0].fragments).toEqual([ref])
+  expect(lookup('kbo 3')[0].fragments).toEqual([ref])
+  expect(reads).toBe(1)
+  lookup('')
+  expect(lookup('kub')[0].fragments[0]).toBe(other)
+})
+
+it('сохраняет свертку и границы полей за пределами кеша повторяющихся значений', () => {
+  const fragments = Array.from({ length: 300 }, (_, i) => ({ ...ref, detail: 'Вариант ' + i }))
+  const last = {
+    ...ref,
+    label: 'Ḫaššu+',
+    detail: 'Шар',
+    editor: 'Šara',
+    editorAliases: ['Ḫattuša'],
+  }
+  const lookup = catalogSearch([{ ...tree[0], fragments: [...fragments, last] }])
+  for (const q of ['hassu+', 'шар', 'sara hattusa', 'вариант 299']) {
+    expect(lookup(q)[0].fragments).toEqual([q === 'вариант 299' ? fragments[299] : last])
+  }
+  expect(lookup('hassu+шар')).toEqual([])
+})

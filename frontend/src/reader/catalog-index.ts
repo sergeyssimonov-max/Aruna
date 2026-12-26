@@ -36,26 +36,36 @@ interface Group {
   fragments: FragmentRef[]
 }
 
-interface SearchGroup {
-  node: CthNode
+interface SearchGroup extends Group {
   header: string
-  texts?: string[]
 }
 
-// Как в HTML-описи, разделяем ячейки переводом строки, чтобы совпадение
-// не могло начаться в одном поле и закончиться в следующем.
-function fragmentText(ref: FragmentRef) {
-  const editor = [ref.editor, ...ref.editorAliases].join(' ')
-  return fold([ref.label, ref.detail, ref.lang, ref.corpus, editor, ref.year].join('\n'))
+// Для ASCII достаточно сменить регистр. Сиглы почти всегда уникальны,
+// поэтому не сохраняем их вторую копию на весь срок жизни дерева.
+function normalized(value: string) {
+  return /[\u0080-\uffff]/.test(value) ? fold(value) : value.toLowerCase()
 }
 
-function matchingFragments(group: SearchGroup, query: string) {
-  const { fragments } = group.node
-  if (group.header.includes(query)) return fragments
-  // Тексты рукописей нужны только при первом поиске внутри группы.
-  group.texts ??= fragments.map(fragmentText)
-  const { texts } = group
-  return fragments.filter((_, i) => texts[i].includes(query))
+// Ввод однострочный. Каждое поле проверяем отдельно, варианты имени
+// редактора образуют одну ячейку, как в HTML-описи.
+function fragmentMatcher(query: string) {
+  // Повторяются языки, редакторы, корпуса и годы. Кеш живет один запрос.
+  const matches = new Map<string, boolean>()
+  function field(value: string | null | undefined) {
+    if (!value) return false
+    const known = matches.get(value)
+    if (known !== undefined) return known
+    const hit = normalized(value).includes(query)
+    if (matches.size < 256) matches.set(value, hit)
+    return hit
+  }
+  return (ref: FragmentRef) =>
+    normalized(ref.label).includes(query) ||
+    field(ref.detail) ||
+    field(ref.lang) ||
+    field(ref.corpus) ||
+    field(ref.editorAliases.length ? [ref.editor, ...ref.editorAliases].join(' ') : ref.editor) ||
+    field(ref.year)
 }
 
 // Ищем код языка, исключая совпадения с названиями вроде Ḫattušili.
@@ -75,27 +85,36 @@ export function catalogSearch(tree: CthNode[]) {
   const index: SearchGroup[] = tree.map((node) => {
     const { cth, name } = node
     const ascii = name.replace(/[ᵃ₀-₉]/g, (c) => c.normalize('NFKD'))
-    return { node, header: fold(`CTH ${cth}\n${name}\n${ascii}`) }
+    return { node, fragments: node.fragments, header: fold(`CTH ${cth}\n${name}\n${ascii}`) }
   })
   let previous = ''
   let candidates = index
   let hattic: Group[] | undefined
   return (query: string): Group[] => {
-    if (!query) return all
+    if (!query) {
+      previous = ''
+      candidates = index
+      return all
+    }
     // У Hat отдельный кеш. Продолжение ввода до Hattu снова ищет по всем полям.
     if (query === 'hat') {
       hattic ??= hatticGroups(tree)
       return hattic
     }
 
+    const matches = fragmentMatcher(query)
+    // Если новый заголовок совпал, он совпадал и с подстрокой.
+    // Поэтому при уточнении достаточно прежних результатов даже внутри группы.
     const pool = previous && query.includes(previous) ? candidates : index
     const matched: SearchGroup[] = []
     const result: Group[] = []
     for (const group of pool) {
-      const fragments = matchingFragments(group, query)
+      const fragments = group.header.includes(query)
+        ? group.fragments
+        : group.fragments.filter(matches)
       if (fragments.length) {
         result.push({ node: group.node, fragments })
-        matched.push(group)
+        matched.push({ node: group.node, header: group.header, fragments })
       }
     }
     previous = query
