@@ -68,14 +68,7 @@ pub const HEADER_READ_LIMIT: usize = 16 * 1024;
 
 /// Truncate `s` to at most `max` bytes on a UTF-8 char boundary (never panics).
 pub fn truncate_on_char_boundary(s: &str, max: usize) -> &str {
-    if s.len() <= max {
-        return s;
-    }
-    let mut i = max;
-    while i > 0 && !s.is_char_boundary(i) {
-        i -= 1;
-    }
-    &s[..i]
+    &s[..s.floor_char_boundary(max)]
 }
 
 /// The name of an archive entry, read as its bytes say rather than as its flag

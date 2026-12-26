@@ -13,22 +13,12 @@
 
 use memchr::{memchr, memchr2, memmem};
 
-/// ASCII case-fold for A–Z only.
-fn ascii_lower(b: u8) -> u8 {
-    b | 0x20
-}
-
-/// True when `b` is ASCII alphabetic.
-fn is_ascii_alpha(b: u8) -> bool {
-    ascii_lower(b).wrapping_sub(b'a') < 26
-}
-
 /// Characters allowed inside an XML Name (local part or prefix).
 ///
 /// `:` is included, so a scanned name still carries its prefix — use
 /// [`local_part`] to drop it.
 fn is_name_char(b: u8) -> bool {
-    is_ascii_alpha(b) || b.is_ascii_digit() || matches!(b, b':' | b'-' | b'_' | b'.')
+    b.is_ascii_alphanumeric() || matches!(b, b':' | b'-' | b'_' | b'.')
 }
 
 /// Local part of a possibly prefixed XML Name (`AO:docID` → `docID`).
@@ -57,12 +47,7 @@ fn element_name(hay: &[u8], from: usize) -> (&[u8], usize) {
 
 /// Case-insensitive equality of two equal-length byte slices (ASCII).
 pub(crate) fn eq_ci(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    a.iter()
-        .zip(b.iter())
-        .all(|(&x, &y)| ascii_lower(x) == ascii_lower(y))
+    a.eq_ignore_ascii_case(b)
 }
 
 /// Case-insensitive search for `needle` in `hay`.
@@ -77,13 +62,12 @@ pub fn find_ci(hay: &[u8], needle: &[u8]) -> Option<usize> {
     }
 
     let first = needle[0];
-    let first_lo = ascii_lower(first);
-    let first_up = first_lo.wrapping_sub(b'a').wrapping_add(b'A');
-    let use_pair = first_lo != first_up && is_ascii_alpha(first);
+    let first_lo = first.to_ascii_lowercase();
+    let first_up = first.to_ascii_uppercase();
 
     let mut pos = 0;
     while pos + needle.len() <= hay.len() {
-        let rel = if use_pair {
+        let rel = if first_lo != first_up {
             memchr2(first_lo, first_up, &hay[pos..])?
         } else {
             memchr(first, &hay[pos..])?
@@ -187,8 +171,8 @@ impl<'a> StartTag<'a> {
     /// and the search is the expensive part.
     #[inline]
     fn rest(&self) -> Option<(&'a [u8], usize)> {
-        let gt = self.after_name + memchr(b'>', self.hay.get(self.after_name..)?)?;
-        let attrs = trim_ascii_start(&self.hay[self.after_name..gt]);
+        let gt = tag_end(self.hay, self.after_name)?;
+        let attrs = self.hay[self.after_name..gt].trim_ascii_start();
         Some((attrs, gt + 1))
     }
 }
@@ -264,12 +248,28 @@ impl<'a> Iterator for Tags<'a> {
     }
 }
 
-fn trim_ascii_start(bytes: &[u8]) -> &[u8] {
-    let start = bytes
-        .iter()
-        .position(|b| !b.is_ascii_whitespace())
-        .unwrap_or(bytes.len());
-    &bytes[start..]
+// В XML атрибут может содержать «>» и кавычки другого вида.
+// Проверка границы нужна и при удалении тегов, и при извлечении полей.
+fn tag_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut at = start;
+    while let Some(&v) = bytes.get(at) {
+        match v {
+            b'>' => return Some(at),
+            b'"' | b'\'' => {
+                at += 1;
+                at += memchr2(v, b'<', &bytes[at..])?;
+                // Неэкранированный «<» внутри атрибута запрещен XML.
+                // В поврежденных строках TLHdig возвращаемся к первой
+                // границе, чтобы кавычка не поглотила соседние строки.
+                if bytes[at] == b'<' {
+                    return Some(start + memchr(b'>', &bytes[start..])?);
+                }
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    None
 }
 
 /// Find the opening tag `<…local…>` (with optional namespace prefix).
@@ -364,8 +364,8 @@ pub fn strip_tags_bytes(hay: &[u8]) -> Vec<u8> {
             i = skip_non_element(hay, i);
             continue;
         }
-        match memchr(b'>', &hay[i..]) {
-            Some(end) => i += end + 1,
+        match tag_end(hay, i + 1) {
+            Some(end) => i = end + 1,
             None => break, // unclosed tag → stop
         }
     }
@@ -374,12 +374,15 @@ pub fn strip_tags_bytes(hay: &[u8]) -> Vec<u8> {
 
 /// Call `f(local_name, attributes_slice)` for every start tag.
 /// If `f` returns `true`, scanning stops early.
-pub fn for_each_start_tag(hay: &[u8], mut f: impl FnMut(&[u8], &[u8]) -> bool) {
+pub fn for_each_start_tag<'a>(hay: &'a [u8], mut f: impl FnMut(&'a [u8], &'a [u8]) -> bool) {
     for_each_start_tag_at(hay, |local, attrs, _| f(local, attrs));
 }
 
 /// Also pass the offset where the content of the element begins.
-pub(crate) fn for_each_start_tag_at(hay: &[u8], mut f: impl FnMut(&[u8], &[u8], usize) -> bool) {
+pub(crate) fn for_each_start_tag_at<'a>(
+    hay: &'a [u8],
+    mut f: impl FnMut(&'a [u8], &'a [u8], usize) -> bool,
+) {
     let mut walk = tags(hay);
     while let Some(tag) = walk.next() {
         let Tag::Start(start) = tag else { continue };
@@ -411,7 +414,7 @@ impl<'a> Iterator for Attrs<'a> {
 
     fn next(&mut self) -> Option<(&'a [u8], &'a [u8])> {
         loop {
-            self.rest = trim_ascii_start(self.rest);
+            self.rest = self.rest.trim_ascii_start();
             if self.rest.is_empty() {
                 return None;
             }
@@ -446,10 +449,7 @@ impl<'a> Iterator for Attrs<'a> {
             }
 
             let quoted = &after_eq[1..];
-            let value_len = quoted
-                .iter()
-                .position(|&b| b == quote)
-                .unwrap_or(quoted.len());
+            let value_len = memchr(quote, quoted).unwrap_or(quoted.len());
             self.rest = quoted.get(value_len + 1..).unwrap_or(&[]);
             return Some((name, &quoted[..value_len]));
         }
@@ -528,6 +528,35 @@ mod tests {
         let cl = find_close_tag(h, c, b"docID").unwrap();
         assert_eq!(&h[cl..cl + 2], b"</");
         assert_eq!(tag_text(h, b"docID").unwrap(), b"Hello");
+    }
+
+    #[test]
+    fn greater_than_inside_quotes_is_not_a_tag_boundary() {
+        let xml = br#"<w note="a > 'b'" lg='Hat'>word</w><w note='a > "b"' lg="Hit"/> "#;
+        let mut langs = Vec::new();
+        for_each_start_tag(xml, |_, attrs| {
+            langs.push(attr_value(attrs, b"lg").map(<[u8]>::to_vec));
+            false
+        });
+        assert_eq!(langs, [Some(b"Hat".to_vec()), Some(b"Hit".to_vec())]);
+        assert_eq!(strip_tags_bytes(xml), b"word ");
+        assert_eq!(tag_text(xml, b"w"), Some(b"word".as_slice()));
+        assert!(find_open_tag(br#"<w note="broken >"#, b"w").is_none());
+    }
+
+    #[test]
+    fn damaged_attributes_do_not_hide_the_next_language() {
+        for xml in [
+            br#"<w trans="<kap c-"plank"><lb lg="Hit"/>"#.as_slice(),
+            br#"<gap c="&lt;space c="6"/><lb lg="Hit"/>"#,
+        ] {
+            let mut found = false;
+            for_each_start_tag(xml, |_, attrs| {
+                found = attr_value(attrs, b"lg") == Some(b"Hit".as_slice());
+                found
+            });
+            assert!(found);
+        }
     }
 
     #[test]
@@ -687,6 +716,8 @@ mod tests {
         assert!(eq_ci(b".xml", b".XML"));
         assert!(eq_ci(b"AbC", b"abc"));
         assert!(!eq_ci(b"a", b"ab"));
+        assert!(!eq_ci(b"[", b"{"));
+        assert_eq!(find_ci(b"A_B", b"a\x7fb"), None);
     }
 
     /// One walk, one first match per name — and each name keeps its own first

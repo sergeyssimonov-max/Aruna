@@ -100,14 +100,7 @@ pub(crate) const MAX_COMPONENT: usize = 255 - ".xml".len();
 /// the build with a bare I/O error. Two names cut to the same prefix meet the
 /// ordinary collision check, which names both.
 fn within(name: &str, limit: usize) -> &str {
-    if name.len() <= limit {
-        return name;
-    }
-    let mut end = limit;
-    while !name.is_char_boundary(end) {
-        end -= 1;
-    }
-    &name[..end]
+    &name[..name.floor_char_boundary(limit)]
 }
 
 /// Where this document's PDF will go, from the path its XML took.

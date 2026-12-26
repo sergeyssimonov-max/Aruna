@@ -118,20 +118,68 @@ pub fn parse_zip_timed(
     Ok((records, probe.times))
 }
 
-/// Buffers the entry loop refills rather than rebuilds.
-///
-/// One archive is 24 500 entries, and each pass used to allocate the entry's
-/// name, the inflated bytes, and a `String` to hold them — three allocations
-/// per entry for data discarded before the next one is read. Kept together so
-/// it is obvious they live across iterations on purpose.
-#[derive(Default)]
-struct Scratch {
-    /// The current entry's name, copied out before the entry is consumed.
-    path: String,
-    /// The inflated document, initially just its header window.
+/// Буферы одного прохода. Опись и экспорт проверяют одно и то же окно,
+/// затем дочитывают только принятую рукопись. Сырые байты отклоненной
+/// записи нужны экспорту для сверки известной заглушки.
+pub(crate) struct ManuscriptBuffer {
     raw: Vec<u8>,
-    /// Only used when `raw` is not valid UTF-8; see [`push_utf8_lossy`].
     repaired: String,
+}
+
+impl ManuscriptBuffer {
+    pub fn new() -> Self {
+        Self {
+            raw: Vec::with_capacity(HEADER_READ_LIMIT),
+            repaired: String::new(),
+        }
+    }
+
+    pub fn header(&self) -> &[u8] {
+        &self.raw
+    }
+
+    pub fn read(&mut self, mut entry: impl Read, path: &str) -> Result<Option<&str>> {
+        const { assert!(HEADER_READ_LIMIT as u64 <= crate::export::MAX_DOCUMENT) }
+        self.raw.clear();
+        entry
+            .by_ref()
+            .take(HEADER_READ_LIMIT as u64)
+            .read_to_end(&mut self.raw)
+            .map_err(ArunaError::io(path))?;
+
+        // При коротком чтении уже достигнут EOF и проверена CRC. Не
+        // проверяем UTF-8 повторно и не открываем запись второй раз.
+        if self.raw.len() < HEADER_READ_LIMIT {
+            let xml = decoded(&self.raw, &mut self.repaired);
+            return Ok(looks_like_manuscript(xml).then_some(xml));
+        }
+        if !looks_like_manuscript(decoded(&self.raw, &mut self.repaired)) {
+            return Ok(None);
+        }
+        // Граница окна могла пройти по середине знака. Весь документ
+        // декодируем из исходных байтов, включая этот знак.
+        let limit = crate::export::MAX_DOCUMENT;
+        entry
+            .take(limit + 1 - HEADER_READ_LIMIT as u64)
+            .read_to_end(&mut self.raw)
+            .map_err(ArunaError::io(path))?;
+        if self.raw.len() as u64 > limit {
+            return Err(ArunaError::ExportDocumentTooLarge {
+                entry: path.to_owned(),
+                limit,
+            });
+        }
+        Ok(Some(decoded(&self.raw, &mut self.repaired)))
+    }
+}
+
+fn decoded<'a>(raw: &'a [u8], repaired: &'a mut String) -> &'a str {
+    if let Ok(valid) = std::str::from_utf8(raw) {
+        return valid;
+    }
+    repaired.clear();
+    push_utf8_lossy(repaired, raw);
+    repaired
 }
 
 /// The pipeline, once, with whatever probe the caller brought.
@@ -173,10 +221,8 @@ fn read_open<P: Probe>(
 ) -> Result<Vec<ManuscriptRecord>> {
     let mut records = Vec::new();
     let mut skipped = Skipped::default();
-    let mut scratch = Scratch {
-        raw: Vec::with_capacity(HEADER_READ_LIMIT),
-        ..Scratch::default()
-    };
+    let mut buffer = ManuscriptBuffer::new();
+    let mut path = String::new();
 
     for i in 0..archive.len() {
         // Between entries, which is where stopping leaves something coherent:
@@ -187,53 +233,30 @@ fn read_open<P: Probe>(
         job.check(Phase::Parsing)?;
 
         let started = probe.start();
-        let mut entry = archive.by_index(i)?;
+        let entry = archive.by_index(i)?;
 
         // Copied out because reading the entry consumes it, and into the buffer
         // from the last pass because 24 500 names is 24 500 allocations.
-        scratch.path.clear();
-        scratch
-            .path
-            .push_str(&entry_name(entry.name_raw(), || entry.name())?);
+        path.clear();
+        path.push_str(&entry_name(entry.name_raw(), || entry.name())?);
 
         // The path gate, which costs nothing: an entry rejected here is never
         // inflated.
-        if !is_manuscript_xml(&scratch.path) {
-            skipped.by_path(&scratch.path);
+        if !is_manuscript_xml(&path) {
+            skipped.by_path(&path);
             probe.record(Stage::Inflate, started);
             continue;
         }
 
-        read_header_window(&mut entry, &scratch.path, &mut scratch.raw)?;
-
-        // Lossy is correct here rather than lenient: cutting the entry at
-        // HEADER_READ_LIMIT routinely splits a multi-byte character, so invalid
-        // UTF-8 at the tail is expected, not a corrupt archive. The ordinary
-        // case is a window that is already valid, and that one is read where it
-        // lies — copying 16 KiB per manuscript to prove it was fine was the
-        // single largest copy in the loop.
-        let xml = match std::str::from_utf8(&scratch.raw) {
-            Ok(text) => text,
-            Err(_) => {
-                scratch.repaired.clear();
-                push_utf8_lossy(&mut scratch.repaired, &scratch.raw);
-                scratch.repaired.as_str()
-            }
-        };
-        // The content gate. A path can only be checked against junk that is
-        // already known; this asks whether the bytes are a manuscript, which is
-        // what a new release of the archive will be judged by.
-        if !looks_like_manuscript(xml) {
+        let Some(xml) = buffer.read(entry, &path)? else {
             skipped.by_content += 1;
             probe.record(Stage::Inflate, started);
             continue;
-        }
-        append_document_body(entry, &scratch.path, &mut scratch.raw)?;
-        let xml = String::from_utf8_lossy(&scratch.raw);
+        };
         probe.record(Stage::Inflate, started);
 
         let started = probe.start();
-        records.push(parse_manuscript(&scratch.path, &xml));
+        records.push(parse_manuscript(&path, xml));
         probe.record(Stage::Parse, started);
     }
     skipped.report(job);
@@ -449,61 +472,11 @@ fn open_archive(zip_path: &Path) -> Result<ZipArchive<BufReader<File>>> {
     Ok(archive)
 }
 
-/// Inflate at most [`HEADER_READ_LIMIT`] bytes of one entry into `into`.
-pub(crate) fn read_header_window(entry: impl Read, path: &str, into: &mut Vec<u8>) -> Result<()> {
-    into.clear();
-    entry
-        .take(HEADER_READ_LIMIT as u64)
-        .read_to_end(into)
-        .map_err(ArunaError::io(path))?;
-    Ok(())
-}
-
-/// Finish reading an accepted manuscript, bounded by the same ceiling as export.
-pub(crate) fn append_document_body(entry: impl Read, path: &str, into: &mut Vec<u8>) -> Result<()> {
-    let limit = crate::export::MAX_DOCUMENT;
-    entry
-        .take((limit + 1).saturating_sub(into.len() as u64))
-        .read_to_end(into)
-        .map_err(ArunaError::io(path))?;
-    if into.len() as u64 > limit {
-        return Err(ArunaError::ExportDocumentTooLarge {
-            entry: path.to_owned(),
-            limit,
-        });
-    }
-    Ok(())
-}
-
-/// Append `bytes` to `out` as UTF-8, replacing what is not, into a buffer that
-/// already exists.
-///
-/// `String::from_utf8_lossy` would allocate a second string to hand back, which
-/// is what this loop is here to avoid; the replacement it produces is the same,
-/// character for character, and `lossy_repair_matches_the_standard_library`
-/// holds it to that.
-fn push_utf8_lossy(out: &mut String, mut bytes: &[u8]) {
-    const REPLACEMENT: char = '\u{FFFD}';
-
-    loop {
-        match std::str::from_utf8(bytes) {
-            Ok(valid) => {
-                out.push_str(valid);
-                return;
-            }
-            Err(error) => {
-                let good = error.valid_up_to();
-                // Valid by definition of `valid_up_to`; the fallback is
-                // unreachable and costs nothing to spell out.
-                out.push_str(std::str::from_utf8(&bytes[..good]).unwrap_or(""));
-                out.push(REPLACEMENT);
-                match error.error_len() {
-                    Some(bad) => bytes = &bytes[good + bad..],
-                    // An incomplete sequence at the very end: one replacement
-                    // for the tail, and nothing left to read.
-                    None => return,
-                }
-            }
+fn push_utf8_lossy(out: &mut String, bytes: &[u8]) {
+    for chunk in bytes.utf8_chunks() {
+        out.push_str(chunk.valid());
+        if !chunk.invalid().is_empty() {
+            out.push(char::REPLACEMENT_CHARACTER);
         }
     }
 }
@@ -733,6 +706,65 @@ mod tests {
             zw.write_all(body.as_bytes()).unwrap();
         }
         zw.finish().unwrap();
+    }
+
+    #[test]
+    fn header_boundary_keeps_the_whole_character_and_reuses_only_storage() {
+        let mut buffer = ManuscriptBuffer::new();
+        for end in [0, 1, 2, 3, 4, 8] {
+            let prefix = "<AOxml>";
+            let xml = format!(
+                "{prefix}{}𒀀</AOxml>",
+                " ".repeat(HEADER_READ_LIMIT - prefix.len() - end)
+            );
+            assert_eq!(
+                buffer.read(xml.as_bytes(), "fixture").unwrap(),
+                Some(xml.as_str())
+            );
+            assert_eq!(buffer.read(b"junk".as_slice(), "stub").unwrap(), None);
+            assert_eq!(buffer.header(), b"junk");
+        }
+    }
+
+    #[test]
+    fn rejected_header_does_not_consume_the_body() {
+        let mut buffer = ManuscriptBuffer::new();
+        let input = vec![b' '; HEADER_READ_LIMIT + 10];
+        let mut entry = input.as_slice();
+        assert!(buffer.read(&mut entry, "stub").unwrap().is_none());
+        assert_eq!(entry.len(), 10);
+        assert_eq!(buffer.header(), &input[..HEADER_READ_LIMIT]);
+    }
+
+    #[test]
+    fn oversized_manuscript_stops_after_the_first_extra_byte() {
+        let mut buffer = ManuscriptBuffer::new();
+        let mut input = b"<AOxml>".as_slice().chain(std::io::repeat(b' '));
+        let limit = crate::export::MAX_DOCUMENT;
+        assert!(matches!(
+            buffer.read(&mut input, "large.xml"),
+            Err(ArunaError::ExportDocumentTooLarge { entry, limit: actual })
+                if entry == "large.xml" && actual == limit
+        ));
+        assert_eq!(buffer.header().len() as u64, limit + 1);
+        assert_eq!(
+            buffer.read(b"<AOxml/>".as_slice(), "small").unwrap(),
+            Some("<AOxml/>")
+        );
+    }
+
+    #[test]
+    fn exact_window_still_checks_the_end_of_the_stream() {
+        let mut header = b"<AOxml/>".to_vec();
+        header.resize(HEADER_READ_LIMIT, b' ');
+        struct Corrupt;
+        impl Read for Corrupt {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("CRC"))
+            }
+        }
+        let stream = header.as_slice().chain(Corrupt);
+        assert!(ManuscriptBuffer::new().read(stream, "broken").is_err());
     }
 
     /// The loop reads a valid window where it lies and only repairs an invalid

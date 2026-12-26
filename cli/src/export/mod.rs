@@ -58,9 +58,8 @@ use crate::order::sort_by_display_order;
 use staging::{staging_name, sweep_abandoned_staging, Replaced, Staging};
 
 use crate::parse::{
-    entry_name, group_label, is_manuscript_xml, looks_like_manuscript, parse_manuscript,
+    entry_name, group_label, is_manuscript_xml, parse_manuscript, ManuscriptRecord,
 };
-use crate::parse::{ManuscriptRecord, HEADER_READ_LIMIT};
 use crate::progress::Event;
 use std::collections::HashMap;
 #[cfg(not(test))]
@@ -885,38 +884,36 @@ fn collect_fragments_from(
 ) -> Result<(Vec<Fragment>, Vec<String>)> {
     let mut fragments = Vec::new();
     let mut not_manuscripts = Vec::new();
-    let mut window = Vec::with_capacity(HEADER_READ_LIMIT);
+    let mut buffer = crate::archive::ManuscriptBuffer::new();
     let mut path = String::new();
 
     for i in 0..archive.len() {
         job.check(Phase::Exporting)?;
-        let mut entry = archive.by_index(i)?;
+        let entry = archive.by_index(i)?;
         path.clear();
         path.push_str(&entry_name(entry.name_raw(), || entry.name())?);
         if !is_manuscript_xml(&path) {
             continue;
         }
-        crate::archive::read_header_window(&mut entry, &path, &mut window)?;
-        let text = String::from_utf8_lossy(&window);
-        if !looks_like_manuscript(&text) {
+        let size = entry.size();
+        let Some(xml) = buffer.read(entry, &path)? else {
             // Both reference editions contain this same non-XML placeholder. A
             // different unreadable entry inside a CTH group may be a manuscript
             // in a new format, including one using another encoding.
             if protect_edition
                 && path.split('/').any(|part| part.starts_with("CTH "))
                 && !(path.ends_with("/CTH 813_XML_TLH/KUB 37.25.xml")
-                    && entry.size() == 8192
-                    && crate::sha256::sha256_hex(&window)
+                    && size == 8192
+                    && crate::sha256::sha256_hex(buffer.header())
                         == "74e0f88c455d5228b115d97620a162777243b0f0a5b60141c0e5f09aa1a2e48d")
             {
                 return Err(crate::editions::EditionIssue::Markup.into());
             }
             not_manuscripts.push(path.clone());
             continue;
-        }
-        crate::archive::append_document_body(entry, &path, &mut window)?;
+        };
         fragments.push(Fragment {
-            record: parse_manuscript(&path, &String::from_utf8_lossy(&window)),
+            record: parse_manuscript(&path, xml),
             source: path.clone(),
         });
     }

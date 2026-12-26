@@ -284,18 +284,19 @@ pub fn extract_inv(header: &str, window: &str) -> String {
 /// Count language annotations on all start tags, including word-level tags.
 /// The shared scanner skips comments and CDATA. Rank by frequency, then code.
 pub fn extract_lang(xml: &str) -> String {
-    let mut counts: HashMap<String, u32> = HashMap::new();
+    let mut counts = HashMap::<&str, usize>::new();
     for_each_start_tag(xml.as_bytes(), |_, attrs| {
+        // Большинство тегов не содержат языка. Сначала отсеиваем их,
+        // затем проверяем полное имя атрибута, как для остальных полей.
+        if memchr::memchr2(b'l', b'L', attrs).is_none() {
+            return false;
+        }
         if let Some(value) = attr_value(attrs, b"lg") {
             let code = utf8(value);
             if code.len() <= 8 {
                 let folded = normalise_lang(code);
                 if folded != MISSING {
-                    if let Some(count) = counts.get_mut(folded) {
-                        *count += 1;
-                    } else {
-                        counts.insert(folded.to_owned(), 1);
-                    }
+                    *counts.entry(folded).or_default() += 1;
                 }
             }
         }
@@ -306,7 +307,7 @@ pub fn extract_lang(xml: &str) -> String {
     }
 
     let mut ranked: Vec<_> = counts.into_iter().collect();
-    ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
     ranked
         .into_iter()
         .map(|(code, _)| code)
@@ -430,6 +431,14 @@ mod tests {
 
     /// A single-language manuscript reads exactly as it did before — which is
     /// 93% of this corpus.
+    #[test]
+    fn language_after_a_quoted_comparison_is_counted() {
+        assert_eq!(
+            extract_lang(r#"<w m="a > b" LG='Hattian'/><w lg="Hit"/>"#),
+            "Hat, Hit"
+        );
+    }
+
     #[test]
     fn one_language_is_still_one_word() {
         assert_eq!(
