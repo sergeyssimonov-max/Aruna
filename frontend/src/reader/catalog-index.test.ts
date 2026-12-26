@@ -71,3 +71,32 @@ it('вычисляет видимые строки и закрепленный �
   expect(collapsed.at(2)).toMatchObject({ kind: 'frag', parent: 1 })
   expect(catalogRows([], () => true).visible(0, 0, -1)).toEqual([])
 })
+
+it('уточняет только обычные запросы и заново проверяет строки при смене заголовка', () => {
+  const corpus = [
+    ...tree,
+    { cth: 12, name: 'Ḫattušili', fragments: [{ ...ref, lang: 'Hit', editor: null }] },
+    { cth: 13, name: 'KBo', fragments: [ref, { ...ref, id: 'c', label: 'KUB 1.1' }] },
+  ]
+  const search = catalogSearch(corpus)
+  for (const q of [
+    'h',
+    'ha',
+    'hat',
+    'hattu',
+    'hat',
+    'kbo',
+    'kbo 3',
+    'kbo 3.2',
+    '3',
+    '3.22',
+    'zzz',
+    'zzzz',
+    '',
+    'hat',
+    'hattusili',
+    'cth 12',
+  ]) {
+    expect(search(q)).toEqual(catalogSearch(corpus)(q))
+  }
+})

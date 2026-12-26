@@ -107,6 +107,11 @@ describe('Tree', () => {
     render(Tree, { tree: [big], selected: null, onselect: vi.fn() })
     await userEvent.click(screen.getByText('CTH 470'))
     expect(screen.getAllByRole('treeitem').length).toBeLessThan(40)
+    const viewport = screen.getByRole('tree')
+    await fireEvent.scroll(viewport, { target: { scrollTop: 32 * 2500 } })
+    const stops = viewport.querySelectorAll('[tabindex="0"]')
+    expect(stops).toHaveLength(1)
+    expect(stops[0]).toHaveAttribute('data-index', '2500')
   })
 
   it('ищет по названию CTH без учета диакритики', async () => {
@@ -599,6 +604,25 @@ describe('ReaderScreen', () => {
     expect(screen.getByText('Текст C')).toBeInTheDocument()
   })
 
+  it('учитывает доступную ширину обеих панелей при изменении дерева', async () => {
+    vi.stubGlobal('innerWidth', 1210)
+    const run = loadSequence()
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    await run.finish(0, 'A')
+    await run.act('Compare')
+    const main = run.container.querySelector('main')!
+    const handle = screen.getByLabelText('Ширина дерева')
+    const page = main.querySelector('.sheet')
+    expect(main).toHaveClass('split')
+    expect(main).not.toHaveClass('stacked')
+    for (let i = 0; i < 3; i++) await fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(main).toHaveClass('stacked')
+    await fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+    expect(main).not.toHaveClass('stacked')
+    expect(main.querySelector('.sheet')).toBe(page)
+  })
+
   it.each([0, 1])(
     'закрывает панель %i во время открытия и оставляет фокус на уцелевшем листе',
     async (i) => {
@@ -722,6 +746,41 @@ describe('ReaderScreen', () => {
     expect(open).toHaveBeenCalledExactlyOnceWith('/p', doc().key)
     expect(pane.doc?.label).toBe('KBo 3.22')
     expect(pane.previous('Back')).toBeUndefined()
+  })
+
+  it('не открывает второй диалог PDF и разрешает сохранение после отмены', async () => {
+    const run = loadSequence()
+    let cancel!: () => void
+    run.savePdf.mockReturnValueOnce(
+      new Promise<void>((done) => {
+        cancel = done
+      }),
+    )
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    await run.finish(0, 'A')
+    const pdf = screen.getByLabelText('Скачать PDF')
+    await fireEvent.click(pdf)
+    expect(pdf).toBeDisabled()
+    await fireEvent.click(pdf)
+    expect(run.savePdf).toHaveBeenCalledOnce()
+    cancel()
+    await vi.waitFor(() => expect(pdf).toBeEnabled())
+    await fireEvent.click(pdf)
+    expect(run.savePdf).toHaveBeenCalledTimes(2)
+  })
+
+  it('при переходе забирает последнюю прокрутку до записи в историю', async () => {
+    const pane = new Panels().active
+    await pane.open(api(), '/p', doc().key, 'hash')
+    pane.reader = {
+      focusText: vi.fn(),
+      flushPosition() {
+        pane.updatePosition({ page: 1, line: 0, zoom: 1.7 })
+      },
+    }
+    await pane.open(api(), '/p', doc().key, 'hash')
+    expect(pane.previous('Back')).toMatchObject({ page: 1, zoom: 1.7 })
   })
 
   it('не показывает отказ PDF от уже закрытой панели', async () => {

@@ -90,6 +90,9 @@ export class Pane {
       if (doc.key.cth !== key.cth || doc.key.id !== key.id || doc.cth !== key.cth) {
         throw new Error('Из библиотеки получена другая рукопись.')
       }
+      // Пока ядро читало XML, можно было прокрутить прежний лист.
+      // Доставляем и последнее событие, объединенное до следующего кадра.
+      this.reader?.flushPosition()
       const current = this.place()
       if (direction === 'Back') this.back.pop()
       else if (direction === 'Forward') this.forward.pop()

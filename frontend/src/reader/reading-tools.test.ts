@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
+import { wordRuns, visibleText } from './reading-text'
 import type { FragmentDoc } from './types'
 
 const doc: FragmentDoc = {
@@ -150,4 +151,40 @@ describe('Инструменты читалки', () => {
     await fireEvent.keyDown(window, { key: '+', metaKey: true })
     expect(screen.getByText('110%')).toBeVisible()
   })
+})
+
+it('объединяет только соседний обычный текст, не изменяя модель рукописи', () => {
+  const words: FragmentDoc['pages'][number]['lines'][number]['words'] = [
+    [{ k: 'syl', t: 'nu' }],
+    [
+      { k: 'syl', t: 'ḫa-' },
+      { k: 'syl', t: 'an' },
+      { k: 'sub', t: '2' },
+    ],
+    [
+      { k: 'det', t: 'D' },
+      { k: 'sum', t: 'UTU' },
+    ],
+  ]
+  const original = structuredClone(words)
+  expect(wordRuns(words)).toEqual([
+    { k: 'syl', t: 'nu ḫa-an' },
+    { k: 'sub', t: '2' },
+    { k: 'syl', t: ' ' },
+    { k: 'det', t: 'D' },
+    { k: 'sum', t: 'UTU' },
+  ])
+  expect(words).toEqual(original)
+})
+
+it('копирует всю длинную сторону без кнопок, сохраняя текст раскрытой сноски', () => {
+  const scope = document.createElement('article')
+  scope.style.height = '1px'
+  scope.style.overflow = 'auto'
+  scope.innerHTML =
+    '<div class="preamble"><button>Примечание</button>(заголовок)</div>' +
+    '<span class="cu">𒀀</span><span class="t">nu<button><span>⁎</span></button><span>(a<sup>b</sup>)</span> ḫa</span>'.repeat(
+      250,
+    )
+  expect(visibleText(scope)).toBe('(заголовок)' + '\n𒀀\nnu(ab) ḫa'.repeat(250))
 })

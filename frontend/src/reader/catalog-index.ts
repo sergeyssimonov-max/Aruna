@@ -36,14 +36,23 @@ interface Group {
   fragments: FragmentRef[]
 }
 
+interface SearchGroup {
+  node: CthNode
+  header: string
+  texts?: string[]
+}
+
 // Как в HTML-описи, разделяем ячейки переводом строки и ищем по всему заголовку CTH.
 // Свертка текста нужна только при первом запросе, а не при открытии читалки.
 export function catalogSearch(tree: CthNode[]) {
   const all = tree.map((node) => ({ node, fragments: node.fragments }))
-  const headers = tree.map(({ cth, name }) =>
-    fold(`CTH ${cth}\n${name}\n${name.replace(/[ᵃ₀-₉]/g, (c) => c.normalize('NFKD'))}`),
-  )
-  const texts = new Map<CthNode, string[]>()
+  const index: SearchGroup[] = tree.map((node) => {
+    const { cth, name } = node
+    const ascii = name.replace(/[ᵃ₀-₉]/g, (c) => c.normalize('NFKD'))
+    return { node, header: fold(`CTH ${cth}\n${name}\n${ascii}`) }
+  })
+  let previous = ''
+  let candidates = index
   let hattic: Group[] | undefined
   return (q: string): Group[] => {
     if (!q) return all
@@ -57,30 +66,38 @@ export function catalogSearch(tree: CthNode[]) {
         .filter(({ fragments }) => fragments.length > 0)
       return hattic
     }
+    // При уточнении обычного запроса исключенная ранее группа уже
+    // не подойдет. «Hat» фильтрует только языки, поэтому не сужает
+    // область следующего поиска (например, «Hattu»).
+    const pool = previous && q.includes(previous) ? candidates : index
+    const matched: SearchGroup[] = []
     const result: Group[] = []
-    for (const [i, node] of tree.entries()) {
+    for (const group of pool) {
+      const { node, header } = group
       let fragments = node.fragments
-      if (!headers[i].includes(q)) {
-        let values = texts.get(node)
-        if (!values) {
-          values = fragments.map((f) =>
-            fold(
-              [
-                f.label,
-                f.detail,
-                f.lang,
-                f.corpus,
-                [f.editor, ...f.editorAliases].join(' '),
-                f.year,
-              ].join('\n'),
-            ),
-          )
-          texts.set(node, values)
-        }
-        fragments = fragments.filter((_, j) => values[j].includes(q))
+      if (!header.includes(q)) {
+        group.texts ??= fragments.map((f) =>
+          fold(
+            [
+              f.label,
+              f.detail,
+              f.lang,
+              f.corpus,
+              [f.editor, ...f.editorAliases].join(' '),
+              f.year,
+            ].join('\n'),
+          ),
+        )
+        const { texts } = group
+        fragments = fragments.filter((_, j) => texts[j].includes(q))
       }
-      if (fragments.length) result.push({ node, fragments })
+      if (fragments.length) {
+        result.push({ node, fragments })
+        matched.push(group)
+      }
     }
+    previous = q
+    candidates = matched
     return result
   }
 }

@@ -20,27 +20,6 @@
   >{/if}
 
 <style>
-  [data-k='sum'] {
-    font-size: 0.92em;
-    letter-spacing: 0.05em;
-  }
-  [data-k='det'],
-  [data-k='sup'],
-  [data-k='sub'] {
-    font-size: 0.7em;
-    line-height: 0;
-    vertical-align: super;
-  }
-  [data-k='det'] {
-    margin-right: 0.05em;
-    color: var(--r-mute);
-  }
-  [data-k='sub'] {
-    vertical-align: sub;
-  }
-  [data-k='lac'] {
-    color: var(--r-mute);
-  }
   .annotation {
     white-space: pre-wrap;
     color: var(--r-mute);

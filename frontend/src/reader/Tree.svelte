@@ -51,6 +51,10 @@
   const visible = $derived(rows.visible(first, last, pinned))
   const active = $derived(Math.min(cursor, Math.max(0, rows.length - 1)))
 
+  // При прокрутке колесом прежний курсор может выйти из виртуального
+  // окна. В дереве всегда должна оставаться точка входа для Tab.
+  const tabStop = $derived(active >= first && active < last ? active : Math.min(topRow, last - 1))
+
   function toggle(index: number) {
     const row = rows.at(index)
     if (row?.kind !== 'cth') return
@@ -263,7 +267,7 @@
             aria-level={row.kind === 'cth' ? 1 : 2}
             aria-expanded={row.kind === 'cth' ? row.open : undefined}
             aria-selected={row.kind === 'frag' ? isSelected(row) : undefined}
-            tabindex={index === active ? 0 : -1}
+            tabindex={index === tabStop ? 0 : -1}
             data-index={index}
             title={row.kind === 'cth'
               ? row.node.name

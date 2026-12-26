@@ -33,6 +33,7 @@
   }
   let tree = $state.raw<CthNode[]>([])
   const lookup = $derived(new CatalogIndex(tree))
+  let savingPdf = $state(false)
   let notice = $state('')
   let collapsed = $state(saved.collapsed)
   let drawer = $state(false)
@@ -43,7 +44,13 @@
   let dialog: HTMLDialogElement
   const narrow = $derived(width <= 760)
   const treeShown = $derived(narrow ? drawer : !collapsed)
-  const maxWidth = $derived(Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, width - 440)))
+  const minPaneWidth = 440
+  const maxWidth = $derived(
+    Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, width - minPaneWidth)),
+  )
+  const treeWidth = $derived(narrow ? DEFAULT_TREE_WIDTH : Math.min(sidebar, maxWidth))
+  // При широком дереве две панели могут оказаться тесными даже на большом экране.
+  const stacked = $derived(width <= 1200 || (treeShown && width - treeWidth < 2 * minPaneWidth))
   let disposed = false
   let ready = false
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
@@ -249,13 +256,16 @@
   })
 
   async function pdf(pane: Pane) {
-    if (!pane.doc) return
+    if (!pane.doc || savingPdf) return
+    savingPdf = true
     const revision = pane.revision
     try {
       await api.savePdf(pkg, pane.doc.key)
     } catch (e) {
       if (!panels.includes(pane) || pane.revision !== revision) return
       say(e instanceof Error ? e.message : String(e))
+    } finally {
+      if (!disposed) savingPdf = false
     }
   }
   function onkeydown(e: KeyboardEvent) {
@@ -273,12 +283,7 @@
 
 <svelte:window {onkeydown} bind:innerWidth={width} onpagehide={save} onblur={save} />
 
-<div
-  class="screen"
-  class:collapsed
-  class:open={drawer}
-  style:--sidebar="{narrow ? DEFAULT_TREE_WIDTH : Math.min(sidebar, maxWidth)}px"
->
+<div class="screen" class:collapsed class:open={drawer} style:--sidebar="{treeWidth}px">
   <aside inert={!treeShown}>
     <Tree
       bind:this={catalog}
@@ -298,7 +303,7 @@
       onkeydown={(e) => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault()
-          resize(sidebar + (e.key === 'ArrowLeft' ? -15 : 15))
+          resize(treeWidth + (e.key === 'ArrowLeft' ? -15 : 15))
         }
       }}
       ondblclick={() => resize(DEFAULT_TREE_WIDTH)}
@@ -306,7 +311,7 @@
   </aside>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="scrim" onclick={() => (drawer = false)}></div>
-  <main class:split={panels.length > 1} inert={narrow && drawer}>
+  <main class:split={panels.length > 1} class:stacked inert={narrow && drawer}>
     {#each panels as pane, i (pane)}
       <section
         aria-label={i ? 'Вторая рукопись' : 'Основная рукопись'}
@@ -328,6 +333,7 @@
             {treeShown}
             ontree={toggleTree}
             onpdf={() => void pdf(pane)}
+            {savingPdf}
             {windowApi}
             onfail={say}
             active={active === pane}
@@ -517,11 +523,14 @@
   dialog button:hover {
     background: var(--r-sel);
   }
-  @media (max-width: 1200px) {
-    .split {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-    }
+  .split.stacked {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .split.stacked > section + section::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 1px;
   }
   @media (max-width: 760px) {
     .corner {
@@ -554,6 +563,11 @@
       display: none;
     }
   }
+  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+    aside {
+      transition: transform 0.2s;
+    }
+  }
   @media (max-width: 760px) {
     .screen {
       grid-template-columns: 1fr;
@@ -565,7 +579,6 @@
       z-index: 5;
       background: var(--r-paper);
       transform: translateX(-102%);
-      transition: transform 0.2s;
     }
     .open aside {
       transform: none;

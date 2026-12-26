@@ -16,6 +16,7 @@
     treeShown: boolean
     ontree: () => void
     onpdf: () => void
+    savingPdf?: boolean
     windowApi?: WindowApi
     onfail?: (message: string) => void
     active?: boolean
@@ -35,6 +36,7 @@
     treeShown,
     ontree,
     onpdf,
+    savingPdf = false,
     windowApi,
     onfail,
     active = true,
@@ -73,6 +75,9 @@
   const siglum = $derived(doc ? doc.label + (suffix ? ' · ' + suffix : '') : '')
   const description = $derived(
     doc ? 'CTH ' + doc.cth + (doc.cthName ? ' · ' + doc.cthName : '') : '',
+  )
+  const pageInfo = $derived(
+    doc && page ? `${page.side ? page.side + ' · ' : ''}${index + 1} / ${doc.pages.length}` : '',
   )
   const canCopy = $derived(
     page?.lines.some(
@@ -283,17 +288,15 @@
       <button
         type="button"
         aria-label="Предыдущая страница"
+        title="Предыдущая страница"
         disabled={!doc || index === 0}
         onclick={() => go(-1)}>‹</button
       >
-      <output aria-live="polite" class="pg"
-        >{doc && page
-          ? `${page.side ? page.side + ' · ' : ''}${index + 1} / ${doc.pages.length}`
-          : ''}</output
-      >
+      <output aria-live="polite" class="pg" title={pageInfo}>{pageInfo}</output>
       <button
         type="button"
         aria-label="Следующая страница"
+        title="Следующая страница"
         disabled={!doc || index === lastIndex}
         onclick={() => go(1)}>›</button
       >
@@ -304,6 +307,7 @@
         type="button"
         class="zb"
         aria-label="Уменьшить"
+        title="Уменьшить"
         disabled={zoom <= Z_MIN}
         onclick={() => setZoom(zoom - 0.1)}>−</button
       >
@@ -319,6 +323,7 @@
         type="button"
         class="zb"
         aria-label="Увеличить"
+        title="Увеличить"
         disabled={zoom >= Z_MAX}
         onclick={() => setZoom(zoom + 0.1)}>+</button
       >
@@ -330,7 +335,7 @@
         class="pdf"
         aria-label="Скачать PDF"
         title={doc && !doc.pdf ? 'PDF для этого документа не построен' : 'Скачать PDF'}
-        disabled={!doc?.pdf}
+        disabled={!doc?.pdf || savingPdf}
         onclick={onpdf}>↓<span>PDF</span></button
       >
 
@@ -581,6 +586,28 @@
   @font-face {
     font-family: UllikummiA;
     src: url('../../../cli/resources/fonts/UllikummiA.ttf') format('truetype');
+  }
+  /* Одинаковая разметка основного текста и раскрытых примечаний. */
+  .reader :global([data-k='sum']) {
+    font-size: 0.92em;
+    letter-spacing: 0.05em;
+  }
+  .reader :global([data-k='det']),
+  .reader :global([data-k='sup']),
+  .reader :global([data-k='sub']) {
+    font-size: 0.7em;
+    line-height: 0;
+    vertical-align: super;
+  }
+  .reader :global([data-k='det']) {
+    margin-right: 0.05em;
+    color: var(--r-mute);
+  }
+  .reader :global([data-k='sub']) {
+    vertical-align: sub;
+  }
+  .reader :global([data-k='lac']) {
+    color: var(--r-mute);
   }
   .empty {
     margin: 3rem auto;

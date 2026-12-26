@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { labelOf, runs, visibleText } from './reading-text'
+  import { labelOf, wordRuns, visibleText } from './reading-text'
   import type { Mode as ReadingMode } from './session'
-  import type { Line } from './types'
+  import type { Line, Part } from './types'
   import Note from './Note.svelte'
   const {
     line,
@@ -18,11 +18,11 @@
   } = $props()
   const number = $derived(labelOf(line))
   const show = $derived(allNumbers || line.n === null || line.n === 1 || line.n % 5 === 0)
-  const signs = $derived(runs(line, 'signs'))
-  const text = $derived(runs(line, 'text'))
+  const hasSigns = $derived(!!(line.cuParts?.length || line.cuneiform))
+  const text = $derived(wordRuns(line.words))
 </script>
 
-{#snippet rich(parts: ReturnType<typeof runs>)}
+{#snippet rich(parts: Part[])}
   {#each parts as part, j (j)}
     {#if part.k === 'note'}
       <Note {part} />
@@ -33,11 +33,11 @@
 {/snippet}
 
 <div class="pair">
-  {#if mode !== 'text' && (signs.length || mode === 'signs')}
+  {#if mode !== 'text' && (hasSigns || mode === 'signs')}
     <div class="ln cu-row">
       <span class="n">{mode === 'signs' && show ? number : ''}</span>
-      {#if signs.length}<span class="cu" lang="hit-Xsux"
-          >{#if !line.cuParts?.length}{line.cuneiform}{:else}{@render rich(signs)}{/if}</span
+      {#if hasSigns}<span class="cu" lang="hit-Xsux"
+          >{#if !line.cuParts?.length}{line.cuneiform}{:else}{@render rich(line.cuParts)}{/if}</span
         >
       {:else}<span class="missing" aria-label="Клинопись отсутствует" title="Клинопись отсутствует"
           >–</span
@@ -60,10 +60,10 @@
       if (row) copy(visibleText(row) + '\n' + address)
     }}
     disabled={mode === 'signs'
-      ? !signs.length
+      ? !hasSigns
       : mode === 'text'
         ? !text.length
-        : !text.length && !signs.length}>❞</button
+        : !text.length && !hasSigns}>❞</button
   >
 </div>
 
@@ -108,27 +108,6 @@
     word-spacing: 0.14em;
   }
   .missing {
-    color: var(--r-mute);
-  }
-  [data-k='sum'] {
-    font-size: 0.92em;
-    letter-spacing: 0.05em;
-  }
-  [data-k='det'],
-  [data-k='sup'],
-  [data-k='sub'] {
-    font-size: 0.7em;
-    line-height: 0;
-    vertical-align: super;
-  }
-  [data-k='det'] {
-    margin-right: 0.05em;
-    color: var(--r-mute);
-  }
-  [data-k='sub'] {
-    vertical-align: sub;
-  }
-  [data-k='lac'] {
     color: var(--r-mute);
   }
   button {

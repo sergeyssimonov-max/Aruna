@@ -4,29 +4,54 @@ export function labelOf(line: Line): string {
   return line.label ?? line.n?.toString() ?? ''
 }
 
-// Сохраняем исходную разметку и пробелы между словами для отображения.
-export function runs(line: Line, layer: 'signs' | 'text'): Part[] {
+// Межсловный пробел и соседние обычные слоги можно вывести одним
+// фрагментом. Сумерограммы, индексы, лакуны и сноски сохраняют свои
+// границы. Не изменяем исходные части, их читает и вторая панель.
+export function wordRuns(words: Line['words']): Part[] {
   const parts: Part[] = []
-  if (layer === 'signs') {
-    if (line.cuParts?.length) parts.push(...line.cuParts)
-    else if (line.cuneiform) parts.push({ k: 'syl', t: line.cuneiform })
-  } else {
-    for (const word of line.words) {
-      if (parts.length) parts.push({ k: 'syl', t: ' ' })
-      parts.push(...word)
+  let plain = ''
+  function flush() {
+    if (plain) parts.push({ k: 'syl', t: plain })
+    plain = ''
+  }
+  for (const [i, word] of words.entries()) {
+    if (i) plain += ' '
+    for (const part of word) {
+      if (part.k === 'syl') plain += part.t
+      else {
+        flush()
+        parts.push(part)
+      }
     }
   }
+  flush()
   return parts
 }
 
-// Читаем только текстовые слои текущей стороны. В буфер не попадают
-// кнопки, служебные подписи, закрытые сноски и скрытый режимом слой.
+// Читаем всю сторону, включая заэкранные строки и раскрытые примечания.
+// В обычной строке нет кнопок. Для остальных пропускаем целиком поддерево
+// кнопки, включая значок, но сохраняем текст по обе стороны от нее.
+function layerText(element: Element): string {
+  if (!element.querySelector('button')) return element.textContent ?? ''
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node.nodeName === 'BUTTON') return NodeFilter.FILTER_REJECT
+        return node.nodeType === Node.TEXT_NODE ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+      },
+    },
+  )
+  let text = ''
+  while (walker.nextNode()) text += walker.currentNode.textContent
+  return text
+}
+
 export function visibleText(scope: HTMLElement) {
-  return Array.from(scope.querySelectorAll<HTMLElement>('.cu, .t, .preamble'), (element) => {
-    const copy = element.cloneNode(true) as HTMLElement
-    for (const button of copy.querySelectorAll('button')) button.remove()
-    return copy.textContent?.trim()
-  })
+  return Array.from(scope.querySelectorAll('.cu, .t, .preamble'), (element) =>
+    layerText(element).trim(),
+  )
     .filter(Boolean)
     .join('\n')
 }
