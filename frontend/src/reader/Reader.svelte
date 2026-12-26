@@ -571,6 +571,8 @@
     width: fit-content;
     max-width: min(calc(100% - 3rem), calc(42rem * var(--z)));
     margin: 0.4rem auto 5rem;
+    /* В WKWebView сдвиг листа после переноса обходится без второй раскладки. */
+    will-change: transform;
     font-family: var(--r-serif);
     font-size: calc(1.2rem * var(--z));
     line-height: 1.6;

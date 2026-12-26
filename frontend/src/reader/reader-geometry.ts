@@ -42,17 +42,18 @@ export function scrollReports(report: () => void) {
   return { scroll, flush, cancel }
 }
 
-// После переноса самая длинная строка может оказаться короче колонки.
-// Сдвигаем весь лист вместе с номерами, сохраняя единый левый край строк.
+// Ячейки сетки растягиваются на всю колонку. Вложенные строчные элементы
+// охватывают сам текст, который даже на предельной ширине после переноса
+// может не дойти до правого края. Номера сдвигаются вместе с листом.
 export function centerText(sheet: HTMLElement) {
-  const range = document.createRange()
+  // При смене режима страница та же, но один из слоев появляется или исчезает.
+  const texts = sheet.getElementsByClassName('ink')
   function align() {
     const box = sheet.getBoundingClientRect()
     let left = Infinity
     let right = -Infinity
-    for (const text of sheet.querySelectorAll('.cu, .t')) {
-      range.selectNodeContents(text)
-      const bounds = range.getBoundingClientRect()
+    for (const text of texts) {
+      const bounds = text.getBoundingClientRect()
       if (!bounds.width) continue
       left = Math.min(left, bounds.left)
       right = Math.max(right, bounds.right)

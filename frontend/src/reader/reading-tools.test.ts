@@ -60,6 +60,34 @@ afterEach(() => {
 })
 
 describe('Инструменты читалки', () => {
+  it('оставляет для центрирования только видимый текст без номеров и заглушек', async () => {
+    const { container } = render(Reader, props)
+    const layers = container.getElementsByClassName('ink')
+    const text = () => Array.from(layers, (layer) => layer.textContent?.trim())
+    expect(text()).toEqual(['𒀀𒉌', 'ḫa2a LUGAL⁎', 'nu'])
+    await click('Клинопись')
+    expect(text()).toEqual(['𒀀𒉌'])
+    await click('Транслитерация')
+    expect(text()).toEqual(['ḫa2a LUGAL⁎', 'nu'])
+    await click('Следующая страница')
+    expect(text()).toEqual(['ḫa-aš'])
+  })
+
+  it('разделяет клинопись и знаки утрат для переноса без изменения текста KUB 23.41+', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const cuneiform = '▒▒𒉡𒌷𒄩𒀜𒌅𒅆'
+    const lines = [{ n: 1, words: [], cuneiform }]
+    const { container } = render(Reader, {
+      ...props,
+      doc: { ...doc, pages: [{ side: 'rev.', lines }] },
+    })
+    const runs = container.querySelectorAll('.cu .ink > span')
+    expect(Array.from(runs, (run) => run.textContent)).toEqual(['▒▒', '𒉡𒌷𒄩𒀜𒌅𒅆'])
+    await click('Копировать текст страницы')
+    expect(writeText).toHaveBeenCalledWith(cuneiform)
+  })
+
   it('копирует только видимые слои текущей стороны и раскрытую сноску', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })

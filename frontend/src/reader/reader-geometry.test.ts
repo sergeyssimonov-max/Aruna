@@ -1,8 +1,80 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { lineAt, scrollReports } from './reader-geometry'
+import { centerText, lineAt, scrollReports } from './reader-geometry'
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+function page() {
+  const sheet = document.createElement('article')
+  const observe = vi.fn()
+  const disconnect = vi.fn()
+  let resize: () => void = () => undefined
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe = observe
+      disconnect = disconnect
+    },
+  )
+  function ink(left: number, width: number) {
+    const span = document.createElement('span')
+    const rect = vi.fn(() => new DOMRect(left, 0, width, 20))
+    span.className = 'ink'
+    span.getBoundingClientRect = rect
+    sheet.append(span)
+    return { span, rect }
+  }
+  return { sheet, ink, resize: () => resize(), observe, disconnect }
+}
+
+it('центрирует общий видимый текст после переноса без Range и повторного поиска узлов', () => {
+  const { sheet, ink, resize, observe, disconnect } = page()
+  const lookup = vi.spyOn(sheet, 'getElementsByClassName')
+  const query = vi.spyOn(sheet, 'querySelectorAll')
+  const range = vi.spyOn(document, 'createRange')
+  const transform = vi.spyOn(sheet.style, 'transform', 'set')
+  // При переносе крайние точки могут принадлежать разным строкам.
+  sheet.getBoundingClientRect = () => new DOMRect(20, 0, 460, 200)
+  const signs = ink(70, 180)
+  const text = ink(100, 300)
+  ink(0, 0)
+  const detach = centerText(sheet)
+  expect(observe).toHaveBeenCalledWith(sheet)
+  resize()
+  expect(sheet.style.transform).toBe('translateX(15px)')
+  resize()
+  expect(transform).toHaveBeenCalledTimes(1)
+  expect(signs.rect).toHaveBeenCalledTimes(2)
+  expect(text.rect).toHaveBeenCalledTimes(2)
+  expect(lookup).toHaveBeenCalledTimes(1)
+  expect(query).not.toHaveBeenCalled()
+  expect(range).not.toHaveBeenCalled()
+  detach()
+  expect(disconnect).toHaveBeenCalledOnce()
+})
+
+it('учитывает смену слоев на том же листе и сбрасывает сдвиг без видимого текста', () => {
+  const { sheet, ink, resize } = page()
+  sheet.getBoundingClientRect = () => new DOMRect(0, 0, 400, 200)
+  const text = ink(50, 280.5)
+  const detach = centerText(sheet)
+  resize()
+  expect(sheet.style.transform).toBe('translateX(9.75px)')
+  text.span.remove()
+  const signs = ink(50, 320)
+  resize()
+  expect(sheet.style.transform).toBe('translateX(-10px)')
+  expect(text.rect).toHaveBeenCalledOnce()
+  signs.span.remove()
+  ink(40, 0)
+  resize()
+  expect(sheet.style.transform).toBe('translateX(0px)')
+  detach()
 })
 
 it('учитывает границы строк и замену страницы в том же окне', () => {

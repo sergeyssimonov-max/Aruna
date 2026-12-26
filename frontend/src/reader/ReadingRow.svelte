@@ -22,10 +22,24 @@
   const text = $derived(wordRuns(line.words))
 </script>
 
-{#snippet rich(parts: Part[])}
+<!-- На macOS 13 WebKit может зависнуть при переносе строки с ▒ и клинописью
+     (KUB 23.41+, 200%). Выносим серии символов за пределами основной
+     плоскости Unicode в отдельные узлы, не добавляя пробелов. -->
+{#snippet signs(value: string)}
+  {@const runs = value.split(/([\u{10000}-\u{10ffff}]+)/u).filter(Boolean)}
+  {#if runs.length > 1}
+    {#each runs as run, i (i)}<span>{run}</span>{/each}
+  {:else}
+    {value}
+  {/if}
+{/snippet}
+
+{#snippet rich(parts: Part[], cuneiform = false)}
   {#each parts as part, j (j)}
     {#if part.k === 'note'}
       <Note {part} />
+    {:else if cuneiform}
+      <span data-k={part.k}>{@render signs(part.t)}</span>
     {:else}
       <span data-k={part.k}>{part.t}</span>
     {/if}
@@ -36,18 +50,27 @@
   {#if mode !== 'text' && (hasSigns || mode === 'signs')}
     <div class="ln cu-row">
       <span class="n">{mode === 'signs' && show ? number : ''}</span>
-      {#if hasSigns}<span class="cu" lang="hit-Xsux"
-          >{#if !line.cuParts?.length}{line.cuneiform}{:else}{@render rich(line.cuParts)}{/if}</span
-        >
-      {:else}<span class="missing" aria-label="Клинопись отсутствует" title="Клинопись отсутствует"
+      {#if hasSigns}
+        <span class="cu">
+          <span class="ink" lang="hit-Xsux">
+            {#if line.cuParts?.length}
+              {@render rich(line.cuParts, true)}
+            {:else if line.cuneiform}
+              {@render signs(line.cuneiform)}
+            {/if}
+          </span>
+        </span>
+      {:else}
+        <span class="missing" aria-label="Клинопись отсутствует" title="Клинопись отсутствует"
           >–</span
-        >{/if}
+        >
+      {/if}
     </div>
   {/if}
   {#if mode !== 'signs'}
     <div class="ln">
       <span class="n">{show ? number : ''}</span>
-      <span class="t">{@render rich(text)}</span>
+      <span class="t"><span class="ink">{@render rich(text)}</span></span>
     </div>
   {/if}
   <button
