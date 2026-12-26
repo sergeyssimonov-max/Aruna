@@ -1,14 +1,35 @@
-// Коллекция остается актуальной при замене страницы. При смене режима
-// меняется содержимое строк, сами элементы .pair сохраняются.
-export function lineAt(lines: HTMLCollectionOf<Element>, y: number) {
+// Ищем первую строку, нижний край которой ниже y. Зазор между строками
+// относится к следующей строке, место под последней – к последней.
+export function lineAt(lines: HTMLCollectionOf<Element>, y: number, hint?: number) {
   let lo = 0
-  let hi = lines.length
+  let hi = lines.length - 1
+  if (hi <= 0) return 0
+
+  // При прокрутке обычно достаточно прежней строки и ее соседа.
+  // Переносы и раскрытые примечания меняют границы, поэтому помним только номер.
+  if (hint !== undefined && hint >= 0 && hint <= hi) {
+    const row = lines[hint].getBoundingClientRect()
+    if (y >= row.bottom) {
+      if (hint === hi) return hi
+      lo = hint + 1
+      if (lo === hi || y < lines[lo].getBoundingClientRect().bottom) return lo
+      lo++
+    } else {
+      if (hint === 0 || y >= row.top) return hint
+      hi = hint - 1
+      const above = lines[hi].getBoundingClientRect()
+      if (y >= above.bottom) return hint
+      if (y >= above.top) return hi
+    }
+  }
+
+  // При скачке ищем только в оставшейся части листа.
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2)
     if (lines[mid].getBoundingClientRect().bottom <= y) lo = mid + 1
     else hi = mid
   }
-  return Math.max(0, Math.min(lo, lines.length - 1))
+  return lo
 }
 
 // Первое событие обрабатываем сразу, последующие объединяем до следующего кадра.

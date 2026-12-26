@@ -87,7 +87,8 @@
   let previous: Position | undefined
   function report() {
     if (!stage || !lines || !doc || destroyed) return
-    const line = lineAt(lines, stage.getBoundingClientRect().top)
+    const hint = previous?.page === index ? previous.line : undefined
+    const line = lineAt(lines, stage.getBoundingClientRect().top, hint)
     if (previous?.page === index && previous.line === line && previous.zoom === zoom) return
     previous = { page: index, line, zoom }
     onposition?.(previous)

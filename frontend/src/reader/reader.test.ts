@@ -261,6 +261,41 @@ describe('Reader', () => {
     expect(disconnect).toHaveBeenCalledTimes(2)
   })
 
+  it('при повторной прокрутке внутри строки не измеряет остальные и не дублирует позицию', () => {
+    const fragment = doc()
+    fragment.pages[0].lines = Array.from({ length: 16 }, (_, i) => ({
+      ...fragment.pages[0].lines[0],
+      n: i + 1,
+    }))
+    const onposition = vi.fn()
+    const { container } = render(Reader, { ...props, doc: fragment, onposition })
+    const stage = container.querySelector<HTMLElement>('.pages')!
+    const read = vi.fn((i: number) => new DOMRect(0, i * 40 - stage.scrollTop, 60, 30))
+    container.querySelectorAll('.pair').forEach((row, i) => {
+      row.getBoundingClientRect = () => read(i)
+    })
+    let frame: FrameRequestCallback
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frame = callback
+      return 0
+    })
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    function scroll(top: number) {
+      stage.scrollTop = top
+      stage.dispatchEvent(new Event('scroll'))
+      frame(0)
+    }
+    scroll(205)
+    expect(onposition).toHaveBeenLastCalledWith({ page: 0, line: 5, zoom: 1 })
+    onposition.mockClear()
+    read.mockClear()
+    scroll(212)
+    expect(read.mock.calls).toEqual([[5]])
+    expect(onposition).not.toHaveBeenCalled()
+    scroll(230)
+    expect(onposition).toHaveBeenCalledExactlyOnceWith({ page: 0, line: 6, zoom: 1 })
+  })
+
   it('удерживает строку одним пересчетом для серии жестов до обновления листа', async () => {
     const onposition = vi.fn()
     const { container } = render(Reader, { ...props, doc: doc(), onposition })
