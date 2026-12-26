@@ -124,10 +124,17 @@ export function corpusLifecycle(): void {
       })
 
       await $('[data-testid="primary"]').click()
+      // Ошибка подготовки (например, отсутствие шрифтов в ресурсах)
+      // может произойти до первого события. Показываем причину из окна.
       await browser.waitUntil(
-        async () => (await heard()).some(({ stage }) => stage === 'archive-from-cache'),
-        { timeout: 30_000 },
+        async () =>
+          (await heard()).some(({ stage }) => stage === 'archive-from-cache') ||
+          (await $('h1').getText()) === 'Собрать не удалось',
+        { timeout: 30_000, timeoutMsg: 'Не получено событие чтения архива из кеша.' },
       )
+      if ((await $('h1').getText()) === 'Собрать не удалось') {
+        throw new Error(await $('main').getText())
+      }
       const first = (await heard()).slice(0, 4)
       expect(first.map(({ stage }) => stage)).toEqual([
         'zenodo-notice',

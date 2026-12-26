@@ -70,7 +70,9 @@ function copyCrashState(
 // file again, and a directory made on load was left behind by each of them.
 // `onPrepare` runs once, in the launcher, before the service's own
 // `onPrepare` spawns the application with this object as its environment.
-const appEnv: Record<string, string> = {}
+// Даже при ошибке onPrepare служба может запустить бинарник. Сбрасываем
+// унаследованное разрешение и выдаем его только после подготовки всего профиля.
+const appEnv: Record<string, string> = { ARUNA_E2E_SANDBOX: '' }
 let run: Isolation | undefined
 let activity: ChildProcess | undefined
 
@@ -155,6 +157,7 @@ export const config: WebdriverIO.Config = {
     // starts while the last one's application is still going away would
     // otherwise meet its driver.
     process.env.TAURI_WEBDRIVER_PORT = String(await freePort())
+    appEnv.ARUNA_E2E_SANDBOX = run.root
   },
   before: async () => {
     await windowAnswers()
