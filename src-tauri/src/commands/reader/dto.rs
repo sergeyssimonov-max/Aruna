@@ -3,7 +3,7 @@ use aruna::pdf::layout::{
     reading::{ReadingLine, Style},
     Piece,
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use specta::Type;
 
 #[derive(Serialize, Type)]
@@ -30,7 +30,7 @@ pub(crate) struct FragmentRef {
     pub editor_aliases: Vec<&'static str>,
 }
 
-#[derive(Clone, Deserialize, Serialize, Type)]
+#[derive(Serialize, Type)]
 pub(crate) struct FragmentMeta {
     pub lang: Option<String>,
     pub corpus: Option<String>,

@@ -3,7 +3,7 @@ mod dto;
 mod fragments;
 mod package;
 
-use aruna::{document::Document, error::ArunaError, pdf::layout::reading, sha256::sha256_hex};
+use aruna::{document::Document, error::ArunaError, pdf::layout::reading};
 use dto::{CthNode, FragmentDoc, FragmentKey};
 use package::{with_package, Entry, Package};
 use std::path::{Path, PathBuf};
@@ -36,10 +36,7 @@ fn read_fragment(
     cth: u32,
     id: String,
 ) -> Result<FragmentDoc, String> {
-    let bytes = package::read_file(&root.join(&entry.file)).ok_or(XML_ERROR)?;
-    if sha256_hex(&bytes) != entry.sha256 {
-        return Err(XML_ERROR.into());
-    }
+    let bytes = entry.verified_xml(root)?;
     let content = cache.read(&entry.sha256, &bytes)?;
     Ok(FragmentDoc {
         key: FragmentKey { cth, id },
@@ -50,27 +47,33 @@ fn read_fragment(
         pdf: entry.pdf_path(root).is_some(),
         label: entry.siglum.clone(),
         detail: entry.detail.clone(),
-        meta: entry.meta.clone(),
+        meta: entry.meta(),
     })
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub(super) fn save_pdf(
+pub(super) async fn save_pdf(
     pkg: String,
     cth: u32,
     id: String,
     app: tauri::AppHandle,
 ) -> Result<(), String> {
-    save_with(Path::new(&pkg), cth, &id, |name| {
-        app.dialog()
-            .file()
-            .add_filter("PDF", &["pdf"])
-            .set_file_name(name)
-            .blocking_save_file()
-            .map(|f| f.into_path().map_err(|_| SAVE_ERROR.to_owned()))
-            .transpose()
+    // Диалог может оставаться открытым долго. Не занимаем рабочий
+    // поток асинхронных команд, пока читатель выбирает файл.
+    tauri::async_runtime::spawn_blocking(move || {
+        save_with(Path::new(&pkg), cth, &id, |name| {
+            app.dialog()
+                .file()
+                .add_filter("PDF", &["pdf"])
+                .set_file_name(name)
+                .blocking_save_file()
+                .map(|f| f.into_path().map_err(|_| SAVE_ERROR.to_owned()))
+                .transpose()
+        })
     })
+    .await
+    .map_err(|_| SAVE_ERROR)?
 }
 
 // Снимок до диалога: пока читатель выбирает место, библиотеку могут пересобрать.
@@ -81,9 +84,14 @@ fn save_with(
     choose: impl FnOnce(&str) -> Result<Option<PathBuf>, String>,
 ) -> Result<(), String> {
     let (pdf, bytes) = with_package(root, |package| {
-        let pdf = package.find(cth, id)?.pdf_path(root).ok_or(NO_PDF)?;
+        let entry = package.find(cth, id)?;
+        let pdf = entry.pdf_path(root).ok_or(NO_PDF)?;
+        // XML мог измениться после открытия. Не предлагать сохранить PDF
+        // для рукописи, которую сейчас нельзя подтвердить по манифесту.
+        entry.verified_xml(root)?;
         let bytes = package::read_file(&pdf)
-            .filter(|b| b.starts_with(b"%PDF-"))
+            // Та же проверка границ, что при восстановлении пакета.
+            .filter(|b| b.starts_with(b"%PDF-") && b.trim_ascii_end().ends_with(b"%%EOF"))
             .ok_or(NO_PDF)?;
         Ok((pdf, bytes))
     })?;

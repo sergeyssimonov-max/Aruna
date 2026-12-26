@@ -9,8 +9,6 @@ use aruna::{
 use serde::Deserialize;
 use std::{
     collections::HashMap,
-    fs,
-    io::Read,
     path::{Path, PathBuf},
     sync::OnceLock,
 };
@@ -63,8 +61,12 @@ pub(super) struct Entry {
     #[serde(skip)]
     pub detail: Option<String>,
     pdf: Option<Pdf>,
-    #[serde(flatten)]
-    pub meta: FragmentMeta,
+    // Явные поля позволяют serde пропустить title, href и вложенные
+    // проверки PDF без буферизации всех неизвестных полей для flatten.
+    lang: Option<String>,
+    corpus: Option<String>,
+    editor: Option<String>,
+    year: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -97,12 +99,12 @@ impl Package {
             return Err(BAD_PACKAGE.into());
         }
         for (pos, group) in package.groups.iter_mut().enumerate() {
-            // Для прямого запроса, как и раньше, выбираем первую подходящую группу.
-            if let Ok(cth) = group.number() {
-                package.by_cth.entry(cth).or_insert(pos);
+            // Номер CTH входит в ключ рукописи. Две группы с одним
+            // номером дали бы одинаковые ключи разным строкам дерева.
+            if package.by_cth.insert(group.number()?, pos).is_some() {
+                return Err(BAD_PACKAGE.into());
             }
-            for doc in &mut group.documents {
-                let m = &mut doc.meta;
+            for m in &mut group.documents {
                 for field in [&mut m.lang, &mut m.corpus, &mut m.editor, &mut m.year] {
                     if field
                         .as_deref()
@@ -136,7 +138,7 @@ impl Package {
                         corpus,
                         editor,
                         year,
-                    } = doc.meta.clone();
+                    } = doc.meta();
                     let editor_aliases = other_spellings(editor.as_deref().unwrap_or_default());
                     FragmentRef {
                         id: format!("{}:{cth}:{i}", self.run.id),
@@ -181,21 +183,29 @@ impl Group {
     // Различаем совпадения по корпусу, затем по имени исходного XML.
     // Порядковый номер нужен только в старом или неполном манифесте.
     fn distinguish(&mut self) {
-        let mut by_label = HashMap::<&str, Vec<usize>>::new();
+        // Большинство сигл встречается один раз. Вектор нужен только
+        // одноименным рукописям, в порядке исходного манифеста.
+        let mut first = HashMap::with_capacity(self.documents.len());
+        let mut duplicates = HashMap::new();
         for (index, doc) in self.documents.iter().enumerate() {
-            by_label.entry(&doc.siglum).or_default().push(index);
+            let start = *first.entry(&doc.siglum).or_insert(index);
+            if start != index {
+                duplicates
+                    .entry(start)
+                    .or_insert_with(|| vec![start])
+                    .push(index);
+            }
         }
-        let duplicates: Vec<_> = by_label.into_values().filter(|ids| ids.len() > 1).collect();
-        for ids in duplicates {
+        for ids in duplicates.into_values() {
             let mut counts = HashMap::new();
             for &i in &ids {
-                *counts.entry(&self.documents[i].meta.corpus).or_insert(0) += 1;
+                *counts.entry(&self.documents[i].corpus).or_insert(0) += 1;
             }
             let details: Vec<_> = ids
                 .iter()
                 .map(|&i| {
                     let doc = &self.documents[i];
-                    doc.detail_for(counts[&doc.meta.corpus] > 1)
+                    doc.detail_for(counts[&doc.corpus] > 1)
                 })
                 .collect();
             let mut repeats = HashMap::new();
@@ -223,8 +233,25 @@ impl Group {
 }
 
 impl Entry {
+    pub fn meta(&self) -> FragmentMeta {
+        FragmentMeta {
+            lang: self.lang.clone(),
+            corpus: self.corpus.clone(),
+            editor: self.editor.clone(),
+            year: self.year.clone(),
+        }
+    }
+
+    pub fn verified_xml(&self, root: &Path) -> Result<Vec<u8>, String> {
+        let bytes = read_file(&root.join(&self.file)).ok_or(super::XML_ERROR)?;
+        if aruna::sha256::sha256_hex(&bytes) != self.sha256 {
+            return Err(super::XML_ERROR.into());
+        }
+        Ok(bytes)
+    }
+
     fn detail_for(&self, same_corpus: bool) -> String {
-        let corpus = self.meta.corpus.as_deref();
+        let corpus = self.corpus.as_deref();
         let source = self
             .source_entry
             .as_deref()
@@ -254,19 +281,12 @@ fn regular(file: &Path) -> bool {
     file.parent()
         .and_then(|dir| dir.symlink_metadata().ok())
         .is_some_and(|m| m.is_dir())
-        && file
-            .symlink_metadata()
-            .is_ok_and(|m| m.is_file() && m.len() <= MAX_DOCUMENT)
+        && crate::read::regular_size(file, MAX_DOCUMENT).is_some()
 }
+
 pub(super) fn read_file(path: &Path) -> Option<Vec<u8>> {
-    if !regular(path) {
+    if !path.parent()?.symlink_metadata().ok()?.is_dir() {
         return None;
     }
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .ok()?
-        .take(MAX_DOCUMENT + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    (bytes.len() as u64 <= MAX_DOCUMENT).then_some(bytes)
+    crate::read::read_regular(path, MAX_DOCUMENT)
 }

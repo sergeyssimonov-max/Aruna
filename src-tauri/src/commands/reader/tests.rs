@@ -1,4 +1,5 @@
 use super::*;
+use aruna::sha256::sha256_hex;
 use serde_json::{json, to_value};
 use std::fs;
 
@@ -161,6 +162,23 @@ fn save_pdf_copies_only_a_ready_pdf_and_respects_cancel() {
 }
 
 #[test]
+fn incomplete_pdf_never_reaches_the_save_dialog() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    for broken in [
+        b"%PDF-1.7\ntruncated".as_slice(),
+        b"broken\n%%EOF",
+        b"%PDF-1.7\n%%EOF\nmore",
+    ] {
+        fs::write(root.join("CTH 1/test.pdf"), broken).unwrap();
+        assert_eq!(
+            save_with(root, 1, "run:1:0", |_| panic!()).unwrap_err(),
+            NO_PDF
+        );
+    }
+}
+
+#[test]
 fn failed_pdf_save_leaves_no_temporary_copy() {
     let (dir, pkg) = fixture(FIXTURE);
     let root = Path::new(&pkg);
@@ -294,4 +312,40 @@ fn duplicate_sigla_show_only_the_needed_source_details() {
     );
     let doc = corpus_fragment(pkg, 1, "run:1:2".into()).unwrap();
     assert_eq!(doc.detail.as_deref(), labels[2]);
+}
+
+#[test]
+fn ambiguous_cth_cannot_open_another_groups_document() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let path = Path::new(&pkg).join("manifest.json");
+    let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let mut another = m["groups"][0].clone();
+    another["label"] = json!("CTH 01");
+    another["documents"][0]["siglum"] = json!("unrelated");
+    m["groups"].as_array_mut().unwrap().push(another);
+    fs::write(path, m.to_string()).unwrap();
+    assert!(corpus_tree(pkg.clone()).is_err());
+    assert!(corpus_fragment(pkg.clone(), 1, "run:1:0".into()).is_err());
+    assert!(save_with(Path::new(&pkg), 1, "run:1:0", |_| panic!()).is_err());
+}
+
+#[test]
+fn pdf_is_checked_before_the_dialog_and_saved_from_the_same_snapshot() {
+    let (dir, pkg) = fixture(FIXTURE);
+    let root = Path::new(&pkg);
+    let xml = root.join("CTH 1/test.xml");
+    let target = dir.path().join("chosen.pdf");
+    corpus_fragment(pkg.clone(), 1, "run:1:0".into()).unwrap();
+    fs::write(&xml, b"changed").unwrap();
+    assert_eq!(
+        save_with(root, 1, "run:1:0", |_| panic!()).unwrap_err(),
+        XML_ERROR
+    );
+    fs::write(xml, FIXTURE).unwrap();
+    save_with(root, 1, "run:1:0", |_| {
+        fs::write(root.join("CTH 1/test.pdf"), b"%PDF-new").unwrap();
+        Ok(Some(target.clone()))
+    })
+    .unwrap();
+    assert_eq!(fs::read(target).unwrap(), PDF);
 }

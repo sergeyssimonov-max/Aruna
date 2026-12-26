@@ -74,29 +74,34 @@ pub(crate) fn is_link(path: &std::path::Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
-/// Предел манифеста, как у проверки пакета в ядре: 64 МиБ при настоящих девяти.
+/// Предел манифеста совпадает с ограничением при проверке пакета в ядре.
 pub(crate) const MANIFEST_LIMIT: u64 = 64 * 1024 * 1024;
 
-/// Текст манифеста пакета – только обычного файла и не больше предела.
-///
-/// `read_to_string` шел за ссылкой и читал без конца: манифест-ссылка на
-/// `/dev/zero` или именованный канал вместо него держали команду вечно
-/// (ревью 25.09). Вид проверяется до открытия – открытие канала на чтение
-/// само ждет пишущего.
-pub(crate) fn read_manifest(package: &std::path::Path) -> Option<String> {
+/// Проверяем до открытия. Открытие канала само может ждать бесконечно.
+pub(crate) fn regular_size(path: &std::path::Path, limit: u64) -> Option<u64> {
+    let meta = path.symlink_metadata().ok()?;
+    (meta.is_file() && meta.len() <= limit).then_some(meta.len())
+}
+
+/// Для XML, PDF и манифеста действуют разные пределы, но одна политика
+/// чтения. Не принимаем укороченную копию или выросший во время чтения файл.
+pub(crate) fn read_regular(path: &std::path::Path, limit: u64) -> Option<Vec<u8>> {
     use std::io::Read as _;
-    let path = package.join(aruna::export::MANIFEST);
-    let meta = std::fs::symlink_metadata(&path).ok()?;
-    if !meta.is_file() || meta.len() > MANIFEST_LIMIT {
-        return None;
-    }
-    let mut text = String::new();
-    std::fs::File::open(&path)
+    let size = regular_size(path, limit)?;
+    let bound = size.checked_add(1)?;
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(usize::try_from(bound).ok()?).ok()?;
+    std::fs::File::open(path)
         .ok()?
-        .take(MANIFEST_LIMIT + 1)
-        .read_to_string(&mut text)
+        .take(bound)
+        .read_to_end(&mut bytes)
         .ok()?;
-    (text.len() as u64 <= MANIFEST_LIMIT).then_some(text)
+    (bytes.len() as u64 == size).then_some(bytes)
+}
+
+pub(crate) fn read_manifest(package: &std::path::Path) -> Option<String> {
+    let path = package.join(aruna::export::MANIFEST);
+    String::from_utf8(read_regular(&path, MANIFEST_LIMIT)?).ok()
 }
 
 /// Секция `xml` манифеста – то, что из него читает окно.
