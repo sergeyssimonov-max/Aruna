@@ -188,7 +188,7 @@
       type="search"
       placeholder="CTH, siglum, lang, corpus, editor"
       aria-label="Поиск по всем атрибутам"
-      title="Для поиска только по языку введите, например, lang:Hat"
+      title="Введите Hat для поиска рукописей на хаттском языке"
       autocomplete="off"
       spellcheck="false"
       bind:this={input}

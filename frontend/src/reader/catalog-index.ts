@@ -47,7 +47,8 @@ export function catalogSearch(tree: CthNode[]) {
   const languages = new Map<CthNode, string[][]>()
   return (q: string): Group[] => {
     if (!q) return all
-    const language = q.startsWith('lang:') ? q.slice(5).trim() : ''
+    // Hat без префикса исключает совпадения с названиями вроде Ḫattušili.
+    const language = q === 'hat' ? q : q.startsWith('lang:') ? q.slice(5).trim() : ''
     const result: Group[] = []
     for (const [i, node] of tree.entries()) {
       let fragments = node.fragments

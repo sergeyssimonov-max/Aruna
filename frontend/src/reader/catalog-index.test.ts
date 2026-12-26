@@ -45,6 +45,7 @@ it('восстанавливает точное место, не выбирая 
 
 it('сохраняет правила свертки, точного языка и совпадений заголовка', () => {
   const search = catalogSearch(tree)
+  expect(search('hat')).toEqual(search('lang:hat'))
   expect(search('lang:hat')).toEqual([{ node: tree[0], fragments: [ref] }])
   expect(search('lang:ha')).toEqual([])
   expect(search('anitta')[0].fragments).toBe(tree[0].fragments)
