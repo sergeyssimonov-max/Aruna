@@ -15,7 +15,7 @@ pub(super) fn corpus_update(
     named_package(path).map_err(said)?;
     let update = aruna::editions::check_update(path).map_err(|e| match e {
         aruna::error::ArunaError::Edition(issue) => issue.russian().to_owned(),
-        _ => "Не удалось проверить новые издания на Zenodo. Сохраненная опись доступна.".into(),
+        _ => "Не удалось проверить новые издания на Zenodo – сохраненную библиотеку можно читать без сети.".into(),
     })?;
     let available = update.is_some();
     pending.remember(path.to_owned(), update);

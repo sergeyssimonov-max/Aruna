@@ -96,7 +96,9 @@ export function windowActions(state: WindowState) {
       if (update.status === 'error') state.trouble = update.error
       else if (update.data) await build(state.destination, path)
     } catch {
-      if (revision === reading) state.trouble = 'Не удалось проверить новые издания на Zenodo.'
+      if (revision === reading && state.screen.kind === 'present')
+        state.trouble =
+          'Не удалось проверить новые издания – сохраненную библиотеку можно читать без сети.'
     }
   }
 

@@ -28,10 +28,9 @@ type ReaderResult<T> = { status: 'ok'; data: T } | { status: 'error'; error: str
  *
  * Отдельно остается один плагин – `dialog`: его окно зовет само, минуя
  * `bindings.ts`, и в этом весь смысл его подмены – проверить, что зовет именно
- * его. `opener` из этого списка ушел 07.09.2026: опись открывает команда ядра,
- * и подменять здесь больше нечего. Подмена и была той слепотой, из-за которой
- * кнопка «Запустить» не работала ни в одной выпущенной сборке, а 88 тестов
- * этого не видели: за `openPath` стояла область путей, которой заглушка нет.
+ * его. До 07.09.2026 заглушка `opener` скрывала ограничения путей `openPath`
+ * и все 88 тестов проходили даже при отказе открыть опись. Теперь опись
+ * открывают вручную, а кнопка «Запустить» вызывает `launchReader`.
  *
  * `vi.hoisted` здесь не украшение: фабрику `vi.mock` поднимают выше импортов, и
  * обычная переменная в этот момент еще не создана.
@@ -1721,6 +1720,16 @@ describe('проверка издания при открытии библиот
     expect(buildUpdate).not.toHaveBeenCalled()
   })
 
+  it('позволяет читать сохраненную библиотеку при обрыве связи с ядром во время проверки издания', async () => {
+    overviewEdition.mockResolvedValue(ok(previous))
+    corpusUpdate.mockRejectedValueOnce(new Error('IPC'))
+    await overPackage()
+    expect(await screen.findByText(/можно читать без сети/)).toBeInTheDocument()
+    await fireEvent.click(screen.getByRole('button', { name: 'Запустить' }))
+    await vi.waitFor(() => expect(launchReader).toHaveBeenCalledWith(PACKAGE))
+    expect(buildUpdate).not.toHaveBeenCalled()
+  })
+
   it.each([ok(false), bad('Проверка Zenodo временно недоступна.')])(
     'сохраняет доступ к прежнему изданию без обновления',
     async (result) => {
@@ -1730,6 +1739,8 @@ describe('проверка издания при открытии библиот
       expect(buildUpdate).not.toHaveBeenCalled()
       if (result.status === 'error')
         expect(await screen.findByText(result.error)).toBeInTheDocument()
+      await fireEvent.click(screen.getByRole('button', { name: 'Запустить' }))
+      await vi.waitFor(() => expect(launchReader).toHaveBeenCalledWith(PACKAGE))
     },
   )
 })
