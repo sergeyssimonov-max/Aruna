@@ -254,6 +254,7 @@ fn error_class(err: &Error) -> &'static str {
 /// The class of an attribute-level refusal, and where inside the tag it is.
 fn attr_class(err: &AttrError) -> (&'static str, usize) {
     match err {
+        AttrError::ExpectedName(at) => ("attribute without a name", *at),
         AttrError::ExpectedEq(at) => ("attribute name not followed by =", *at),
         AttrError::ExpectedValue(at) => ("attribute without a value", *at),
         AttrError::ExpectedQuote(at, _) => ("attribute value not quoted", *at),

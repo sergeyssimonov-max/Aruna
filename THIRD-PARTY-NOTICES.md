@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1356 – crates 686, npm 670. Distinct licence texts: 661. Requires review: 141.
+Packages: 1357 – crates 687, npm 670. Distinct licence texts: 661. Requires review: 141.
 
 ## Packages
 
@@ -398,6 +398,7 @@ Packages: 1356 – crates 686, npm 670. Distinct licence texts: 661. Requires re
 | quick-error | 2.0.1 | crate | MIT/Apache-2.0 | T12, T206 |
 | quick-xml | 0.38.4 | crate | MIT | T355 |
 | quick-xml | 0.42.0 | crate | MIT | T615 |
+| quick-xml | 0.43.0 | crate | MIT | T355 |
 | quote | 1.0.47 | crate | MIT OR Apache-2.0 | T5, T2 |
 | r-efi | 5.3.0 | crate | MIT OR Apache-2.0 OR LGPL-2.1-or-later | T645 |
 | r-efi | 6.0.0 | crate | MIT OR Apache-2.0 OR LGPL-2.1-or-later | T560 |
@@ -21041,7 +21042,7 @@ SOFTWARE.
 
 ### T355
 
-SHA-256 `5b2c207dcf571267ebe0bbdd5bf321f561ddc22ff597e7b363e96f4539507a29`. Used by: quick-xml 0.38.4 (LICENSE-MIT.md).
+SHA-256 `5b2c207dcf571267ebe0bbdd5bf321f561ddc22ff597e7b363e96f4539507a29`. Used by: quick-xml 0.38.4 (LICENSE-MIT.md), quick-xml 0.43.0 (LICENSE-MIT.md).
 
 ```text
 The MIT License (MIT)

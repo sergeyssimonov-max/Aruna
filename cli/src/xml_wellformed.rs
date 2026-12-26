@@ -449,6 +449,7 @@ fn attribute_refusal(tag: &BytesStart<'_>, start: usize) -> Option<(Refusal, usi
     for attribute in tag.attributes() {
         if let Err(err) = attribute {
             let (refusal, offset) = match err {
+                AttrError::ExpectedName(at) => (Refusal::NotSeparated, at),
                 AttrError::ExpectedEq(at) => (Refusal::NotSeparated, at),
                 AttrError::ExpectedValue(at) => (Refusal::NotSeparated, at),
                 AttrError::ExpectedQuote(at, _) => (Refusal::NotSeparated, at),

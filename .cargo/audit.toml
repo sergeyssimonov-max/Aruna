@@ -10,7 +10,7 @@
 # Who depends on it: `cargo tree --locked -i quick-xml@0.38.4` names one
 # crate, citationberg 0.7.0, on the path typst-library 0.15.1 → hayagriva
 # 0.10.1 → citationberg 0.7.0 → quick-xml 0.38.4. The core's own parser is
-# quick-xml 0.42.0, which both advisories do not touch (patched >= 0.41.0).
+# quick-xml 0.43.0, which both advisories do not touch (patched >= 0.41.0).
 #
 # What is vulnerable: RUSTSEC-2026-0194 – quadratic time in the duplicate-
 # attribute check of `BytesStart::attributes`; RUSTSEC-2026-0195 – unbounded
