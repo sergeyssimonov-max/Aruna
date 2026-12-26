@@ -1,4 +1,5 @@
 use super::dto::{CthNode, FragmentMeta, FragmentRef};
+use super::{NO_PDF, XML_ERROR};
 use crate::read::read_manifest;
 use aruna::{
     cth_titles::{title_text, Catalog, Match},
@@ -78,6 +79,12 @@ enum Pdf {
     },
 }
 
+// Имя для диалога и содержимое для записи относятся к одной версии файла.
+pub(super) struct PdfSnapshot {
+    pub name: String,
+    pub bytes: Vec<u8>,
+}
+
 pub(super) fn title(cth: u32) -> String {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     match CATALOG
@@ -104,20 +111,7 @@ impl Package {
             if package.by_cth.insert(group.number()?, pos).is_some() {
                 return Err(BAD_PACKAGE.into());
             }
-            for m in &mut group.documents {
-                for field in [&mut m.lang, &mut m.corpus, &mut m.editor, &mut m.year] {
-                    if field
-                        .as_deref()
-                        .is_some_and(|s| matches!(s.trim(), "" | MISSING))
-                    {
-                        *field = None;
-                    }
-                }
-            }
-            group.distinguish();
-            for doc in &mut group.documents {
-                doc.source_entry = None;
-            }
+            group.prepare();
         }
         Ok(package)
     }
@@ -132,26 +126,7 @@ impl Package {
                 .documents
                 .iter()
                 .enumerate()
-                .map(|(i, doc)| {
-                    let FragmentMeta {
-                        lang,
-                        corpus,
-                        editor,
-                        year,
-                    } = doc.meta();
-                    let editor_aliases = other_spellings(editor.as_deref().unwrap_or_default());
-                    FragmentRef {
-                        id: format!("{}:{cth}:{i}", self.run.id),
-                        label: doc.siglum.clone(),
-                        detail: doc.detail.clone(),
-                        fingerprint: doc.sha256.clone(),
-                        lang,
-                        corpus,
-                        editor,
-                        year,
-                        editor_aliases,
-                    }
-                })
+                .map(|(i, doc)| doc.tree_item(format!("{}:{cth}:{i}", self.run.id)))
                 .collect();
             tree.push(CthNode {
                 cth,
@@ -180,6 +155,18 @@ impl Package {
 }
 
 impl Group {
+    fn prepare(&mut self) {
+        // Пустое поле корпуса и прочерк означают одно и то же.
+        for doc in &mut self.documents {
+            doc.normalize_metadata();
+        }
+        self.distinguish();
+        // Исходные пути из ZIP нужны только для различения одинаковых сигл.
+        for doc in &mut self.documents {
+            doc.source_entry = None;
+        }
+    }
+
     // Различаем совпадения по корпусу, затем по имени исходного XML.
     // Порядковый номер нужен только в старом или неполном манифесте.
     fn distinguish(&mut self) {
@@ -197,30 +184,34 @@ impl Group {
             }
         }
         for ids in duplicates.into_values() {
-            let mut counts = HashMap::new();
-            for &i in &ids {
-                *counts.entry(&self.documents[i].corpus).or_insert(0) += 1;
-            }
-            let details: Vec<_> = ids
-                .iter()
-                .map(|&i| {
-                    let doc = &self.documents[i];
-                    doc.detail_for(counts[&doc.corpus] > 1)
-                })
-                .collect();
-            let mut repeats = HashMap::new();
-            for detail in &details {
-                *repeats.entry(detail).or_insert(0) += 1;
-            }
-            for (pos, (&i, detail)) in ids.iter().zip(&details).enumerate() {
-                self.documents[i].detail = Some(if detail.is_empty() {
-                    format!("№ {}", pos + 1)
-                } else if repeats[detail] > 1 {
-                    format!("{detail} · № {}", pos + 1)
-                } else {
-                    detail.clone()
-                });
-            }
+            self.assign_details(&ids);
+        }
+    }
+
+    fn assign_details(&mut self, ids: &[usize]) {
+        let mut corpus_counts = HashMap::new();
+        for &i in ids {
+            *corpus_counts.entry(&self.documents[i].corpus).or_insert(0) += 1;
+        }
+        let details: Vec<_> = ids
+            .iter()
+            .map(|&i| {
+                let doc = &self.documents[i];
+                doc.detail_for(corpus_counts[&doc.corpus] > 1)
+            })
+            .collect();
+        let mut repeats = HashMap::new();
+        for detail in &details {
+            *repeats.entry(detail).or_insert(0) += 1;
+        }
+        for (pos, (&i, detail)) in ids.iter().zip(&details).enumerate() {
+            self.documents[i].detail = Some(if detail.is_empty() {
+                format!("№ {}", pos + 1)
+            } else if repeats[detail] > 1 {
+                format!("{detail} · № {}", pos + 1)
+            } else {
+                detail.clone()
+            });
         }
     }
 
@@ -233,6 +224,37 @@ impl Group {
 }
 
 impl Entry {
+    fn normalize_metadata(&mut self) {
+        for field in [
+            &mut self.lang,
+            &mut self.corpus,
+            &mut self.editor,
+            &mut self.year,
+        ] {
+            if field
+                .as_deref()
+                .is_some_and(|s| matches!(s.trim(), "" | MISSING))
+            {
+                *field = None;
+            }
+        }
+    }
+
+    fn tree_item(&self, id: String) -> FragmentRef {
+        let meta = self.meta();
+        FragmentRef {
+            id,
+            label: self.siglum.clone(),
+            detail: self.detail.clone(),
+            fingerprint: self.sha256.clone(),
+            editor_aliases: other_spellings(meta.editor.as_deref().unwrap_or_default()),
+            lang: meta.lang,
+            corpus: meta.corpus,
+            editor: meta.editor,
+            year: meta.year,
+        }
+    }
+
     pub fn meta(&self) -> FragmentMeta {
         FragmentMeta {
             lang: self.lang.clone(),
@@ -243,9 +265,9 @@ impl Entry {
     }
 
     pub fn verified_xml(&self, root: &Path) -> Result<Vec<u8>, String> {
-        let bytes = read_file(&root.join(&self.file)).ok_or(super::XML_ERROR)?;
+        let bytes = read_file(&root.join(&self.file)).ok_or(XML_ERROR)?;
         if aruna::sha256::sha256_hex(&bytes) != self.sha256 {
-            return Err(super::XML_ERROR.into());
+            return Err(XML_ERROR.into());
         }
         Ok(bytes)
     }
@@ -265,7 +287,27 @@ impl Entry {
             .join(" · ")
     }
 
-    pub fn pdf_path(&self, root: &Path) -> Option<PathBuf> {
+    // Для кнопки достаточно проверить путь и размер. Сам PDF читаем при сохранении.
+    pub fn has_pdf(&self, root: &Path) -> bool {
+        self.pdf_path(root).is_some()
+    }
+
+    pub fn pdf_snapshot(&self, root: &Path) -> Result<PdfSnapshot, String> {
+        let path = self.pdf_path(root).ok_or(NO_PDF)?;
+        // После открытия листа XML мог измениться. Снова проверяем его
+        // по той же записи манифеста, из которой взяли путь к PDF.
+        self.verified_xml(root)?;
+        let bytes = read_file(&path)
+            .filter(|b| b.starts_with(b"%PDF-") && b.trim_ascii_end().ends_with(b"%%EOF"))
+            .ok_or(NO_PDF)?;
+        let name = path.file_name().and_then(|n| n.to_str()).ok_or(NO_PDF)?;
+        Ok(PdfSnapshot {
+            name: name.to_owned(),
+            bytes,
+        })
+    }
+
+    fn pdf_path(&self, root: &Path) -> Option<PathBuf> {
         let Pdf::Ready(path) = self.pdf.as_ref()? else {
             return None;
         };
@@ -273,19 +315,23 @@ impl Entry {
             return None;
         }
         let pdf = root.join(path);
-        regular(&pdf).then_some(pdf)
+        if !parent_is_directory(&pdf) {
+            return None;
+        }
+        crate::read::regular_size(&pdf, MAX_DOCUMENT)?;
+        Some(pdf)
     }
 }
 
-fn regular(file: &Path) -> bool {
+// Не переходим по символической ссылке вместо каталога группы CTH.
+fn parent_is_directory(file: &Path) -> bool {
     file.parent()
         .and_then(|dir| dir.symlink_metadata().ok())
         .is_some_and(|m| m.is_dir())
-        && crate::read::regular_size(file, MAX_DOCUMENT).is_some()
 }
 
-pub(super) fn read_file(path: &Path) -> Option<Vec<u8>> {
-    if !path.parent()?.symlink_metadata().ok()?.is_dir() {
+fn read_file(path: &Path) -> Option<Vec<u8>> {
+    if !parent_is_directory(path) {
         return None;
     }
     crate::read::read_regular(path, MAX_DOCUMENT)

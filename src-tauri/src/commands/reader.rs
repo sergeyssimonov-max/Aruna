@@ -44,7 +44,7 @@ fn read_fragment(
         cth_name: package::title(cth),
         notes: content.notes.clone(),
         pages: content.pages.clone(),
-        pdf: entry.pdf_path(root).is_some(),
+        pdf: entry.has_pdf(root),
         label: entry.siglum.clone(),
         detail: entry.detail.clone(),
         meta: entry.meta(),
@@ -76,27 +76,15 @@ pub(super) async fn save_pdf(
     .map_err(|_| SAVE_ERROR)?
 }
 
-// Снимок до диалога: пока читатель выбирает место, библиотеку могут пересобрать.
 fn save_with(
     root: &Path,
     cth: u32,
     id: &str,
     choose: impl FnOnce(&str) -> Result<Option<PathBuf>, String>,
 ) -> Result<(), String> {
-    let (pdf, bytes) = with_package(root, |package| {
-        let entry = package.find(cth, id)?;
-        let pdf = entry.pdf_path(root).ok_or(NO_PDF)?;
-        // XML мог измениться после открытия. Не предлагать сохранить PDF
-        // для рукописи, которую сейчас нельзя подтвердить по манифесту.
-        entry.verified_xml(root)?;
-        let bytes = package::read_file(&pdf)
-            // Та же проверка границ, что при восстановлении пакета.
-            .filter(|b| b.starts_with(b"%PDF-") && b.trim_ascii_end().ends_with(b"%%EOF"))
-            .ok_or(NO_PDF)?;
-        Ok((pdf, bytes))
-    })?;
-    let name = pdf.file_name().and_then(|n| n.to_str()).ok_or(NO_PDF)?;
-    let Some(target) = choose(name)? else {
+    // Пока читатель выбирает место, библиотеку могут пересобрать.
+    let pdf = with_package(root, |package| package.find(cth, id)?.pdf_snapshot(root))?;
+    let Some(target) = choose(&pdf.name)? else {
         return Ok(());
     };
     let parent = target
@@ -106,7 +94,7 @@ fn save_with(
     if parent.starts_with(root.canonicalize().map_err(|_| SAVE_ERROR)?) {
         return Err("Выберите место за пределами библиотеки.".into());
     }
-    aruna::paths::write_atomic(&target, &bytes).map_err(|error| {
+    aruna::paths::write_atomic(&target, &pdf.bytes).map_err(|error| {
         // Исходный PDF остается в библиотеке, поэтому второй файл для
         // восстановления после неудачной замены здесь не нужен.
         if let ArunaError::Replace { scratch, .. } = error {

@@ -315,6 +315,36 @@ fn duplicate_sigla_show_only_the_needed_source_details() {
 }
 
 #[test]
+fn missing_metadata_is_normalized_before_distinguishing_sigla() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let path = Path::new(&pkg).join("manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let docs = manifest["groups"][0]["documents"].as_array_mut().unwrap();
+    docs[0]["corpus"] = json!("  ");
+    docs[0]["source_entry"] = json!("archive/first.xml");
+    docs[1]["corpus"] = json!("—");
+    docs[1]["source_entry"] = json!("archive/second.xml");
+    for doc in docs {
+        doc["lang"] = json!(" — ");
+        doc["editor"] = json!("");
+    }
+    fs::write(path, manifest.to_string()).unwrap();
+
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let rows = &tree[0].fragments;
+    assert_eq!(rows[0].detail.as_deref(), Some("first"));
+    assert_eq!(rows[1].detail.as_deref(), Some("second"));
+    for row in rows {
+        assert!(row.lang.is_none() && row.corpus.is_none() && row.editor.is_none());
+        assert!(row.editor_aliases.is_empty());
+        let doc = corpus_fragment(pkg.clone(), 1, row.id.clone()).unwrap();
+        assert_eq!(doc.detail, row.detail);
+        assert!(doc.meta.lang.is_none() && doc.meta.corpus.is_none() && doc.meta.editor.is_none());
+    }
+}
+
+#[test]
 fn ambiguous_cth_cannot_open_another_groups_document() {
     let (_dir, pkg) = fixture(FIXTURE);
     let path = Path::new(&pkg).join("manifest.json");
