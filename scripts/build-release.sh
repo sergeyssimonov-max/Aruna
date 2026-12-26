@@ -30,9 +30,9 @@
 #    ld 1053.12), the owner's machine with Xcode 15.2 (SDK 14.2, ld 1022.1).
 #    macOS 13 cannot run anything newer than 15.2, so 15.2 is the one both use.
 #
-# `trim-paths` would do (1) and (2) in the manifest, but it is not stable in
-# Cargo 1.97.1, and `.cargo/config.toml` cannot expand `$HOME`, so the prefixes
-# are computed here, at build time.
+# Cargo 1.101 поддерживает trim-paths, но имена путей в диагностике
+# и область подстановки отличаются. Сохраняем явные префиксы /aruna,
+# /cargo и /rustc/<commit> вместе с независимой настройкой ld.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd -P)

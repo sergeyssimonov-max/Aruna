@@ -29,19 +29,12 @@ permissions:
 # with the variable set, not by reading the manual.
 env:
   RUSTUP_AUTO_INSTALL: "0"
+  NEXTEST_VERSION: "0.9.154"
 
 jobs:
   check:
     name: Tests + clippy
-    # Образ назван числом, а не подвижной меткой. CLAUDE.md, «Зависимости»:
-    # версии фиксируются точно и `latest` запрещён — а метка здесь была
-    # единственным местом в проекте, жившим по правилу «что дадут». Она и
-    # собиралась переехать сама: GitHub переводит эту метку на Ubuntu 26 с
-    # 19.10.2026, то есть в чужой день и без единой правки здесь. Закреплённый
-    # образ делает переезд правкой этого файла, с прогоном конвейера рядом.
-    #
-    # Цена названа: у закреплённого образа однажды кончится поддержка, и тогда
-    # переезжать придётся руками. Это та же цена, что у каждого SHA выше.
+    # Смена образа Ubuntu должна проходить отдельную проверку (AGENTS.md).
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -113,16 +106,7 @@ jobs:
       # nothing.
       - name: Toolchain
         id: toolchain
-        run: |
-          channel="$(sed -n 's/^ *channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
-          test -n "$channel" || { echo "::error file=rust-toolchain.toml::no channel pinned"; exit 1; }
-          # This value is handed to an action as an input, and the file it comes
-          # from is one a pull request can rewrite. A version is this shape or it
-          # is not a version.
-          case "$channel" in
-            *[!A-Za-z0-9._-]*) echo "::error file=rust-toolchain.toml::channel '$channel' is not a toolchain name"; exit 1 ;;
-          esac
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+        run: bash scripts/rust-channel.sh >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch, pinned
         with:
@@ -213,7 +197,7 @@ jobs:
       - name: Install nextest
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
-          tool: cargo-nextest@0.9.154
+          tool: cargo-nextest@${{ env.NEXTEST_VERSION }}
           fallback: none
 
       - name: Test (CLI)
@@ -249,7 +233,7 @@ jobs:
   # one file now, the `deny.toml` at the root, and the `check` job reads it.
   #
   # **On macOS, not on Ubuntu.** The only platform this project targets is
-  # macOS 13 (CLAUDE.md, «Платформа»), and a Tauri crate on Linux needs the
+  # macOS 13 (AGENTS.md, «Платформа»), and a Tauri crate on Linux needs the
   # GTK and WebKitGTK development packages to compile at all. Checking it there
   # would mean installing a toolchain for a configuration nobody ships in order
   # to learn nothing about the one that is.
@@ -291,16 +275,7 @@ jobs:
       # The pin in rust-toolchain.toml decides, exactly as in the jobs above.
       - name: Toolchain
         id: toolchain
-        run: |
-          channel="$(sed -n 's/^ *channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
-          test -n "$channel" || { echo "::error file=rust-toolchain.toml::no channel pinned"; exit 1; }
-          # The same guard the other jobs carry, and for the same reason: this
-          # value is handed to an action as an input, and it comes out of a file
-          # a pull request can rewrite.
-          case "$channel" in
-            *[!A-Za-z0-9._-]*) echo "::error file=rust-toolchain.toml::channel '$channel' is not a toolchain name"; exit 1 ;;
-          esac
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+        run: bash scripts/rust-channel.sh >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch, pinned
         with:
@@ -324,7 +299,7 @@ jobs:
       - name: Install nextest
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
-          tool: cargo-nextest@0.9.154
+          tool: cargo-nextest@${{ env.NEXTEST_VERSION }}
           fallback: none
 
       # Exercise the core's filesystem and process tests on macOS as well as
@@ -384,16 +359,7 @@ jobs:
       # nothing.
       - name: Toolchain
         id: toolchain
-        run: |
-          channel="$(sed -n 's/^ *channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
-          test -n "$channel" || { echo "::error file=rust-toolchain.toml::no channel pinned"; exit 1; }
-          # This value is handed to an action as an input, and the file it comes
-          # from is one a pull request can rewrite. A version is this shape or it
-          # is not a version.
-          case "$channel" in
-            *[!A-Za-z0-9._-]*) echo "::error file=rust-toolchain.toml::channel '$channel' is not a toolchain name"; exit 1 ;;
-          esac
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+        run: bash scripts/rust-channel.sh >> "$GITHUB_OUTPUT"
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch, pinned
         with:
@@ -461,7 +427,7 @@ jobs:
       - name: Install nextest
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
-          tool: cargo-nextest@0.9.154
+          tool: cargo-nextest@${{ env.NEXTEST_VERSION }}
           fallback: none
 
       # nextest rather than `cargo test`, for the reason the `check` job gives
@@ -686,16 +652,7 @@ jobs:
       # artifact where a surprise compiler is least welcome.
       - name: Toolchain
         id: toolchain
-        run: |
-          channel="$(sed -n 's/^ *channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
-          test -n "$channel" || { echo "::error file=rust-toolchain.toml::no channel pinned"; exit 1; }
-          # This value is handed to an action as an input, and the file it comes
-          # from is one a pull request can rewrite. A version is this shape or it
-          # is not a version.
-          case "$channel" in
-            *[!A-Za-z0-9._-]*) echo "::error file=rust-toolchain.toml::channel '$channel' is not a toolchain name"; exit 1 ;;
-          esac
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+        run: bash scripts/rust-channel.sh >> "$GITHUB_OUTPUT"
 
       # `rustup toolchain install` by hand, not `dtolnay/rust-toolchain` as in
       # the jobs above. The action goes on to run `rustup default <channel>`,
@@ -730,7 +687,7 @@ jobs:
       # application with the configured ad hoc identity. The release script
       # packages it in a reproducible UDZO and verifies the mounted result.
       - name: Build .app + DMG
-        run: pnpm build
+        run: pnpm build --locked
 
       # The published asset keeps the name readers and `reference-release.json`
       # already know. The local image name includes the product and its version;
