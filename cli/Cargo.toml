@@ -12,7 +12,7 @@ categories = ["command-line-utilities", "text-processing"]
 
 [dependencies]
 dirs = "5"
-memchr = "2"
+memchr = "=2.8.4"
 # Already used by the desktop shell; also read and preserve the edition cited by the corpus.
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"

@@ -310,7 +310,7 @@ Packages: 1357 – crates 687, npm 670. Distinct licence texts: 661. Requires re
 | markup5ever | 0.40.0 | crate | MIT OR Apache-2.0 | T1, T88 |
 | matchit | 0.8.4 | crate | MIT AND BSD-3-Clause | T585, T224 |
 | md-5 | 0.11.0 | crate | MIT OR Apache-2.0 | T11, T144 |
-| memchr | 2.8.3 | crate | Unlicense OR MIT | T21, T23, T18 |
+| memchr | 2.8.4 | crate | Unlicense OR MIT | T21, T23, T18 |
 | memmap2 | 0.9.11 | crate | MIT OR Apache-2.0 | T205, T216 |
 | memoffset | 0.9.1 | crate | MIT | T289 |
 | mime | 0.3.18 | crate | MIT OR Apache-2.0 | T1, T586 |
@@ -3396,7 +3396,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T18
 
-SHA-256 `7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c`. Used by: aho-corasick 1.1.5 (UNLICENSE), byteorder 1.5.0 (UNLICENSE), byteorder-lite 0.1.0 (UNLICENSE), csv 1.4.0 (UNLICENSE), csv-core 0.1.13 (UNLICENSE), memchr 2.8.3 (UNLICENSE), same-file 1.0.6 (UNLICENSE), walkdir 2.5.0 (UNLICENSE), winapi-util 0.1.11 (UNLICENSE).
+SHA-256 `7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c`. Used by: aho-corasick 1.1.5 (UNLICENSE), byteorder 1.5.0 (UNLICENSE), byteorder-lite 0.1.0 (UNLICENSE), csv 1.4.0 (UNLICENSE), csv-core 0.1.13 (UNLICENSE), memchr 2.8.4 (UNLICENSE), same-file 1.0.6 (UNLICENSE), walkdir 2.5.0 (UNLICENSE), winapi-util 0.1.11 (UNLICENSE).
 
 ```text
 This is free and unencumbered software released into the public domain.
@@ -3665,7 +3665,7 @@ SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`. Used
 
 ### T21
 
-SHA-256 `01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f`. Used by: aho-corasick 1.1.5 (COPYING), byteorder 1.5.0 (COPYING), csv 1.4.0 (COPYING), csv-core 0.1.13 (COPYING), memchr 2.8.3 (COPYING), same-file 1.0.6 (COPYING), walkdir 2.5.0 (COPYING), winapi-util 0.1.11 (COPYING).
+SHA-256 `01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f`. Used by: aho-corasick 1.1.5 (COPYING), byteorder 1.5.0 (COPYING), csv 1.4.0 (COPYING), csv-core 0.1.13 (COPYING), memchr 2.8.4 (COPYING), same-file 1.0.6 (COPYING), walkdir 2.5.0 (COPYING), winapi-util 0.1.11 (COPYING).
 
 ```text
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -3696,7 +3696,7 @@ library.
 
 ### T23
 
-SHA-256 `0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f`. Used by: aho-corasick 1.1.5 (LICENSE-MIT), byteorder 1.5.0 (LICENSE-MIT), byteorder-lite 0.1.0 (LICENSE-MIT), csv 1.4.0 (LICENSE-MIT), csv-core 0.1.13 (LICENSE-MIT), memchr 2.8.3 (LICENSE-MIT), walkdir 2.5.0 (LICENSE-MIT).
+SHA-256 `0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f`. Used by: aho-corasick 1.1.5 (LICENSE-MIT), byteorder 1.5.0 (LICENSE-MIT), byteorder-lite 0.1.0 (LICENSE-MIT), csv 1.4.0 (LICENSE-MIT), csv-core 0.1.13 (LICENSE-MIT), memchr 2.8.4 (LICENSE-MIT), walkdir 2.5.0 (LICENSE-MIT).
 
 ```text
 The MIT License (MIT)
