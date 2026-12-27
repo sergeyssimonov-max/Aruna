@@ -31,6 +31,8 @@
 
 В чистом каталоге из корня выполните команды ниже. Уберите из среды
 `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `TAURI_CONFIG` и `VITE_E2E`.
+Оставьте `CARGO_PROFILE_RELEASE_TRIM_PATHS` незаданной. Если окружение
+задает эту переменную, скрипт допускает только значение `all`.
 Для исходников из `git archive` передайте `SOURCE_DATE_EPOCH` из
 `git show -s --format=%ct <коммит>` исходной копии.
 
@@ -40,8 +42,18 @@ pnpm --dir frontend install --frozen-lockfile
 pnpm build --locked
 ```
 
-[Обертка](../../scripts/build-release.sh) настраивает пути и вызывает локальный
-Tauri CLI для `universal-apple-darwin`. Tauri создает и подписывает ad hoc
+[Профиль Cargo](../../Cargo.toml) задает `trim-paths = "all"` для `release`.
+Cargo переназначает пути к исходникам в библиотеках, исполняемых файлах
+и диагностике компилятора. Это не распространяется на произвольные строки,
+которые код встраивает через `env!`, например `CARGO_MANIFEST_DIR`.
+
+[Скрипт выпуска](../../scripts/build-release.sh) передает только один
+дополнительный флаг Rust – `-Clink-arg=-Wl,-S`. Так Apple ld исключает
+карту отладки с локальными путями до вычисления `LC_UUID`. Последующее
+удаление символов через `strip` уже не меняет этот идентификатор.
+
+Скрипт вызывает локальный Tauri CLI для `universal-apple-darwin`.
+Tauri создает и подписывает ad hoc
 `Aruna.app`. [Упаковщик](../../scripts/build-repro-dmg.py) использует время
 коммита и [оформление Finder](../../scripts/dmg-finder-layout.bin), монтирует
 образ и проверяет приложение. Повторная подпись после сборки не требуется.
