@@ -10,6 +10,7 @@
   import {
     DEFAULT_TREE_WIDTH,
     MAX_TREE_WIDTH,
+    legacyPlaces,
     readSession,
     resolvePlace,
     sessionKey,
@@ -233,9 +234,15 @@
         if (saved.tree) await catalog.restore(saved.tree)
         if (disposed) return
         ready = true
-        if (saved.last) {
-          const key = resolvePlace(lookup, saved.last)
-          if (key) await select(key, saved.last, undefined, true)
+        const legacy = legacyPlaces(pkg, lookup)
+        if (legacy) {
+          lastPlace = legacy.last
+          bookmarks = legacy.bookmarks
+          save()
+        }
+        if (lastPlace) {
+          const key = resolvePlace(lookup, lastPlace)
+          if (key) await select(key, lastPlace, undefined, true)
           else {
             lastPlace = undefined
             if (save()) say('Прежнюю рукопись не удалось однозначно определить в этом издании.')

@@ -2,10 +2,19 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { tick } from 'svelte'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ReaderScreen from './ReaderScreen.svelte'
-import { initialPosition, readSession, resolvePlace, sessionKey, type Place } from './session'
+import {
+  DEFAULT_TREE_WIDTH,
+  initialPosition,
+  readSession,
+  resolvePlace,
+  sessionKey,
+  type Place,
+} from './session'
 import type { CthNode, ReaderAction, ReaderApi } from './types'
 
 const pkg = '/test/TLHdig_Beta_0.4'
+const other = '/test/TLHdig_Beta_0.3'
+const legacyKey = 'aruna.reader.v1:/test'
 const meta = { lang: 'Hit', year: null, corpus: null, editor: null }
 const tree: CthNode[] = [
   {
@@ -101,6 +110,104 @@ it('после пересборки требует единственного с
   localStorage.setItem(sessionKey(pkg), 'broken')
   expect(readSession(pkg).last).toBeUndefined()
 })
+
+it('разделяет сеансы соседних изданий и копий издания в разных папках', () => {
+  expect(sessionKey(pkg)).not.toBe(sessionKey(other))
+  expect(sessionKey(pkg)).not.toBe(sessionKey('/copy/TLHdig_Beta_0.4'))
+  const saved = {
+    last: place,
+    bookmarks: [place],
+    tree: { open: [1], folded: [2], query: 'Hit', scrollTop: 140 },
+    width: 420,
+    collapsed: true,
+    numbers: true,
+  }
+  localStorage.setItem(sessionKey(other), JSON.stringify(saved))
+  expect(readSession(pkg)).toEqual({
+    bookmarks: [],
+    width: DEFAULT_TREE_WIDTH,
+    collapsed: false,
+    numbers: false,
+  })
+  expect(readSession(other)).toEqual(saved)
+})
+
+it('разделяет закладки v1 по сборкам при совпадающем XML и сохраняет исходную запись', async () => {
+  const older = { ...place, key: { cth: 1, id: 'beta3:1:0' } }
+  const newer = { ...place, key: { cth: 1, id: 'beta4:1:0' } }
+  const raw = JSON.stringify({
+    last: older,
+    bookmarks: [
+      older,
+      newer,
+      { ...newer, fingerprint: 'changed' },
+      { ...newer, label: 'Other' },
+      { ...newer, key: { ...newer.key, cth: 2 } },
+      null,
+    ],
+    tree: { open: [1], folded: [2], query: 'Hit', scrollTop: 140 },
+    width: 420,
+    collapsed: true,
+    numbers: true,
+  })
+  localStorage.setItem(legacyKey, raw)
+  function start(path: string, mark: Place) {
+    const ref = { ...tree[0].fragments[0], id: mark.key.id }
+    const fragment = vi.fn(api.fragment.bind(api))
+    const source = {
+      ...api,
+      fragment,
+      tree: () => Promise.resolve([{ ...tree[0], fragments: [ref] }]),
+    }
+    return { ...render(ReaderScreen, { pkg: path, api: source }), fragment }
+  }
+
+  const first = start(pkg, newer)
+  await screen.findByText('CTH 1')
+  await waitFor(() => expect(readSession(pkg).bookmarks).toEqual([newer]))
+  expect(first.fragment).not.toHaveBeenCalled()
+  first.unmount()
+  const saved = readSession(pkg)
+  expect(saved.last).toBeUndefined()
+  expect(saved.tree).toMatchObject({ open: [], query: '', scrollTop: 0 })
+  expect(saved.width).toBe(DEFAULT_TREE_WIDTH)
+  expect(saved.collapsed).toBe(false)
+  expect(saved.numbers).toBe(false)
+
+  const second = start(other, older)
+  await waitFor(() => expect(second.fragment).toHaveBeenCalledWith(other, older.key))
+  await screen.findByText('Anitta')
+  second.unmount()
+  expect(readSession(other).bookmarks).toEqual([older])
+  expect(readSession(other).last?.key).toEqual(older.key)
+  expect(localStorage.getItem(legacyKey)).toBe(raw)
+})
+
+it('не возвращает удаленную закладку из общей записи после перехода на v2', async () => {
+  const mark = { ...place, key: { cth: 1, id: 'One' } }
+  localStorage.setItem(legacyKey, JSON.stringify({ last: mark, bookmarks: [mark] }))
+  localStorage.setItem(sessionKey(pkg), JSON.stringify({ bookmarks: [] }))
+  const fragment = vi.fn(api.fragment.bind(api))
+  const reopened = render(ReaderScreen, { pkg, api: { ...api, fragment } })
+  await screen.findByText('CTH 1')
+  await tick()
+  window.dispatchEvent(new Event('pagehide'))
+  reopened.unmount()
+  expect(fragment).not.toHaveBeenCalled()
+  expect(readSession(pkg).bookmarks).toEqual([])
+})
+
+it('открывает дерево при поврежденной общей записи и не перезаписывает ее', async () => {
+  localStorage.setItem(legacyKey, 'broken')
+  render(ReaderScreen, { pkg, api })
+  await fireEvent.click(await screen.findByText('CTH 1'))
+  await fireEvent.click(screen.getByText('One'))
+  await screen.findByText('Anitta')
+  send('Bookmark')
+  expect(readSession(pkg).bookmarks[0].label).toBe('One')
+  expect(localStorage.getItem(legacyKey)).toBe('broken')
+})
+
 it('сохраняет сторону, масштаб, режим, дерево и закладку, восстанавливает после перезапуска', async () => {
   const first = render(ReaderScreen, { pkg, api })
   await fireEvent.click(await screen.findByText('CTH 1'))

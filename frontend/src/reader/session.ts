@@ -92,7 +92,31 @@ function validPlace(p: Place) {
 }
 
 export function sessionKey(pkg: string) {
-  return 'aruna.reader.v1:' + pkg.slice(0, pkg.lastIndexOf('/'))
+  return 'aruna.reader.v2:' + pkg
+}
+
+// В v1 соседние издания делили один ключ. Только точный id из дерева
+// связывает место с конкретной сборкой. Один и тот же XML бывает в обеих Beta.
+export function legacyPlaces(pkg: string, index: CatalogIndex) {
+  const slash = pkg.lastIndexOf('/')
+  if (slash < 0) return
+  try {
+    if (localStorage.getItem(sessionKey(pkg)) !== null) return
+    const raw = localStorage.getItem('aruna.reader.v1:' + pkg.slice(0, slash))
+    if (!raw) return
+    const old = JSON.parse(raw) as Session | null
+    if (!Array.isArray(old?.bookmarks)) return
+    function matches(place: Place) {
+      if (!validPlace(place) || !place.fingerprint) return false
+      const ref = index.find(place.key)
+      return ref?.label === place.label && ref.fingerprint === place.fingerprint
+    }
+    const last = old.last && matches(old.last) ? old.last : undefined
+    const bookmarks = old.bookmarks.filter(matches)
+    if (last || bookmarks.length) return { last, bookmarks }
+  } catch {
+    return
+  }
 }
 
 export function readSession(pkg: string): Session {
