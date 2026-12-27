@@ -374,6 +374,15 @@ fn installed_reader() {
         fs::read(target).unwrap(),
         fs::read(Path::new(&pkg).join("CTH 1/KBo 3.22.pdf")).unwrap()
     );
+    // Сравниваем и порядок записей, и все поля, которые получает окно.
+    println!(
+        "corpus_tree SHA-256 {}",
+        sha256_hex(&serde_json::to_vec(&tree).unwrap())
+    );
+    println!(
+        "KBo 3.22 SHA-256 {}",
+        sha256_hex(&serde_json::to_vec(&doc).unwrap())
+    );
     println!(
         "{} groups, {count} documents, {} pages, KBo 3.22 obv. 1/10, PDF identical",
         tree.len(),
@@ -527,6 +536,34 @@ fn subdivision_does_not_break_the_tree_or_merge_with_its_parent() {
         fs::read_to_string(copy).unwrap(),
         "%PDF-1.7\nCTH 547.1\n%%EOF\n"
     );
+}
+
+#[test]
+fn group_keys_preserve_the_run_and_original_directory_spelling() {
+    let (_dir, pkg) = fixture(NU);
+    let root = Path::new(&pkg);
+    let path = root.join("manifest.json");
+    let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    m["run"]["id"] = json!("run:copy@2");
+    m["groups"][0]["label"] = json!("CTH 01");
+    m["groups"][0]["documents"][0]["file"] = json!("CTH 01/test.xml");
+    m["groups"][0]["documents"][0]["pdf"] = json!("CTH 01/test.pdf");
+    fs::rename(root.join("CTH 1"), root.join("CTH 01")).unwrap();
+    // В другом каталоге тоже лежит правильный XML с тем же SHA-256.
+    // Отказ должен зависеть от пути, а не от отсутствия файла.
+    fs::create_dir(root.join("CTH 1")).unwrap();
+    fs::write(root.join("CTH 1/second.xml"), NU).unwrap();
+    fs::write(path, m.to_string()).unwrap();
+
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    assert_eq!(tree[0].cth, FIRST);
+    let id = &tree[0].fragments[0].id;
+    assert!(id.starts_with("run:copy@2:1:0@"));
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap().pdf);
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.replace("run:copy@2", "copy@2")).is_err());
+    // У второй записи остался путь с другим написанием каталога.
+    let second = &tree[0].fragments[1].id;
+    assert!(corpus_fragment(pkg, FIRST, second.clone()).is_err());
 }
 
 #[test]

@@ -1,9 +1,11 @@
+//! Снимок одного издания. Структуры манифеста существуют только при чтении,
+//! дерево и открытие рукописей используют один и тот же индекс групп.
 use super::dto::{Cth, CthNode, FragmentMeta, FragmentRef};
-use super::{NO_PDF, XML_ERROR};
+use super::fragments::Fragments;
 use crate::read::read_manifest;
 use aruna::{
     cth_titles::{title_text, Catalog, Match},
-    export::{naming, MAX_DOCUMENT},
+    export::naming,
     parse::MISSING,
     presentation::other_spellings,
 };
@@ -20,6 +22,8 @@ const STALE_KEY: &str = "Библиотека изменилась. Открой
 
 #[cfg(unix)]
 mod cache;
+mod details;
+mod files;
 
 pub(super) fn with_package<T>(
     root: &Path,
@@ -36,24 +40,36 @@ pub(super) fn with_package<T>(
 }
 
 #[derive(Deserialize)]
-pub(super) struct Package {
+struct Manifest {
     package: String,
     run: Run,
-    groups: Vec<Group>,
-    #[serde(skip)]
-    by_cth: HashMap<Cth, usize>,
-    #[serde(skip)]
-    pub fragments: super::fragments::Fragments,
+    groups: Vec<ManifestGroup>,
 }
+
 #[derive(Deserialize)]
 struct Run {
     id: String,
 }
+
 #[derive(Deserialize)]
-struct Group {
+struct ManifestGroup {
     label: String,
     documents: Vec<Entry>,
 }
+
+pub(super) struct Package {
+    run_id: String,
+    groups: Vec<Group>,
+    by_cth: HashMap<Cth, usize>,
+    pub fragments: Fragments,
+}
+
+struct Group {
+    cth: Cth,
+    directory: PathBuf,
+    documents: Vec<Entry>,
+}
+
 #[derive(Deserialize)]
 pub(super) struct Entry {
     pub siglum: String,
@@ -80,12 +96,6 @@ enum Pdf {
     },
 }
 
-// Имя для диалога и содержимое для записи относятся к одной версии файла.
-pub(super) struct PdfSnapshot {
-    pub name: String,
-    pub bytes: Vec<u8>,
-}
-
 pub(super) fn title(cth: &Cth) -> String {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     match CATALOG
@@ -101,56 +111,83 @@ pub(super) fn title(cth: &Cth) -> String {
 impl Package {
     fn read(root: &Path) -> Result<Self, String> {
         let json = read_manifest(root).ok_or(BAD_PACKAGE)?;
-        let mut package: Self = serde_json::from_str(&json).map_err(|_| BAD_PACKAGE)?;
-        if root.file_name().and_then(|n| n.to_str()) != Some(&package.package)
-            || package.run.id.is_empty()
+        let manifest: Manifest = serde_json::from_str(&json).map_err(|_| BAD_PACKAGE)?;
+        if root.file_name().and_then(|n| n.to_str()) != Some(&manifest.package)
+            || manifest.run.id.is_empty()
         {
             return Err(BAD_PACKAGE.into());
         }
-        for (pos, group) in package.groups.iter_mut().enumerate() {
-            // Номер CTH входит в ключ рукописи. Две группы с одним
-            // номером дали бы одинаковые ключи разным строкам дерева.
-            if package.by_cth.insert(group.key()?, pos).is_some() {
+        let mut groups = Vec::with_capacity(manifest.groups.len());
+        let mut by_cth = HashMap::with_capacity(manifest.groups.len());
+        for ManifestGroup {
+            label,
+            mut documents,
+        } in manifest.groups
+        {
+            let cth = parse_cth(&label)?;
+            // Два одинаковых CTH дали бы одинаковые ключи разным строкам дерева.
+            if by_cth.insert(cth.clone(), groups.len()).is_some() {
                 return Err(BAD_PACKAGE.into());
             }
-            group.prepare();
-        }
-        Ok(package)
-    }
-
-    // Порядок внутри группы определен манифестом. Одна сигла может встречаться
-    // трижды даже в одном CTH. Номер записи имеет смысл только в своей сборке.
-    pub fn tree(&self) -> Result<Vec<CthNode>, String> {
-        let mut tree = Vec::with_capacity(self.groups.len());
-        for group in &self.groups {
-            let cth = group.key()?;
-            let mut fragments = Vec::with_capacity(group.documents.len());
-            for (i, doc) in group.documents.iter().enumerate() {
-                let id = format!("{}:{cth}:{i}@{}", self.run.id, doc.identity()?);
-                fragments.push(doc.tree_item(id));
-            }
-            tree.push(CthNode {
-                name: title(&cth),
+            details::prepare(&mut documents);
+            groups.push(Group {
                 cth,
-                fragments,
+                directory: naming::dir_component(&label).into(),
+                documents,
             });
         }
-        Ok(tree)
+        Ok(Self {
+            run_id: manifest.run.id,
+            groups,
+            by_cth,
+            fragments: Fragments::default(),
+        })
+    }
+
+    pub fn tree(&self) -> Result<Vec<CthNode>, String> {
+        self.groups
+            .iter()
+            .map(|group| group.node(&self.run_id))
+            .collect()
     }
 
     pub fn find(&self, cth: &Cth, id: &str) -> Result<&Entry, String> {
+        let index = *self.by_cth.get(cth).ok_or(NOT_FOUND)?;
+        self.groups[index].find(&self.run_id, id)
+    }
+}
+
+impl Group {
+    // Не разбираем run.id и CTH по разделителям: это значения из манифеста.
+    fn key_prefix(&self, run_id: &str) -> String {
+        format!("{run_id}:{}:", self.cth)
+    }
+
+    fn node(&self, run_id: &str) -> Result<CthNode, String> {
+        let prefix = self.key_prefix(run_id);
+        let mut fragments = Vec::with_capacity(self.documents.len());
+        for (i, doc) in self.documents.iter().enumerate() {
+            let id = format!("{prefix}{i}@{}", doc.identity()?);
+            fragments.push(doc.tree_item(id));
+        }
+        Ok(CthNode {
+            name: title(&self.cth),
+            cth: self.cth.clone(),
+            fragments,
+        })
+    }
+
+    fn find(&self, run_id: &str, id: &str) -> Result<&Entry, String> {
         let (index, identity) = id
-            .strip_prefix(&format!("{}:{cth}:", self.run.id))
+            .strip_prefix(&self.key_prefix(run_id))
             .and_then(|s| s.split_once('@'))
             .ok_or(NOT_FOUND)?;
         let index = index.parse::<usize>().map_err(|_| NOT_FOUND)?;
-        let group = &self.groups[*self.by_cth.get(cth).ok_or(NOT_FOUND)?];
-        let dir = naming::dir_component(&group.label);
-        let entry = group.documents.get(index).ok_or(NOT_FOUND)?;
+        let entry = self.documents.get(index).ok_or(NOT_FOUND)?;
         if entry.identity()? != identity {
             return Err(STALE_KEY.into());
         }
-        if entry.file.parent() != Some(Path::new(&dir))
+        if entry.file.parent() != Some(self.directory.as_path())
             || entry.file.extension().is_none_or(|ext| ext != "xml")
         {
             return Err(BAD_PACKAGE.into());
@@ -159,90 +196,22 @@ impl Package {
     }
 }
 
-impl Group {
-    fn prepare(&mut self) {
-        // Пустое поле корпуса и прочерк означают одно и то же.
-        for doc in &mut self.documents {
-            doc.normalize_metadata();
-        }
-        self.distinguish();
-        // Исходные пути из ZIP нужны только для различения одинаковых сигл.
-        for doc in &mut self.documents {
-            doc.source_entry = None;
-        }
+fn parse_cth(label: &str) -> Result<Cth, String> {
+    if label == MISSING {
+        return Ok(Cth::Code(MISSING.into()));
     }
-
-    // Различаем совпадения по корпусу, затем по имени исходного XML.
-    // Порядковый номер нужен только в старом или неполном манифесте.
-    fn distinguish(&mut self) {
-        // Большинство сигл встречается один раз. Вектор нужен только
-        // одноименным рукописям, в порядке исходного манифеста.
-        let mut first = HashMap::with_capacity(self.documents.len());
-        let mut duplicates = HashMap::new();
-        for (index, doc) in self.documents.iter().enumerate() {
-            let start = *first.entry(&doc.siglum).or_insert(index);
-            if start != index {
-                duplicates
-                    .entry(start)
-                    .or_insert_with(|| vec![start])
-                    .push(index);
-            }
-        }
-        for mut ids in duplicates.into_values() {
-            // Сортируем только индексы для нумерации. Дерево сохраняет порядок
-            // манифеста, а номер следует за содержимым даже при перестановке.
-            ids.sort_unstable_by_key(|&i| {
-                let doc = &self.documents[i];
-                (&doc.sha256, &doc.source_entry, &doc.file)
-            });
-            self.assign_details(&ids);
-        }
+    let code = label.strip_prefix("CTH ").ok_or(BAD_PACKAGE)?;
+    if code.is_empty() || code.trim() != code || code.contains(char::is_control) {
+        return Err(BAD_PACKAGE.into());
     }
-
-    fn assign_details(&mut self, ids: &[usize]) {
-        let mut corpus_counts = HashMap::new();
-        for &i in ids {
-            *corpus_counts.entry(&self.documents[i].corpus).or_insert(0) += 1;
-        }
-        let details: Vec<_> = ids
-            .iter()
-            .map(|&i| {
-                let doc = &self.documents[i];
-                doc.detail_for(corpus_counts[&doc.corpus] > 1)
-            })
-            .collect();
-        let mut repeats = HashMap::new();
-        for detail in &details {
-            *repeats.entry(detail).or_insert(0) += 1;
-        }
-        for (pos, (&i, detail)) in ids.iter().zip(&details).enumerate() {
-            self.documents[i].detail = Some(if detail.is_empty() {
-                format!("№ {}", pos + 1)
-            } else if repeats[detail] > 1 {
-                format!("{detail} · № {}", pos + 1)
-            } else {
-                detail.clone()
-            });
-        }
+    // parse_cth_num дает ключ сортировки, но потерял бы индекс группы.
+    if code.bytes().all(|b| b.is_ascii_digit()) {
+        return code
+            .parse()
+            .map(Cth::Number)
+            .map_err(|_| BAD_PACKAGE.into());
     }
-
-    fn key(&self) -> Result<Cth, String> {
-        if self.label == MISSING {
-            return Ok(Cth::Code(MISSING.into()));
-        }
-        let code = self.label.strip_prefix("CTH ").ok_or(BAD_PACKAGE)?;
-        if code.is_empty() || code.trim() != code || code.contains(char::is_control) {
-            return Err(BAD_PACKAGE.into());
-        }
-        // parse_cth_num дает ключ сортировки, но потерял бы индекс группы.
-        if code.bytes().all(|b| b.is_ascii_digit()) {
-            return code
-                .parse()
-                .map(Cth::Number)
-                .map_err(|_| BAD_PACKAGE.into());
-        }
-        Ok(Cth::Code(code.into()))
-    }
+    Ok(Cth::Code(code.into()))
 }
 
 impl Entry {
@@ -253,22 +222,6 @@ impl Entry {
         let fields = serde_json::to_vec(&(&self.siglum, &self.file, &self.sha256))
             .map_err(|_| BAD_PACKAGE)?;
         Ok(aruna::sha256::sha256_hex(&fields))
-    }
-
-    fn normalize_metadata(&mut self) {
-        for field in [
-            &mut self.lang,
-            &mut self.corpus,
-            &mut self.editor,
-            &mut self.year,
-        ] {
-            if field
-                .as_deref()
-                .is_some_and(|s| matches!(s.trim(), "" | MISSING))
-            {
-                *field = None;
-            }
-        }
     }
 
     fn tree_item(&self, id: String) -> FragmentRef {
@@ -294,76 +247,4 @@ impl Entry {
             year: self.year.clone(),
         }
     }
-
-    pub fn verified_xml(&self, root: &Path) -> Result<Vec<u8>, String> {
-        let bytes = read_file(&root.join(&self.file)).ok_or(XML_ERROR)?;
-        if aruna::sha256::sha256_hex(&bytes) != self.sha256 {
-            return Err(XML_ERROR.into());
-        }
-        Ok(bytes)
-    }
-
-    fn detail_for(&self, same_corpus: bool) -> String {
-        let corpus = self.corpus.as_deref();
-        let source = self
-            .source_entry
-            .as_deref()
-            .and_then(Path::file_stem)
-            .and_then(|s| s.to_str())
-            .filter(|s| *s != self.siglum && (same_corpus || corpus.is_none()));
-        [corpus, source]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · ")
-    }
-
-    // Для кнопки достаточно проверить путь и размер. Сам PDF читаем при сохранении.
-    pub fn has_pdf(&self, root: &Path) -> bool {
-        self.pdf_path(root).is_some()
-    }
-
-    pub fn pdf_snapshot(&self, root: &Path) -> Result<PdfSnapshot, String> {
-        let path = self.pdf_path(root).ok_or(NO_PDF)?;
-        // После открытия листа XML мог измениться. Снова проверяем его
-        // по той же записи манифеста, из которой взяли путь к PDF.
-        self.verified_xml(root)?;
-        let bytes = read_file(&path)
-            .filter(|b| b.starts_with(b"%PDF-") && b.trim_ascii_end().ends_with(b"%%EOF"))
-            .ok_or(NO_PDF)?;
-        let name = path.file_name().and_then(|n| n.to_str()).ok_or(NO_PDF)?;
-        Ok(PdfSnapshot {
-            name: name.to_owned(),
-            bytes,
-        })
-    }
-
-    fn pdf_path(&self, root: &Path) -> Option<PathBuf> {
-        let Pdf::Ready(path) = self.pdf.as_ref()? else {
-            return None;
-        };
-        if *path != naming::pdf_path(&self.file) {
-            return None;
-        }
-        let pdf = root.join(path);
-        if !parent_is_directory(&pdf) {
-            return None;
-        }
-        crate::read::regular_size(&pdf, MAX_DOCUMENT)?;
-        Some(pdf)
-    }
-}
-
-// Не переходим по символической ссылке вместо каталога группы CTH.
-fn parent_is_directory(file: &Path) -> bool {
-    file.parent()
-        .and_then(|dir| dir.symlink_metadata().ok())
-        .is_some_and(|m| m.is_dir())
-}
-
-fn read_file(path: &Path) -> Option<Vec<u8>> {
-    if !parent_is_directory(path) {
-        return None;
-    }
-    crate::read::read_regular(path, MAX_DOCUMENT)
 }
