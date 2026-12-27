@@ -30,9 +30,9 @@
 #    ld 1053.12), the owner's machine with Xcode 15.2 (SDK 14.2, ld 1022.1).
 #    macOS 13 cannot run anything newer than 15.2, so 15.2 is the one both use.
 #
-# Cargo 1.101 поддерживает trim-paths, но имена путей в диагностике
-# и область подстановки отличаются. Сохраняем явные префиксы /aruna,
-# /cargo и /rustc/<commit> вместе с независимой настройкой ld.
+# С Cargo 1.101 пути в коде и диагностике (1 и 2) переназначает
+# trim-paths в корневом профиле release. На карту отладки Apple ld
+# эта настройка не влияет, поэтому для стабильного LC_UUID нужен -S (3).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -128,17 +128,15 @@ if [ -n "${RUSTFLAGS:-}" ] || [ -n "${CARGO_ENCODED_RUSTFLAGS:-}" ]; then
   exit 1
 fi
 
-cargo_home=${CARGO_HOME:-$HOME/.cargo}
-sysroot=$(rustc --print sysroot)
+if [ "${CARGO_PROFILE_RELEASE_TRIM_PATHS-all}" != all ]; then
+  echo 'build-release: CARGO_PROFILE_RELEASE_TRIM_PATHS must be unset or all.' >&2
+  exit 1
+fi
+
 commit=$(rustc -vV | sed -n 's/^commit-hash: //p')
 [ -n "$commit" ] || { echo "build-release: rustc reports no commit hash" >&2; exit 1; }
 
-# When several prefixes match, rustc applies the last one given, so the most
-# general — the checkout itself — goes first. The separator is 0x1f, as
-# CARGO_ENCODED_RUSTFLAGS requires, so a path with a space in it stays one flag.
-sep=$(printf '\037')
-CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$root=/aruna${sep}--remap-path-prefix=$cargo_home=/cargo${sep}--remap-path-prefix=$sysroot/lib/rustlib/src/rust=/rustc/$commit${sep}-Clink-arg=-Wl,-S"
-export CARGO_ENCODED_RUSTFLAGS
+export CARGO_ENCODED_RUSTFLAGS="-Clink-arg=-Wl,-S"
 
 echo "build-release: $want_xcode, SDK $sdk, Node $node, rustc $commit"
 # Tauri signs the universal app. Package that exact app with the same image

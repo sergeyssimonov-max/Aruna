@@ -5,6 +5,7 @@ resolver = "2"
 # Профили живут здесь и только здесь: в воркспейсе секции профилей из манифестов
 # участников игнорируются. Значения перенесены из cli/Cargo.toml без изменений.
 [profile.release]
+trim-paths = "all"
 lto = true
 codegen-units = 1
 strip = true

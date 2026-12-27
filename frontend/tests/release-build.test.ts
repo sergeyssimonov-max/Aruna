@@ -21,6 +21,12 @@ const EPOCH = '1704067200'
 const VERSION = '7.8.9'
 const DMG_NAME = `Aruna_${VERSION}_universal.dmg`
 
+it('remaps paths in artifacts and diagnostics in the workspace release profile', () => {
+  const manifest = readFileSync(new URL('../../Cargo.toml', import.meta.url), 'utf8')
+  const release = manifest.split(/^\[profile\.release\]$/m)[1]?.split(/^\[/m)[0]
+  expect(release).toMatch(/^trim-paths\s*=\s*"all"$/m)
+})
+
 /**
  * Execute the real release entry point against a toolchain that records the
  * command it would build. No Apple tools, compilation, network or user files
@@ -73,10 +79,7 @@ sys.exit(int(os.environ.get("ARUNA_TEST_PACKER_EXIT", "0")))
     mock('xcodebuild', 'printf "%s\\n" "${ARUNA_TEST_XCODE}" "Build version 15C500b"')
     mock('xcrun', 'printf "%s\\n" "${ARUNA_TEST_SDK}"')
     mock('node', 'printf "v%s\\n" "${ARUNA_TEST_NODE}"')
-    mock(
-      'rustc',
-      'case "$1" in --print) printf "%s\\n" "$ARUNA_TEST_SYSROOT" ;; -vV) printf "commit-hash: test-commit\\n" ;; *) exit 2 ;; esac',
-    )
+    mock('rustc', '[ "$1" = -vV ] || exit 2\nprintf "commit-hash: test-commit\\n"')
     mock(
       'tauri',
       `printf '%s\\0' "$@" > "$ARUNA_TEST_ARGS"
@@ -102,6 +105,7 @@ fi`,
       'TAURI_CONFIG',
       'RUSTFLAGS',
       'CARGO_ENCODED_RUSTFLAGS',
+      'CARGO_PROFILE_RELEASE_TRIM_PATHS',
       'CARGO_TARGET_DIR',
       'GIT_DIR',
       'GIT_WORK_TREE',
@@ -119,7 +123,6 @@ fi`,
         ARUNA_TEST_XCODE: 'Xcode 15.2',
         ARUNA_TEST_SDK: '14.2',
         ARUNA_TEST_NODE: NODE_VERSION,
-        ARUNA_TEST_SYSROOT: join(root, 'rust sysroot'),
         ARUNA_TEST_ARGS: join(root, 'args'),
         ARUNA_TEST_E2E: join(root, 'e2e'),
         ARUNA_TEST_FLAGS: join(root, 'flags'),
@@ -204,13 +207,14 @@ fi`,
     checkPackedImage(EPOCH)
     // Vite gives this process value priority over a developer's .env files.
     expect(readFileSync(join(root, 'e2e'), 'utf8')).toBe('')
-    const physicalRoot = readFileSync(join(root, 'flags'), 'utf8').split('\x1f')[0]
-    expect(physicalRoot).toMatch(/^--remap-path-prefix=.*aruna release .*=/)
-    expect(readFileSync(join(root, 'flags'), 'utf8').split('\x1f').slice(1)).toEqual([
-      `--remap-path-prefix=${join(root, 'cargo home')}=/cargo`,
-      `--remap-path-prefix=${join(root, 'rust sysroot')}/lib/rustlib/src/rust=/rustc/test-commit`,
-      '-Clink-arg=-Wl,-S',
-    ])
+    // Cargo remaps paths. Only Apple ld needs an extra flag for a stable LC_UUID.
+    expect(readFileSync(join(root, 'flags'), 'utf8')).toBe('-Clink-arg=-Wl,-S')
+  })
+
+  it('accepts a matching trim-paths setting from the environment', () => {
+    const result = run(['--no-bundle'], { CARGO_PROFILE_RELEASE_TRIM_PATHS: 'all' })
+    expect(result.status, result.stderr).toBe(0)
+    expect(readFileSync(join(root, 'flags'), 'utf8')).toBe('-Clink-arg=-Wl,-S')
   })
 
   it.each([
@@ -380,6 +384,9 @@ fi`,
     { ARUNA_TEST_SDK: '15.0' },
     { RUSTFLAGS: '-C opt-level=0' },
     { CARGO_ENCODED_RUSTFLAGS: '-Copt-level=0' },
+    { CARGO_PROFILE_RELEASE_TRIM_PATHS: 'none' },
+    { CARGO_PROFILE_RELEASE_TRIM_PATHS: 'object' },
+    { CARGO_PROFILE_RELEASE_TRIM_PATHS: '' },
   ])('keeps the existing toolchain and reproducibility gates: %j', (env) => {
     refused([], env)
   })
