@@ -55,6 +55,30 @@ fn cached_tree_does_not_authorize_changed_xml_or_an_old_run() {
 }
 
 #[test]
+fn same_size_xml_substitution_is_rejected_before_and_after_caching() {
+    let original = br#"<AOxml><text><lb lnr="1"/><w>nu</w></text></AOxml>"#;
+    let changed = br#"<AOxml><text><lb lnr="1"/><w>ma</w></text></AOxml>"#;
+    assert_eq!(original.len(), changed.len());
+
+    // С собственным манифестом измененная рукопись успешно читается.
+    let (_control, valid) = fixture(changed);
+    let doc = corpus_fragment(valid, 1, "run:1:0".into()).unwrap();
+    assert_eq!(doc.pages[0].lines[0].words[0][0].t, "ma");
+
+    let (_dir, pkg) = fixture(original);
+    let xml = Path::new(&pkg).join("CTH 1/test.xml");
+    let read = || corpus_fragment(pkg.clone(), 1, "run:1:0".into());
+
+    // Меняем только XML на месте. Манифест и ключ кеша остаются прежними.
+    fs::write(&xml, changed).unwrap();
+    assert_eq!(read().err().as_deref(), Some(XML_ERROR));
+    fs::write(&xml, original).unwrap();
+    assert_eq!(read().unwrap().pages[0].lines[0].words[0][0].t, "nu");
+    fs::write(&xml, changed).unwrap();
+    assert_eq!(read().err().as_deref(), Some(XML_ERROR));
+}
+
+#[test]
 fn changes_with_the_same_run_size_and_mtime_refresh_the_index() {
     let (_dir, pkg) = fixture(FIXTURE);
     let path = Path::new(&pkg).join("manifest.json");
