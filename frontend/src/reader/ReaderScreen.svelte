@@ -8,6 +8,7 @@
   import { CatalogIndex } from './catalog-index'
   import { Panels } from './panels.svelte'
   import {
+    addBookmark,
     DEFAULT_TREE_WIDTH,
     MAX_TREE_WIDTH,
     resolvePlace,
@@ -15,11 +16,12 @@
     type TreeState,
     type Session,
   } from './session'
-  import { legacyPlaces, readSession, sessionWriter } from './session-storage'
+  import { legacyPlaces, loadSession, sessionWriter } from './session-storage'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
-  const saved = untrack(() => readSession(pkg))
+  const stored = untrack(() => loadSession(pkg))
+  const saved = stored.session
   const panes = new Panels()
   panes.active.message = 'Читаю корпус…'
   const panels = $derived(panes.items)
@@ -52,6 +54,7 @@
   // При широком дереве две панели могут оказаться тесными даже на большом экране.
   const stacked = $derived(width <= 1200 || (treeShown && width - treeWidth < 2 * minPaneWidth))
   let disposed = false
+  let ready = false
   let writer: ReturnType<typeof sessionWriter> | undefined
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -142,17 +145,13 @@
     active.reader?.flushPosition()
     const place = active.place()
     if (!place?.fingerprint) return say('Сначала откройте рукопись.')
-    bookmarks = [
-      place,
-      ...bookmarks.filter(
-        (b) => !(b.key.id === place.key.id && b.page === place.page && b.line === place.line),
-      ),
-    ]
+    bookmarks = addBookmark(lookup, bookmarks, place)
+    if (!writer) return say('Закладка доступна только до закрытия окна.')
     if (save()) say('Закладка добавлена.')
   }
 
   async function action(cmd: ReaderAction) {
-    if (!writer || dialog.open) return
+    if (!ready || dialog.open) return
     switch (cmd) {
       case 'Both':
         active.mode = 'both'
@@ -211,14 +210,31 @@
     panes.active.message = 'Выберите фрагмент слева.'
     await tick()
     if (disposed) return
-    if (saved.tree) await catalog.restore(saved.tree)
+    // За время загрузки дерева хранилище могло снова стать доступным.
+    const source = stored.status === 'unavailable' ? loadSession(pkg) : stored
+    if (source !== stored) {
+      const restored = source.session
+      collapsed = restored.collapsed
+      sidebar = restored.width
+      numbers = restored.numbers
+      bookmarks = restored.bookmarks
+      lastPlace = restored.last
+    }
+    if (source.session.tree) await catalog.restore(source.session.tree)
     if (disposed) return
 
-    // До восстановления дерева нельзя затереть сеанс начальным состоянием окна.
+    // Чтение и меню доступны и при отказе хранилища. Запись разрешаем
+    // только после восстановления дерева и успешного обращения к хранилищу.
+    ready = true
+    if (source.status === 'unavailable') {
+      say('Хранилище недоступно. Место чтения и закладки не будут сохранены.')
+      return
+    }
+    if (source.status === 'damaged') say('Не удалось восстановить поврежденный сеанс.')
     writer = sessionWriter(pkg, snapshot, () =>
       say('Не удалось сохранить место чтения и закладки.'),
     )
-    const legacy = legacyPlaces(pkg, lookup)
+    const legacy = source.legacy && legacyPlaces(source.legacy, lookup)
     if (legacy) {
       lastPlace = legacy.last
       bookmarks = legacy.bookmarks
@@ -249,6 +265,7 @@
     })
     return () => {
       save()
+      ready = false
       writer = undefined
       disposed = true
       stop?.()

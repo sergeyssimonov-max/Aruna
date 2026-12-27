@@ -60,16 +60,20 @@ function validTree(t: unknown): t is TreeState {
 
 // Разбираем поля независимо. Повреждение состояния дерева не должно стоить закладок.
 function decode(raw: string): Session | undefined {
-  const saved: unknown = JSON.parse(raw)
-  if (!record(saved) || !Array.isArray(saved.bookmarks)) return
+  let saved: unknown
+  try {
+    saved = JSON.parse(raw)
+  } catch {
+    return
+  }
+  if (!record(saved)) return
   const width = saved.width
   return {
-    bookmarks: saved.bookmarks.filter(validPlace),
+    bookmarks: Array.isArray(saved.bookmarks) ? saved.bookmarks.filter(validPlace) : [],
     last: validPlace(saved.last) ? saved.last : undefined,
     tree: validTree(saved.tree) ? saved.tree : undefined,
-    // В прежней версии 315 было начальной и минимальной шириной.
     width:
-      typeof width === 'number' && Number.isFinite(width) && width !== 315
+      typeof width === 'number' && Number.isFinite(width)
         ? Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, width))
         : DEFAULT_TREE_WIDTH,
     collapsed: saved.collapsed === true,
@@ -77,41 +81,48 @@ function decode(raw: string): Session | undefined {
   }
 }
 
-export function readSession(pkg: string): Session {
+interface StoredSession {
+  status: 'saved' | 'missing' | 'damaged' | 'unavailable'
+  session: Session
+  legacy?: Session
+}
+
+// Только отсутствие v2 допускает перенос v1. Отказ чтения не означает,
+// что в хранилище пусто и туда можно записать исходное состояние.
+export function loadSession(pkg: string): StoredSession {
   const empty = { bookmarks: [], width: DEFAULT_TREE_WIDTH, collapsed: false, numbers: false }
   try {
     const raw = localStorage.getItem(sessionKey(pkg))
-    return raw ? (decode(raw) ?? empty) : empty
+    if (raw !== null) {
+      const session = decode(raw)
+      return session ? { status: 'saved', session } : { status: 'damaged', session: empty }
+    }
+    const slash = pkg.lastIndexOf('/')
+    const old = slash < 0 ? null : localStorage.getItem('aruna.reader.v1:' + pkg.slice(0, slash))
+    return { status: 'missing', session: empty, legacy: old ? decode(old) : undefined }
   } catch {
-    return empty
+    return { status: 'unavailable', session: empty }
   }
 }
 
-// В v1 соседние издания делили один ключ. Только точный id из дерева
-// связывает место с конкретной сборкой. Один и тот же XML бывает в обеих Beta.
-export function legacyPlaces(pkg: string, index: CatalogIndex) {
-  const slash = pkg.lastIndexOf('/')
-  if (slash < 0) return
-  try {
-    if (localStorage.getItem(sessionKey(pkg)) !== null) return
-    const raw = localStorage.getItem('aruna.reader.v1:' + pkg.slice(0, slash))
-    if (!raw) return
-    const old = decode(raw)
-    if (!old) return
-    function migrate(place: Place): Place | undefined {
-      const key = resolvePlace(index, place)
-      if (!key) return
-      // Только при переносе v1 сравниваем старый ключ без отпечатка записи.
-      // Одного совпадения XML недостаточно: сборка и позиция тоже должны совпасть.
-      if (key.id !== place.key.id && key.id.replace(/@[a-f0-9]{64}$/, '') !== place.key.id) return
-      return { ...place, key }
-    }
-    const last = old.last && migrate(old.last)
-    const bookmarks = old.bookmarks.map(migrate).filter((mark) => mark !== undefined)
-    if (last || bookmarks.length) return { last, bookmarks }
-  } catch {
-    return
+export function readSession(pkg: string): Session {
+  return loadSession(pkg).session
+}
+
+// В v1 соседние издания делили один ключ. Одинаковый XML бывает в обеих Beta.
+// Ширину и другие настройки общей записи не переносим.
+export function legacyPlaces(old: Session, index: CatalogIndex) {
+  function migrate(place: Place): Place | undefined {
+    const key = resolvePlace(index, place)
+    if (!key) return
+    // Только при переносе v1 сравниваем старый ключ без отпечатка записи.
+    // Одного совпадения XML недостаточно: сборка и позиция тоже должны совпасть.
+    if (key.id !== place.key.id && key.id.replace(/@[a-f0-9]{64}$/, '') !== place.key.id) return
+    return { ...place, key }
   }
+  const last = old.last && migrate(old.last)
+  const bookmarks = old.bookmarks.map(migrate).filter((mark) => mark !== undefined)
+  if (last || bookmarks.length) return { last, bookmarks }
 }
 
 // Снимок берем один раз после серии прокруток. После ошибки тот же

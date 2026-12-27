@@ -4,7 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ReaderScreen from './ReaderScreen.svelte'
 import { CatalogIndex } from './catalog-index'
 import { DEFAULT_TREE_WIDTH, initialPosition, resolvePlace, type Place } from './session'
-import { legacyPlaces, readSession, sessionKey, sessionWriter } from './session-storage'
+import {
+  legacyPlaces,
+  loadSession,
+  readSession,
+  sessionKey,
+  sessionWriter,
+} from './session-storage'
 import type { CthNode, ReaderAction, ReaderApi } from './types'
 
 const pkg = '/test/TLHdig_Beta_0.4'
@@ -171,6 +177,54 @@ it('после перестановки одноименных рукописе�
   await fireEvent.click(await screen.findByRole('button', { name: saved.caption }))
   await waitFor(() => expect(fragment).toHaveBeenCalledTimes(2))
   expect(fragment).toHaveBeenLastCalledWith(pkg, key)
+  send('Bookmark')
+  expect(readSession(pkg).bookmarks.map((mark) => mark.key)).toEqual([key])
+})
+
+it.each([null, {}, undefined])(
+  'повреждение bookmarks=%j не сбрасывает остальные поля',
+  (bookmarks) => {
+    const tree = { open: [1], query: 'Hat', scrollTop: 32 }
+    const saved = { last: place, width: 420, numbers: true, collapsed: true, tree }
+    localStorage.setItem(sessionKey(pkg), JSON.stringify({ ...saved, bookmarks }))
+    expect(readSession(pkg)).toEqual({ ...saved, bookmarks: [] })
+  },
+)
+
+it('сохраняет выбранную ширину 315 в сеансе v2', () => {
+  localStorage.setItem(sessionKey(pkg), JSON.stringify({ bookmarks: [], width: 315 }))
+  expect(readSession(pkg).width).toBe(315)
+})
+
+it('после однократного отказа чтения восстанавливает сеанс до первой записи', async () => {
+  const key = sessionKey(pkg)
+  localStorage.setItem(key, JSON.stringify({ last: place, bookmarks: [place], width: 420 }))
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => {
+    throw new DOMException('SecurityError')
+  })
+  render(ReaderScreen, { pkg, api })
+  await screen.findByText('Anitta')
+  window.dispatchEvent(new Event('blur'))
+  expect(readSession(pkg)).toMatchObject({ bookmarks: [place], width: 420 })
+})
+
+it('не записывает пустой сеанс поверх недоступной записи даже при закрытии', async () => {
+  const key = sessionKey(pkg)
+  const raw = JSON.stringify({ last: place, bookmarks: [place] })
+  localStorage.setItem(key, raw)
+  const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('SecurityError')
+  })
+  const view = render(ReaderScreen, { pkg, api })
+  await fireEvent.click(await screen.findByText('CTH 1'))
+  await fireEvent.click(screen.getByText('One'))
+  await screen.findByText('Anitta')
+  send('Text')
+  await tick()
+  read.mockRestore()
+  window.dispatchEvent(new Event('pagehide'))
+  view.unmount()
+  expect(localStorage.getItem(key)).toBe(raw)
 })
 
 it('различает основной номер и подразделы CTH в дереве, поиске, закладках и последнем месте', async () => {
@@ -309,7 +363,10 @@ it('переносит старый ключ v1 только для той же 
     id: prefix + '@' + 'a'.repeat(64),
   })
   const migrate = (...ids: string[]) =>
-    legacyPlaces(pkg, new CatalogIndex([{ ...tree[0], fragments: ids.map(current) }]))
+    legacyPlaces(
+      loadSession(pkg).legacy!,
+      new CatalogIndex([{ ...tree[0], fragments: ids.map(current) }]),
+    )
   const updated = { ...mark, key: { cth: 1, id: current(mark.key.id).id } }
   expect(migrate('run:1:0')).toEqual({ last: updated, bookmarks: [updated] })
   expect(migrate('other:1:0')).toBeUndefined()

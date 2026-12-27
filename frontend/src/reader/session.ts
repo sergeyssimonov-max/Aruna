@@ -69,3 +69,16 @@ export function resolvePlace(
   }
   return candidate
 }
+
+// После перестановки записей прежний ключ может указывать на ту же рукопись.
+// Сравниваем только кандидатов на эту строку. Неоднозначные места сохраняем.
+export function addBookmark(index: CatalogIndex, bookmarks: Place[], place: Place): Place[] {
+  const sameLine = (mark: Place) =>
+    mark.key.cth === place.key.cth &&
+    mark.page === place.page &&
+    mark.line === place.line &&
+    mark.label === place.label &&
+    mark.fingerprint === place.fingerprint &&
+    resolvePlace(index, mark)?.id === place.key.id
+  return [place, ...bookmarks.filter((mark) => !sameLine(mark))]
+}
