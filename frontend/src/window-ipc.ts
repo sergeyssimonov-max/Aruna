@@ -103,7 +103,7 @@ export function windowActions(state: WindowState) {
   }
 
   async function build(chosen: string | null, updatePath?: string): Promise<void> {
-    if (state.launching) return
+    if (state.launching || state.screen.kind === 'building') return
     const building = ++revision
     const previous =
       updatePath !== undefined && state.screen.kind === 'present' ? state.screen : null
@@ -152,8 +152,6 @@ export function windowActions(state: WindowState) {
         retryable: true,
         cancelled: false,
       })
-    } finally {
-      if (building === revision) state.stopping = false
     }
   }
 
@@ -178,21 +176,22 @@ export function windowActions(state: WindowState) {
    *
    * Подтверждение приходит дважды (§3 контракта): нажатие только подтверждает,
    * что просьбу услышали, а «Остановлено» окно скажет по отказу с `cancelled`,
-   * пришедшему из ядра. Между ними может пройти несколько секунд, и это не
-   * зависание: запрос метаданных Zenodo и пересчет MD5 архива не прерываются
-   * вовсе.
+   * пришедшему из ядра. Если публикация уже началась, решает ее результат.
    */
   async function stop(): Promise<void> {
+    const screen = state.screen
+    if (screen.kind !== 'building' || screen.control !== 'running') return
     const stopping = revision
-    state.stopping = true
+    screen.control = 'stopping'
+    state.trouble = null
     try {
       await commands.cancelBuild()
     } catch {
-      if (stopping !== revision || !state.stopping) return
+      if (stopping !== revision || screen.control !== 'stopping') return
       // `cancel_build` в Rust возвращает unit и отказать не может, так что
       // сюда попадает только сорванный вызов – а значит, никто ничего не
       // просил, и кнопка обязана вернуться.
-      state.stopping = false
+      screen.control = 'running'
       state.trouble = 'Не удалось передать просьбу об остановке. Нажмите «Отменить» еще раз.'
     }
   }

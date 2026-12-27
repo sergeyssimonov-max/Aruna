@@ -819,6 +819,7 @@ fn publish(
     // Последняя безопасная точка – после ожидания и проверок под блокировкой.
     // Дальше завершаем замену и проверку либо возвращаем прежний пакет.
     job.check(Phase::Publishing)?;
+    job.report(Event::Publishing);
     let previous = Replaced::aside(&final_root, destination)?;
     let (published, leftovers) =
         previous.publish(staging, destination, publication.exclusive, || {

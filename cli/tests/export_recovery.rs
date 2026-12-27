@@ -88,14 +88,34 @@ fn published() -> (TempDir, PathBuf, PathBuf) {
 /// before validation reads the published tree. Damage only this test's copy.
 #[test]
 fn the_previous_copy_is_let_go_only_after_the_published_tree_is_read_again() {
+    assert_read_back_rollback(false);
+}
+
+#[test]
+fn a_late_stop_does_not_mask_a_publication_error_or_prevent_rollback() {
+    assert_read_back_rollback(true);
+}
+
+fn assert_read_back_rollback(request_stop: bool) {
     use aruna::job::{Cancel, Job};
     use aruna::progress::{Event, Progress};
 
-    struct RemovePublishedInventory(PathBuf);
+    struct RemovePublishedInventory {
+        path: PathBuf,
+        stop: Option<Cancel>,
+    }
     impl Progress for RemovePublishedInventory {
         fn report(&self, event: Event<'_>) {
-            if matches!(event, Event::CheckingPublished) {
-                std::fs::remove_file(&self.0).expect("remove the published inventory");
+            match event {
+                Event::Publishing => {
+                    if let Some(stop) = &self.stop {
+                        stop.cancel();
+                    }
+                }
+                Event::CheckingPublished => {
+                    std::fs::remove_file(&self.path).expect("remove the published inventory");
+                }
+                _ => {}
             }
         }
     }
@@ -112,8 +132,11 @@ fn the_previous_copy_is_let_go_only_after_the_published_tree_is_read_again() {
             .collect::<std::collections::BTreeMap<_, _>>()
     };
     let previous = snapshot();
-    let interrupt = RemovePublishedInventory(package.join(aruna::paths::OUTPUT_FILE_NAME));
     let cancel = Cancel::new();
+    let interrupt = RemovePublishedInventory {
+        path: package.join(aruna::paths::OUTPUT_FILE_NAME),
+        stop: request_stop.then(|| cancel.clone()),
+    };
     let failure = export::build(
         &zip,
         &destination,
@@ -122,9 +145,10 @@ fn the_previous_copy_is_let_go_only_after_the_published_tree_is_read_again() {
         &Job::new(&interrupt, &cancel),
     )
     .expect_err("the missing inventory must be detected on read-back");
+    assert_eq!(cancel.is_cancelled(), request_stop);
     assert!(
         matches!(failure, aruna::error::ArunaError::Io { ref path, .. }
-        if *path == interrupt.0),
+        if *path == interrupt.path),
         "{failure}"
     );
     assert_eq!(snapshot(), previous, "restore every original file");

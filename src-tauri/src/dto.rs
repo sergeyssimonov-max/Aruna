@@ -209,6 +209,8 @@ pub(crate) enum Stage {
     /// стоят на месте – и прогон публикует без нее. С 25.09.2026, решение
     /// владельца: сказать, а не отказать и не ждать.
     PublishingWithoutLock,
+    // Прерывать замену пакета с этого момента нельзя.
+    Publishing,
     CheckingPublished,
     PreviousPackageLeft,
 }
@@ -374,6 +376,7 @@ impl BuildProgress {
             Core::CheckingPackage => Stage::CheckingPackage,
             Core::WaitingForPublication => Stage::WaitingForPublication,
             Core::PublishingWithoutLock => Stage::PublishingWithoutLock,
+            Core::Publishing => Stage::Publishing,
             Core::CheckingPublished => Stage::CheckingPublished,
             Core::PreviousPackageLeft { .. } => Stage::PreviousPackageLeft,
         };

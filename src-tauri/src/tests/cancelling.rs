@@ -23,7 +23,9 @@ impl aruna::progress::Progress for WindowThatStops<'_> {
             aruna::progress::Event::ReadingHeaders => "ReadingHeaders",
             aruna::progress::Event::WritingDocuments { .. } => "WritingDocuments",
             aruna::progress::Event::WritingPdfs { .. } => "WritingPdfs",
+            aruna::progress::Event::PdfsWritten { .. } => "PdfsWritten",
             aruna::progress::Event::CheckingPackage => "CheckingPackage",
+            aruna::progress::Event::Publishing => "Publishing",
             aruna::progress::Event::CheckingPublished => "CheckingPublished",
             _ => "other",
         };
@@ -133,6 +135,61 @@ fn a_running_build_stops_when_the_window_asks_on_a_small_archive() {
     assert_eq!(presses, 0);
     assert_eq!(report.documents, 5);
     assert_eq!(left, vec![aruna::export::PACKAGE.to_string()]);
+}
+
+#[test]
+fn stopping_at_reading_headers_does_not_even_open_the_zip() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    // Открытие этого пути вместо немедленной отмены дало бы ошибку ввода-вывода.
+    let (result, presses, left, _keep) =
+        run_pressing_at(dir.path().join("missing.zip"), "ReadingHeaders");
+    assert_eq!(presses, 1);
+    let failure = result.expect_err("отмена до первого чтения ZIP");
+    assert!(failure.cancelled);
+    assert_eq!(failure.phase.as_deref(), Some("exporting"));
+    assert!(left.is_empty());
+}
+
+#[test]
+fn stopping_on_the_last_pdf_tick_does_not_start_validation() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (result, presses, left, _keep) =
+        run_pressing_at(small_archive(dir.path(), 1), "PdfsWritten");
+    assert_eq!(presses, 1);
+    let failure = result.expect_err("отмена на последнем PDF");
+    assert!(failure.cancelled);
+    assert_eq!(failure.phase.as_deref(), Some("exporting"));
+    assert!(left.is_empty());
+}
+
+#[test]
+fn stopping_during_validation_does_not_reach_publication() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (result, presses, left, _keep) =
+        run_pressing_at(small_archive(dir.path(), 5), "CheckingPackage");
+    assert_eq!(presses, 1);
+    let failure = result.expect_err("отмена проверки");
+    assert!(failure.cancelled);
+    assert_eq!(failure.phase.as_deref(), Some("validating"));
+    assert!(left.is_empty());
+}
+
+#[test]
+fn a_late_stop_does_not_interrupt_publication_or_report_a_false_cancellation() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let zip = small_archive(dir.path(), 5);
+    for stage in ["Publishing", "CheckingPublished"] {
+        let (result, presses, left, keep) = run_pressing_at(zip.clone(), stage);
+        assert_eq!(presses, 1);
+        let report = result.expect("публикация должна завершиться");
+        assert_eq!(report.documents, 5);
+        assert_eq!(left, [aruna::export::PACKAGE]);
+        assert!(keep
+            .path()
+            .join(aruna::export::PACKAGE)
+            .join("manifest.json")
+            .is_file());
+    }
 }
 
 /// **Нажатие в окне останавливает идущую сборку, и пакета под окончательным

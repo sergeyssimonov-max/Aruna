@@ -6,7 +6,12 @@ import type { BuildFailure, BuildProgress, CorpusLocation, CorpusStats } from '.
 
 declare global {
   interface Window {
-    arunaBuildProbe?: { events: BuildProgress[]; unlisten: () => void }
+    arunaBuildProbe?: {
+      events: BuildProgress[]
+      publishing: boolean
+      stopping: boolean
+      unlisten: () => void
+    }
   }
 }
 
@@ -113,13 +118,35 @@ export function corpusLifecycle(): void {
         const api = window as typeof window & {
           __TAURI__: { event: typeof import('@tauri-apps/api/event') }
         }
-        const probe = { events: [] as BuildProgress[], unlisten: () => {} }
-        probe.unlisten = await api.__TAURI__.event.listen<BuildProgress>(
+        // Короткое состояние остановки может пройти между опросами WebDriver.
+        const probe = {
+          events: [] as BuildProgress[],
+          publishing: false,
+          stopping: false,
+          unlisten: () => {},
+        }
+        const unlisten = await api.__TAURI__.event.listen<BuildProgress>(
           'build-progress',
           ({ payload }) => {
             probe.events.push(payload)
           },
         )
+        const observer = new MutationObserver(() => {
+          const button = document.querySelector<HTMLButtonElement>('[data-testid="primary"]')
+          if (!button?.disabled) return
+          const status = document.querySelector('.patience')?.textContent ?? ''
+          if (button.textContent?.includes('Завершаю') && status.includes('Публикация началась')) {
+            probe.publishing = true
+          }
+          if (button.textContent?.includes('Останавливаю') && status.includes('Остановка может')) {
+            probe.stopping = true
+          }
+        })
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+        probe.unlisten = () => {
+          observer.disconnect()
+          unlisten()
+        }
         window.arunaBuildProbe = probe
       })
 
@@ -211,10 +238,13 @@ export function corpusLifecycle(): void {
       expect(pdf.at(-1)?.done).toBe(pdf.at(-1)?.total)
       expect(pdf.at(-1)?.built).toBe(24108)
       const checked = completed.findIndex(({ stage }) => stage === 'checking-package')
+      const publishing = completed.findIndex(({ stage }) => stage === 'publishing')
       const published = completed.findIndex(({ stage }) => stage === 'checking-published')
       expect(checked).toBeGreaterThan(-1)
-      expect(published).toBeGreaterThan(checked)
+      expect(publishing).toBeGreaterThan(checked)
+      expect(published).toBeGreaterThan(publishing)
       expect(completed[published]?.built).toBe(24108)
+      expect(await browser.tauri.execute(() => window.arunaBuildProbe?.publishing)).toBe(true)
       // The edition selected during the build determines the published paths.
       const publishedLocation = (await browser.tauri.execute(({ core }) =>
         core.invoke('corpus_location'),
@@ -249,14 +279,21 @@ export function corpusLifecycle(): void {
           (await heard()).some(({ stage, built }) => stage === 'writing-pdfs' && (built ?? 0) > 0),
         { timeout: 60_000, timeoutMsg: 'The next build did not reach the PDF phase' },
       )
+      const stopStarted = performance.now()
       await $('[data-testid="primary"]').click()
       await browser.waitUntil(async () => (await $('h1').getText()) === 'Остановлено', {
         timeout: 30_000,
         timeoutMsg: 'Cancellation did not reach the interface',
       })
+      console.info(
+        `От нажатия до подтверждения остановки с учетом WebDriver – ${Math.round(performance.now() - stopStarted)} мс`,
+      )
+      expect(await browser.tauri.execute(() => window.arunaBuildProbe?.stopping)).toBe(true)
       const cancelled = await heard()
       expect(new Set(cancelled.map(({ job }) => job)).size).toBe(1)
       expect(cancelled[0]?.job).not.toBe(completed[0]?.job)
+      expect(cancelled.some(({ stage }) => stage === 'checking-package')).toBe(false)
+      expect(cancelled.some(({ stage }) => stage === 'publishing')).toBe(false)
       expect(cancelled.some(({ stage }) => stage === 'checking-published')).toBe(false)
       expect(filesBelow(location.downloads)).toEqual(beforeCancel)
       await expect($('[data-testid="primary"]')).toBeEnabled()

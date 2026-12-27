@@ -24,6 +24,7 @@ type Screen =
   | { kind: 'unreadable' }
   | {
       kind: 'building'
+      control: 'running' | 'stopping' | 'publishing' | 'complete'
       previousPackage: string | null
       progress: BuildProgress | null
       manuscripts: number | null
@@ -39,7 +40,6 @@ export class WindowState {
   trouble: string | null = $state(null)
   edition: string | null = $state(null)
   launching = $state(false)
-  stopping = $state(false)
 
   // Номер текущего задания приходит с первым событием. До него может
   // прийти запоздавшее событие уже завершенного задания.
@@ -50,9 +50,9 @@ export class WindowState {
     this.destination = chosen
     this.job = null
     this.trouble = null
-    this.stopping = false
     this.screen = {
       kind: 'building',
+      control: 'running',
       previousPackage,
       progress: null,
       manuscripts: null,
@@ -66,6 +66,17 @@ export class WindowState {
     if (screen.kind !== 'building' || event.job === this.finished) return
     this.job ??= event.job
     if (event.job !== this.job) return
+    // После последней точки отмены запоздалый тик не должен возвращать кнопку.
+    // Два поздних события защищают и от потери самого события publishing.
+    const publishing =
+      event.stage === 'publishing' ||
+      event.stage === 'checking-published' ||
+      event.stage === 'previous-package-left'
+    if (screen.control === 'complete' || (screen.control === 'publishing' && !publishing)) return
+    if (publishing) {
+      screen.control = 'publishing'
+      this.trouble = null
+    }
     screen.progress = event
     if (event.manuscripts !== null) screen.manuscripts = event.manuscripts
     if (event.groups !== null) screen.groups = event.groups
@@ -74,5 +85,7 @@ export class WindowState {
 
   finish(job: number | null = this.job): void {
     this.finished = job
+    // Отчет уже получен, но чтение сводки пакета еще может идти.
+    if (this.screen.kind === 'building') this.screen.control = 'complete'
   }
 }

@@ -107,6 +107,8 @@ pub enum Event<'a> {
     /// rather than refused, by the owner's decision of 2026-09-25: a second run
     /// at the same moment is then not kept out.
     PublishingWithoutLock,
+    /// Последняя проверка отмены пройдена. Замена и проверка копии неделимы.
+    Publishing,
     /// The same check again, on the copy that was published.
     CheckingPublished,
     /// The package this build replaced could not be removed and is still there.
@@ -221,6 +223,7 @@ impl fmt::Display for Event<'_> {
                 f,
                 "This disk cannot hold the publish lock; publishing without protection against another run at the same moment."
             ),
+            Event::Publishing => write!(f, "Publishing the package…"),
             Event::CheckingPublished => write!(f, "Checking the published copy…"),
             Event::PreviousPackageLeft { path } => write!(
                 f,
@@ -319,7 +322,7 @@ mod tests {
             expected: 10,
             got: 4,
         };
-        let cases: [(Event<'_>, &str); 21] = [
+        let cases = [
             (
                 Event::CacheUnusable { dir: &dir },
                 "Cannot write to the cache directory (/cache/aruna); downloading for this run only.",
@@ -402,6 +405,7 @@ mod tests {
                 Event::PublishingWithoutLock,
                 "This disk cannot hold the publish lock; publishing without protection against another run at the same moment.",
             ),
+            (Event::Publishing, "Publishing the package…"),
             (Event::CheckingPublished, "Checking the published copy…"),
             (
                 Event::PreviousPackageLeft { path: &dir },
@@ -410,7 +414,7 @@ mod tests {
         ];
 
         for (event, expected) in cases {
-            // Seventeen stages, and the definition of a stage is that this sink
+            // The definition of a stage is that this sink
             // prints it: `Stderr` drops a tick, so a milestone that answered
             // true here would silently stop reaching the terminal.
             assert!(!event.is_tick(), "a stage was classified as a tick");
@@ -418,7 +422,7 @@ mod tests {
         }
     }
 
-    /// The two refinements, apart from the seventeen stages above.
+    /// Progress ticks, apart from the stages above.
     ///
     /// They were never printed, so they are not in that list — the wording here
     /// is for a sink that draws rather than prints, and the classification is

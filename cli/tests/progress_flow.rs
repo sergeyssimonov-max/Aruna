@@ -112,6 +112,7 @@ impl Progress for Recording {
             },
             Event::WritingDocuments { documents } => Seen::WritingDocuments(documents),
             Event::CheckingPackage => Seen::CheckingPackage,
+            Event::Publishing => Seen::Other("Publishing"),
             Event::CheckingPublished => Seen::CheckingPublished,
             Event::CacheUnusable { .. } => Seen::Other("CacheUnusable"),
             Event::CachedArchiveRejected => Seen::Other("CachedArchiveRejected"),
@@ -203,6 +204,7 @@ fn the_export_reports_its_stages_in_the_order_it_runs_them() {
             "WritingDocuments",
             "WritingPdfs",
             "CheckingPackage",
+            "Publishing",
             "CheckingPublished",
         ],
         "the export's progress no longer describes the pipeline it runs"

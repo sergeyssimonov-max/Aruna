@@ -41,7 +41,7 @@
    * Имя каждой стадии по-русски – и записью по объединению, а не словарем со
    * строковым ключом.
    *
-   * `Stage` приходит из `bindings.ts` объединением двадцати одного литерала, и
+   * `Stage` приходит из `bindings.ts` объединением строковых литералов, и
    * `Record<Stage, string>` обязывает назвать их все: стадия, добавленная в
    * ядре, роняет `pnpm check` здесь. Ветки «на все остальное» тут нет нарочно –
    * она и есть тот отказ, ради которого стадия объявлена перечислением, а не
@@ -68,6 +68,7 @@
     'waiting-for-publication': 'Жду, пока другой запуск закончит публикацию в эту папку',
     'publishing-without-lock':
       'Этот диск не держит блокировку публикации – публикую без защиты от одновременного запуска',
+    publishing: 'Публикую библиотеку',
     'checking-published': 'Проверяю опубликованный пакет',
     'previous-package-left': 'Прежний пакет оставлен на месте',
   }
@@ -291,7 +292,7 @@
           {/each}
         {/if}
       {:else if screen.kind === 'building'}
-        <p class="stage">{stage}</p>
+        <p class="stage">{screen.control === 'complete' ? 'Готовлю отчет' : stage}</p>
         <!--
         Полоса объявлена `progressbar` и без `aria-valuenow`, когда доли нет:
         по ARIA это и означает «идет, но неизвестно сколько осталось», – ровно
@@ -367,10 +368,16 @@
             type="button"
             class="control"
             data-testid="primary"
-            disabled={state.stopping}
+            disabled={screen.control !== 'running'}
             onclick={() => void stop()}
           >
-            {state.stopping ? 'Останавливаю…' : 'Отменить'}
+            {#if screen.control === 'running'}
+              Отменить
+            {:else if screen.control === 'stopping'}
+              Останавливаю…
+            {:else}
+              Завершаю…
+            {/if}
           </button>
         {:else if screen.kind === 'present'}
           {@const packagePath = screen.package}
@@ -504,10 +511,14 @@
           </button>
         {/if}
       </div>
-      {#if state.stopping}
-        <p class="patience">
-          Остановка может занять несколько секунд. Aruna дождется завершения запроса к Zenodo или
-          проверки архива.
+      {#if screen.kind === 'building' && screen.control === 'stopping'}
+        <p class="patience" role="status">
+          Остановка может занять несколько секунд. Дожидаюсь завершения текущей операции и очистки
+          временных файлов.
+        </p>
+      {:else if screen.kind === 'building' && screen.control === 'publishing'}
+        <p class="patience" role="status">
+          Публикация началась. Чтобы сохранить библиотеку, прерывать ее уже нельзя.
         </p>
       {/if}
     </div>

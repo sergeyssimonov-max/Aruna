@@ -969,6 +969,79 @@ describe('идет сборка', () => {
     expect(screen.getByRole('button', { name: 'Останавливаю…' })).toBeDisabled()
   })
 
+  it('пока занята папка, принимает отмену, но не обещает ее после начала публикации', async () => {
+    const { finish } = await building()
+    emit(tock({ stage: 'waiting-for-publication' }))
+    await tick()
+    const button = await primary()
+    expect(button).toBeEnabled()
+    await fireEvent.click(button)
+    expect(button).toHaveTextContent('Останавливаю…')
+
+    emit(tock({ stage: 'publishing' }))
+    await tick()
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent('Завершаю…')
+    expect(screen.getByText('Публикую библиотеку')).toBeInTheDocument()
+    expect(screen.getByText(/прерывать ее уже нельзя/)).toBeInTheDocument()
+    expect(screen.queryByText(/Остановка может/)).toBeNull()
+
+    emit(tock({ stage: 'checking-published' }))
+    emit(tock({ stage: 'writing' }))
+    await tick()
+    expect(screen.getByText('Проверяю опубликованный пакет')).toBeInTheDocument()
+    expect(button).toBeDisabled()
+    expect(cancelBuild).toHaveBeenCalledOnce()
+    finish(ok(report()))
+    expect(
+      await screen.findByRole('heading', { name: /Библиотека .+ собрана/ }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Остановлено')).toBeNull()
+  })
+
+  it('при пропуске события публикации закрывает отмену по проверке копии', async () => {
+    const state = new WindowState()
+    const actions = windowActions(state)
+    state.begin(null, null)
+    state.advance(tock({ stage: 'publishing-without-lock' }))
+    state.advance(tock({ job: 8, stage: 'publishing' }))
+    expect(state.screen).toMatchObject({ control: 'running' })
+    state.advance(tock({ stage: 'checking-published' }))
+    await actions.stop()
+    expect(cancelBuild).not.toHaveBeenCalled()
+    state.finish()
+    state.begin(null, null)
+    state.advance(tock({ stage: 'publishing' }))
+    await actions.stop()
+    await actions.stop()
+    expect(cancelBuild).toHaveBeenCalledOnce()
+  })
+
+  it('запоздалый отказ отмены не разблокирует публикацию и не предлагает повтор', async () => {
+    const state = new WindowState()
+    const actions = windowActions(state)
+    state.begin(null, null)
+    cancelBuild.mockRejectedValueOnce(new Error('IPC connection closed'))
+    const stopping = actions.stop()
+    state.advance(tock({ stage: 'publishing' }))
+    await stopping
+    await actions.build(null)
+    expect(buildCorpus).not.toHaveBeenCalled()
+    expect(state.screen).toMatchObject({ kind: 'building', control: 'publishing' })
+    expect(state.trouble).toBeNull()
+  })
+
+  it('не предлагает отмену после отчета, пока загружается сводка пакета', async () => {
+    const { finish } = await building()
+    const summary = deferred<ReaderResult<CorpusOverview>>()
+    corpusOverview.mockReturnValueOnce(summary.promise)
+    finish(ok(report()))
+    expect(await screen.findByText('Готовлю отчет')).toBeInTheDocument()
+    expect(await primary()).toBeDisabled()
+    summary.settle(bad('Сводка недоступна'))
+    expect(await screen.findByRole('button', { name: 'Запустить' })).toBeEnabled()
+  })
+
   it('на отмену говорит «Останавливаю…» и ждет подтверждения', async () => {
     const { finish } = await building()
 
@@ -1013,7 +1086,7 @@ describe('идет сборка', () => {
     await fireEvent.click(await primary())
     finish(bad(cancellation()))
 
-    expect(await screen.findByText(/Остановлено во время загрузки архива/)).toBeInTheDocument()
+    expect(await screen.findByText(/Остановлено во время подготовки архива/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Остановлено')
     expect(screen.queryByRole('progressbar')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Запустить' })).toBeNull()
@@ -1353,7 +1426,7 @@ describe('кончилось', () => {
   it('на отмененном прогоне говорит «Остановлено», а не об ошибке', async () => {
     await ran(bad(cancellation()))
 
-    expect(await screen.findByText(/Остановлено во время загрузки архива/)).toBeInTheDocument()
+    expect(await screen.findByText(/Остановлено во время подготовки архива/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Остановлено')
     expect(screen.queryByText(/не удалось/)).toBeNull()
     expect(await primary()).toHaveAccessibleName('Собрать по умолчанию')
@@ -1462,10 +1535,10 @@ describe('кончилось', () => {
    * фазы нет: `phase` на проводе объявлен как `string | null`.
    */
   it.each([
-    ['obtaining', /Остановлено во время загрузки архива/],
+    ['obtaining', /Остановлено во время подготовки архива/],
     ['parsing', /Остановлено во время чтения архива/],
-    ['exporting', /Остановлено во время записи пакета/],
-    ['validating', /Остановлено во время проверки записанного/],
+    ['exporting', /Остановлено во время подготовки пакета/],
+    ['validating', /Остановлено во время проверки временной копии/],
     ['publishing', /Остановлено перед самой заменой пакета/],
   ])('на отмене в фазе %s говорит по-русски', async (phase, expected) => {
     await ran(bad(cancellation({ phase })))
@@ -1483,9 +1556,7 @@ describe('кончилось', () => {
     await ran(bad(cancellation({ phase: null, message: 'cancelled' })))
 
     expect(
-      await screen.findByText(
-        /Остановлено\. Незаконченное убрано, а прежний пакет, если он был, остался на месте\./,
-      ),
+      await screen.findByText(/Остановлено\. Прежний пакет, если он был, остался на месте\./),
     ).toBeInTheDocument()
     expect(screen.queryByText('cancelled')).toBeNull()
   })

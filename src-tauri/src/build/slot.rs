@@ -86,10 +86,18 @@ pub(crate) async fn in_slot<F>(
 where
     F: FnOnce() -> Result<BuildReport, BuildFailure> + Send + 'static,
 {
-    let claimed = building.claim(cancel)?;
+    let claimed = building.claim(cancel.clone())?;
     match tauri::async_runtime::spawn_blocking(move || {
         // Отмена ожидания не останавливает уже запущенную блокирующую задачу.
         let _claimed = claimed;
+        // Пока задача ждала потока, окно уже могло запросить остановку.
+        // В этом случае не начинаем работу и не расходуем подтверждение обновления.
+        if cancel.is_cancelled() {
+            let error = aruna::error::ArunaError::Cancelled {
+                phase: aruna::job::Phase::Obtaining,
+            };
+            return Err(BuildFailure::of(&aruna::app::Failure::of(&error)));
+        }
         #[cfg(target_os = "macos")]
         {
             user_activity(work)
@@ -186,6 +194,8 @@ mod tests {
         let failure = tauri::async_runtime::block_on(in_slot(&building, flag.clone(), move || {
             let job = Job::new(&aruna::progress::Silent, &flag);
             window.stop();
+            // Даже после запроса остановки слот удерживается до выхода из работы.
+            assert_eq!(window.claim(Cancel::new()).unwrap_err().code, "busy");
             let error = job.check(Phase::Exporting).unwrap_err();
             Err(BuildFailure::of(&aruna::app::Failure::of(&error)))
         }))
@@ -194,6 +204,20 @@ mod tests {
         assert!(failure.cancelled);
         assert_eq!(failure.phase.as_deref(), Some("exporting"));
         assert!(building.claim(Cancel::new()).is_ok());
+    }
+
+    #[test]
+    fn a_stop_before_the_worker_starts_skips_the_work_and_releases_the_slot() {
+        let building = Building::default();
+        let cancel = aruna::job::Cancel::new();
+        cancel.cancel();
+        let failure = tauri::async_runtime::block_on(in_slot(&building, cancel, || {
+            panic!("отмененная работа не должна запускаться")
+        }))
+        .unwrap_err();
+        assert!(failure.cancelled);
+        assert_eq!(failure.phase.as_deref(), Some("obtaining"));
+        assert!(building.claim(aruna::job::Cancel::new()).is_ok());
     }
 
     #[test]
