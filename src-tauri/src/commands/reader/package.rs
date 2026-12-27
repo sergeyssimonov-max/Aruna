@@ -16,6 +16,7 @@ use std::{
 
 const BAD_PACKAGE: &str = "Не удалось прочитать каталог библиотеки.";
 const NOT_FOUND: &str = "Рукопись не найдена в этом издании.";
+const STALE_KEY: &str = "Библиотека изменилась. Откройте ее заново и выберите рукопись.";
 
 #[cfg(unix)]
 mod cache;
@@ -122,12 +123,11 @@ impl Package {
         let mut tree = Vec::with_capacity(self.groups.len());
         for group in &self.groups {
             let cth = group.number()?;
-            let fragments = group
-                .documents
-                .iter()
-                .enumerate()
-                .map(|(i, doc)| doc.tree_item(format!("{}:{cth}:{i}", self.run.id)))
-                .collect();
+            let mut fragments = Vec::with_capacity(group.documents.len());
+            for (i, doc) in group.documents.iter().enumerate() {
+                let id = format!("{}:{cth}:{i}@{}", self.run.id, doc.identity()?);
+                fragments.push(doc.tree_item(id));
+            }
             tree.push(CthNode {
                 cth,
                 name: title(cth),
@@ -138,13 +138,17 @@ impl Package {
     }
 
     pub fn find(&self, cth: u32, id: &str) -> Result<&Entry, String> {
-        let index = id
+        let (index, identity) = id
             .strip_prefix(&format!("{}:{cth}:", self.run.id))
-            .and_then(|s| s.parse::<usize>().ok())
+            .and_then(|s| s.split_once('@'))
             .ok_or(NOT_FOUND)?;
+        let index = index.parse::<usize>().map_err(|_| NOT_FOUND)?;
         let group = &self.groups[*self.by_cth.get(&cth).ok_or(NOT_FOUND)?];
         let dir = naming::dir_component(&group.label);
         let entry = group.documents.get(index).ok_or(NOT_FOUND)?;
+        if entry.identity()? != identity {
+            return Err(STALE_KEY.into());
+        }
         if entry.file.parent() != Some(Path::new(&dir))
             || entry.file.extension().is_none_or(|ext| ext != "xml")
         {
@@ -183,7 +187,13 @@ impl Group {
                     .push(index);
             }
         }
-        for ids in duplicates.into_values() {
+        for mut ids in duplicates.into_values() {
+            // Сортируем только индексы для нумерации. Дерево сохраняет порядок
+            // манифеста, а номер следует за содержимым даже при перестановке.
+            ids.sort_unstable_by_key(|&i| {
+                let doc = &self.documents[i];
+                (&doc.sha256, &doc.source_entry, &doc.file)
+            });
             self.assign_details(&ids);
         }
     }
@@ -224,6 +234,15 @@ impl Group {
 }
 
 impl Entry {
+    // Между выдачей дерева и следующим запросом пакет могут заменить
+    // с тем же run.id. Совпадения позиции или одного XML недостаточно:
+    // разные записи могут содержать одинаковый текст и вести к разным PDF.
+    fn identity(&self) -> Result<String, String> {
+        let fields = serde_json::to_vec(&(&self.siglum, &self.file, &self.sha256))
+            .map_err(|_| BAD_PACKAGE)?;
+        Ok(aruna::sha256::sha256_hex(&fields))
+    }
+
     fn normalize_metadata(&mut self) {
         for field in [
             &mut self.lang,

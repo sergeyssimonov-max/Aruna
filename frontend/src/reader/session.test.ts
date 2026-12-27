@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { tick } from 'svelte'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ReaderScreen from './ReaderScreen.svelte'
+import { CatalogIndex } from './catalog-index'
 import {
   DEFAULT_TREE_WIDTH,
   initialPosition,
+  legacyPlaces,
   readSession,
   resolvePlace,
   sessionKey,
@@ -111,6 +113,35 @@ it('после пересборки требует единственного с
   expect(readSession(pkg).last).toBeUndefined()
 })
 
+it('после перестановки одноименных рукописей с тем же run.id открывает место и закладку по XML', async () => {
+  const saved = { ...place, key: { cth: 1, id: 'run:1:0' } }
+  localStorage.setItem(sessionKey(pkg), JSON.stringify({ last: saved, bookmarks: [saved] }))
+  const ref = tree[0].fragments[0]
+  const moved = { ...ref, id: 'run:1:1@' + 'a'.repeat(64) }
+  const other = { ...ref, id: 'run:1:0@' + 'b'.repeat(64), fingerprint: 'hash-Two' }
+  const fragment = vi.fn(async (...args: Parameters<ReaderApi['fragment']>) => ({
+    ...(await api.fragment(...args)),
+    label: ref.label,
+  }))
+  const source = {
+    ...api,
+    tree: () => Promise.resolve([{ ...tree[0], fragments: [other, moved] }]),
+    fragment,
+  }
+  const { container } = render(ReaderScreen, { pkg, api: source })
+  await screen.findByText('Anitta')
+  const key = { cth: 1, id: moved.id }
+  expect(fragment).toHaveBeenCalledExactlyOnceWith(pkg, key)
+  // jsdom не реализует методы модального диалога.
+  const dialog = container.querySelector('dialog')!
+  dialog.showModal = () => (dialog.open = true)
+  dialog.close = () => (dialog.open = false)
+  send('Bookmarks')
+  await fireEvent.click(await screen.findByRole('button', { name: saved.caption }))
+  await waitFor(() => expect(fragment).toHaveBeenCalledTimes(2))
+  expect(fragment).toHaveBeenLastCalledWith(pkg, key)
+})
+
 it('разделяет сеансы соседних изданий и копий издания в разных папках', () => {
   expect(sessionKey(pkg)).not.toBe(sessionKey(other))
   expect(sessionKey(pkg)).not.toBe(sessionKey('/copy/TLHdig_Beta_0.4'))
@@ -181,6 +212,22 @@ it('разделяет закладки v1 по сборкам при совпа
   expect(readSession(other).bookmarks).toEqual([older])
   expect(readSession(other).last?.key).toEqual(older.key)
   expect(localStorage.getItem(legacyKey)).toBe(raw)
+})
+
+it('переносит старый ключ v1 только для той же сборки и позиции и выдает ключ нового дерева', () => {
+  const mark = { ...place, key: { cth: 1, id: 'run:1:0' } }
+  localStorage.setItem(legacyKey, JSON.stringify({ last: mark, bookmarks: [mark] }))
+  const current = (prefix: string) => ({
+    ...tree[0].fragments[0],
+    id: prefix + '@' + 'a'.repeat(64),
+  })
+  const migrate = (...ids: string[]) =>
+    legacyPlaces(pkg, new CatalogIndex([{ ...tree[0], fragments: ids.map(current) }]))
+  const updated = { ...mark, key: { cth: 1, id: current(mark.key.id).id } }
+  expect(migrate('run:1:0')).toEqual({ last: updated, bookmarks: [updated] })
+  expect(migrate('other:1:0')).toBeUndefined()
+  expect(migrate('run:1:1')).toBeUndefined()
+  expect(migrate('run:1:0', 'run:1:1')).toBeUndefined()
 })
 
 it('не возвращает удаленную закладку из общей записи после перехода на v2', async () => {

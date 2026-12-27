@@ -106,13 +106,17 @@ export function legacyPlaces(pkg: string, index: CatalogIndex) {
     if (!raw) return
     const old = JSON.parse(raw) as Session | null
     if (!Array.isArray(old?.bookmarks)) return
-    function matches(place: Place) {
-      if (!validPlace(place) || !place.fingerprint) return false
-      const ref = index.find(place.key)
-      return ref?.label === place.label && ref.fingerprint === place.fingerprint
+    function migrate(place: Place): Place | undefined {
+      if (!validPlace(place)) return
+      const key = resolvePlace(index, place)
+      if (!key) return
+      // Только при переносе v1 сравниваем старый ключ без отпечатка записи.
+      // Одного совпадения XML недостаточно: сборка и позиция тоже должны совпасть.
+      if (key.id !== place.key.id && key.id.replace(/@[a-f0-9]{64}$/, '') !== place.key.id) return
+      return { ...place, key }
     }
-    const last = old.last && matches(old.last) ? old.last : undefined
-    const bookmarks = old.bookmarks.filter(matches)
+    const last = old.last && migrate(old.last)
+    const bookmarks = old.bookmarks.map(migrate).filter((mark) => mark !== undefined)
     if (last || bookmarks.length) return { last, bookmarks }
   } catch {
     return
