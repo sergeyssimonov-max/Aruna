@@ -155,36 +155,36 @@
 			foldAll.textContent = anyOpen ? COLLAPSE : EXPAND;
 			foldAll.setAttribute("aria-expanded", anyOpen ? "true" : "false");
 		}
-		/** Apply the current query and fold state to every row. */
+		let columnTable;
+		/** Apply the query and fold state together before revealing a group again. */
 		function render() {
-			var _inventory$querySelec;
 			const q = fold((input.value || "").trim());
 			let firstVisible;
 			let matches = 0;
 			let onScreen = 0;
 			for (const group of groups) {
-				const labelHit = q !== "" && group.text.includes(q);
-				let anyHit = labelHit;
-				const hits = [];
+				const hits = !q || group.text.includes(q) ? null : group.texts.map((text) => text.includes(q));
+				if (hits && !hits.includes(true)) {
+					if (!group.table.hidden) group.table.hidden = true;
+					continue;
+				}
+				if (!firstVisible) firstVisible = group.table;
 				for (let i = 0; i < group.items.length; i++) {
-					const hit = q === "" || labelHit || group.texts[i].includes(q);
-					hits.push(hit);
-					if (hit) anyHit = true;
+					const row = group.items[i];
+					const hit = !hits || hits[i];
+					const hidden = group.folded || !hit;
+					if (row.hidden !== hidden) row.hidden = hidden;
+					if (hit) matches++;
+					if (!hidden) onScreen++;
 				}
-				const groupVisible = q === "" || anyHit;
-				group.table.hidden = !groupVisible;
-				if (groupVisible && !firstVisible) firstVisible = group.table;
-				for (let j = 0; j < group.items.length; j++) {
-					const show = groupVisible && hits[j];
-					group.items[j].hidden = !show || group.folded;
-					if (show) {
-						matches++;
-						if (!group.folded) onScreen++;
-					}
-				}
+				if (group.table.hidden) group.table.hidden = false;
 			}
-			inventory === null || inventory === void 0 || (_inventory$querySelec = inventory.querySelector("[data-screen-columns]")) === null || _inventory$querySelec === void 0 || _inventory$querySelec.removeAttribute("data-screen-columns");
-			if (onScreen > 0) firstVisible === null || firstVisible === void 0 || firstVisible.setAttribute("data-screen-columns", "");
+			const columns = onScreen > 0 ? firstVisible : void 0;
+			if (columns !== columnTable) {
+				columnTable === null || columnTable === void 0 || columnTable.removeAttribute("data-screen-columns");
+				columns === null || columns === void 0 || columns.setAttribute("data-screen-columns", "");
+				columnTable = columns;
+			}
 			if (hint) {
 				if (q === "") hint.textContent = "";
 				else if (!matches) hint.textContent = "No matches";

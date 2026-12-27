@@ -344,7 +344,7 @@ tr.group.folded .chevron {
 /* A single heading above the list. Keep each table's own column labels
  * available to assistive technology and to the separate print layout. */
 @media screen {
-  body:not(.filter-on) #inv > table ~ table > thead,
+  body:not(.filter-on) #inv > table:not(:first-child) > thead,
   .filter-on #inv > table:not([data-screen-columns]) > thead {
     position: absolute;
     width: 1px;
@@ -356,5 +356,34 @@ tr.group.folded .chevron {
   /* The first visible group may be folded while another group is open. */
   .filter-on #inv > table[data-screen-columns] > thead {
     display: table-header-group !important;
+  }
+
+  /* Keep WebKit's table layout when a whole group misses the query. Place
+     hidden tables above the list so even the longest adds no scroll range.
+     Visibility also excludes the controls and links from keyboard focus.
+     Print and other engines keep the native hidden behavior. */
+  @supports (font: -apple-system-body) {
+    .filter-on #inv {
+      position: relative;
+    }
+
+    .filter-on #inv > table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    /* No scroll containers for plain numbers. Older WebKit retains the
+       overflow: hidden fallback. Links keep their focus/scroll behavior. */
+    td.num,
+    td.year {
+      overflow: clip;
+    }
+
+    .filter-on #inv > table[hidden] {
+      display: table;
+      position: absolute;
+      bottom: 100%;
+      visibility: hidden;
+    }
   }
 }

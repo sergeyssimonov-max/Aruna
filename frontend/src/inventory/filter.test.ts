@@ -250,6 +250,39 @@ describe('search', () => {
     expect(hint().textContent).toBe('No matches')
   })
 
+  it('hides a missed group once and refreshes its rows when a different query finds it', () => {
+    const table = headings()[1].closest('table')!
+    type('kub 2.1')
+    const changes = new MutationObserver(() => {})
+    changes.observe(table, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
+    try {
+      type('kbo')
+      type('kbo 1')
+      expect(changes.takeRecords().map((entry) => entry.target)).toEqual([table])
+      expect(table.hidden).toBe(true)
+      type('kub 2.2')
+      expect(shown().map((row) => row.cells[1].textContent)).toEqual(['KUB 2.2'])
+      type('')
+      expect(shown()).toHaveLength(3)
+    } finally {
+      changes.disconnect()
+    }
+  })
+
+  it('applies fold changes made while a group was outside the results', () => {
+    type('kub 2.1')
+    type('kbo')
+    foldAll().click()
+    type('cth 16')
+    expect(shown()).toHaveLength(0)
+    expect(hint().textContent).toBe('Match: 2 · 0 shown')
+    type('kbo')
+    foldAll().click()
+    type('')
+    expect(shown()).toHaveLength(3)
+    expect(headings()[1].querySelector('button')!.getAttribute('aria-expanded')).toBe('true')
+  })
+
   it('a group whose label matches stands for all of its manuscripts', () => {
     type('cth 16')
     expect(shown()).toHaveLength(2)

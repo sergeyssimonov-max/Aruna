@@ -147,7 +147,16 @@ function harness(verifyOrder: boolean): void {
         input.dispatchEvent(new Event('input'))
         const rows = Array.from(
           document.querySelectorAll<HTMLTableRowElement>('#inv tbody tr'),
-        ).filter((row) => row.getClientRects().length > 0)
+        ).filter((row) => {
+          // WebKit can keep a hidden group's boxes. Check the actual style
+          // independently of the filter's attributes.
+          const visible =
+            row.getClientRects().length > 0 && getComputedStyle(row).visibility === 'visible'
+          if (visible !== !row.closest('[hidden]')) {
+            throw new Error(`Row visibility disagrees with filter for "${query}"`)
+          }
+          return visible
+        })
         const entries = rows.map((row) => [
           row.classList.contains('group') ? 'group' : 'document',
           Array.from(row.cells, (cell) => cell.textContent),
@@ -188,7 +197,9 @@ function harness(verifyOrder: boolean): void {
         groups: Array.from(document.querySelectorAll('#inv tbody tr.group')).filter(
           (row) => !row.closest('[hidden]'),
         ).length,
-        rows: document.querySelectorAll('#inv tbody tr:not(.group):not([hidden])').length,
+        rows: document.querySelectorAll(
+          '#inv table:not([hidden]) tbody tr:not(.group):not([hidden])',
+        ).length,
         ...summary(samples),
       })
       send({ done: false, progress: query, at: performance.now() })

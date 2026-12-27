@@ -315,7 +315,7 @@ tr.group.folded .chevron {
 }
 
 @media screen {
-  body:not(.filter-on) #inv > table ~ table > thead, .filter-on #inv > table:not([data-screen-columns]) > thead {
+  body:not(.filter-on) #inv > table:not(:first-child) > thead, .filter-on #inv > table:not([data-screen-columns]) > thead {
     clip-path: inset(50%);
     width: 1px;
     height: 1px;
@@ -325,5 +325,27 @@ tr.group.folded .chevron {
 
   .filter-on #inv > table[data-screen-columns] > thead {
     display: table-header-group !important;
+  }
+
+  @supports (font: -apple-system-body) {
+    .filter-on #inv {
+      position: relative;
+    }
+
+    .filter-on #inv > table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    td.num, td.year {
+      overflow: clip;
+    }
+
+    .filter-on #inv > table[hidden] {
+      visibility: hidden;
+      display: table;
+      position: absolute;
+      bottom: 100%;
+    }
   }
 }

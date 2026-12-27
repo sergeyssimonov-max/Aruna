@@ -183,7 +183,9 @@ export function attachInventoryFilter(doc: Document): void {
     foldAll.setAttribute('aria-expanded', anyOpen ? 'true' : 'false')
   }
 
-  /** Apply the current query and fold state to every row. */
+  let columnTable: HTMLTableElement | undefined
+
+  /** Apply the query and fold state together before revealing a group again. */
   function render(): void {
     const q = fold((input!.value || '').trim())
     let firstVisible: HTMLTableElement | undefined
@@ -191,35 +193,33 @@ export function attachInventoryFilter(doc: Document): void {
     let onScreen = 0
 
     for (const group of groups) {
-      const labelHit = q !== '' && group.text.includes(q)
-      let anyHit = labelHit
-      const hits: boolean[] = []
+      // A heading match includes every manuscript. For a missed group, one
+      // change to the table suffices, even if it has thousands of rows.
+      const wholeGroup = !q || group.text.includes(q)
+      const hits = wholeGroup ? null : group.texts.map((text) => text.includes(q))
+      if (hits && !hits.includes(true)) {
+        if (!group.table.hidden) group.table.hidden = true
+        continue
+      }
 
+      if (!firstVisible) firstVisible = group.table
       for (let i = 0; i < group.items.length; i++) {
-        // A group whose own label matches stands for all of its manuscripts.
-        const hit = q === '' || labelHit || group.texts[i].includes(q)
-        hits.push(hit)
-        if (hit) anyHit = true
+        const row = group.items[i]
+        const hit = !hits || hits[i]
+        const hidden = group.folded || !hit
+        if (row.hidden !== hidden) row.hidden = hidden
+        if (hit) matches++
+        if (!hidden) onScreen++
       }
-
-      const groupVisible = q === '' || anyHit
-      group.table.hidden = !groupVisible
-      if (groupVisible && !firstVisible) firstVisible = group.table
-
-      for (let j = 0; j < group.items.length; j++) {
-        const show = groupVisible && hits[j]
-        // Folding hides the manuscripts, not the heading: a folded group still
-        // shows that it matched, and its count says how much is inside.
-        group.items[j].hidden = !show || group.folded
-        if (show) {
-          matches++
-          if (!group.folded) onScreen++
-        }
-      }
+      if (group.table.hidden) group.table.hidden = false
     }
 
-    inventory?.querySelector('[data-screen-columns]')?.removeAttribute('data-screen-columns')
-    if (onScreen > 0) firstVisible?.setAttribute('data-screen-columns', '')
+    const columns = onScreen > 0 ? firstVisible : undefined
+    if (columns !== columnTable) {
+      columnTable?.removeAttribute('data-screen-columns')
+      columns?.setAttribute('data-screen-columns', '')
+      columnTable = columns
+    }
 
     if (hint) {
       if (q === '') {
