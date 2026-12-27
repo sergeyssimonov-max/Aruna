@@ -1,10 +1,11 @@
 <script lang="ts">
   import { tick, untrack, onMount } from 'svelte'
+  import { SvelteSet } from 'svelte/reactivity'
   import { lineAt, scrollReports, centerText } from './reader-geometry'
   import ReaderModes from './ReaderModes.svelte'
   import Note from './Note.svelte'
   import ReadingRow from './ReadingRow.svelte'
-  import { canCopyLine, citationAddress, visibleText, writeText } from './reading-text'
+  import { canCopyLine, citationAddress, pageText, writeText } from './reading-text'
   import {
     clampZoom,
     initialPosition,
@@ -15,7 +16,7 @@
   } from './session'
   import StatusBar from './StatusBar.svelte'
   import WindowControls from './WindowControls.svelte'
-  import type { FragmentDoc, WindowApi } from './types'
+  import type { FragmentDoc, Part, WindowApi } from './types'
 
   interface Props {
     doc: FragmentDoc | null
@@ -74,7 +75,10 @@
   const pageInfo = $derived(
     doc && page ? `${page.side ? page.side + ' · ' : ''}${index + 1} / ${doc.pages.length}` : '',
   )
-  const canCopy = $derived(page?.lines.some((line) => canCopyLine(line, mode)))
+  // Даже у одной рукописи в двух панелях примечания раскрываются независимо.
+  const expanded = new SvelteSet<Part>()
+  const notes = $derived(index === 0 ? doc?.notes : undefined)
+  const canCopy = $derived(page?.lines.some((line) => canCopyLine(line, mode, expanded)))
   let destroyed = false
 
   const lines = $derived(stage?.getElementsByClassName('pair'))
@@ -364,7 +368,7 @@
             aria-label="Копировать текст страницы"
             title="Копировать текст страницы"
             disabled={!canCopy}
-            onclick={() => stage && copy(visibleText(stage))}
+            onclick={() => page && copy(pageText(page, mode, expanded, notes))}
           >
             <svg
               width="20"
@@ -394,10 +398,10 @@
       >
         {#if doc && page}
           {#key page}
-            {#if index === 0 && doc.notes?.length}
+            {#if notes?.length}
               <aside>
-                {#each doc.notes as part, j (j)}
-                  <div class="preamble"><Note {part} title /></div>
+                {#each notes as part, j (j)}
+                  <div><Note {part} {expanded} title /></div>
                 {/each}
               </aside>
             {/if}
@@ -406,6 +410,7 @@
                 <ReadingRow
                   {line}
                   {mode}
+                  {expanded}
                   {allNumbers}
                   address={citationAddress(siglum, page.side, line)}
                   {copy}

@@ -1,8 +1,23 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import type { Part } from './types'
-  const { part, title = false }: { part: Part; title?: boolean } = $props()
+  const {
+    part,
+    expanded,
+    title = false,
+  }: { part: Part; expanded: Set<Part>; title?: boolean } = $props()
   const label = $derived(title ? 'Примечание к рукописи' : 'Примечание')
-  let opened = $state(false)
+  const opened = $derived(expanded.has(part))
+
+  function toggle() {
+    if (opened) expanded.delete(part)
+    else expanded.add(part)
+  }
+
+  // При смене стороны или скрытии слоя сноска закрывается и для копирования.
+  onDestroy(() => {
+    expanded.delete(part)
+  })
 </script>
 
 <button
@@ -11,7 +26,7 @@
   title={label}
   aria-label={label}
   aria-expanded={opened}
-  onclick={() => (opened = !opened)}>{title ? label : '⁎'}</button
+  onclick={toggle}>{title ? label : '⁎'}</button
 >{#if opened}<span class="annotation"
     >({#if part.note?.length}{#each part.note as paragraph, i (i)}{i
           ? '\n'

@@ -1,5 +1,5 @@
 import type { Mode } from './session'
-import type { Line, Part } from './types'
+import type { Line, Page, Part } from './types'
 
 export function labelOf(line: Line): string {
   return line.label ?? line.n?.toString() ?? ''
@@ -12,12 +12,6 @@ export function citationAddress(siglum: string, side: string | null, line: Line)
 
 export function hasSigns(line: Line): boolean {
   return Boolean(line.cuParts?.length || line.cuneiform)
-}
-
-// И у цитаты, и у страницы доступность копирования зависит от видимых слоев.
-export function canCopyLine(line: Line, mode: Mode): boolean {
-  if (mode !== 'text' && hasSigns(line)) return true
-  return mode !== 'signs' && line.words.some((word) => word.length > 0)
 }
 
 // На macOS 13 WebKit может зависнуть при переносе смеси ▒ и клинописи
@@ -51,32 +45,45 @@ export function wordRuns(words: Line['words']): Part[] {
   return parts
 }
 
-// Читаем всю сторону, включая заэкранные строки и раскрытые примечания.
-// В обычной строке нет кнопок. Для остальных пропускаем целиком поддерево
-// кнопки, включая значок, но сохраняем текст по обе стороны от нее.
-function layerText(element: Element): string {
-  if (!element.querySelector('button')) return element.textContent ?? ''
-  const walker = document.createTreeWalker(
-    element,
-    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-    {
-      acceptNode(node) {
-        if (node.nodeName === 'BUTTON') return NodeFilter.FILTER_REJECT
-        return node.nodeType === Node.TEXT_NODE ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
-      },
-    },
-  )
-  let text = ''
-  while (walker.nextNode()) text += walker.currentNode.textContent
-  return text
+// Rust уже склеил абзацы примечания в part.t через перевод строки.
+// В cuneiform попадает и текст закрытых сносок, поэтому при наличии
+// разметки берем только cuParts, как при показе строки.
+function partText(part: Part, expanded: ReadonlySet<Part>): string {
+  if (part.k !== 'note') return part.t
+  return expanded.has(part) ? '(' + part.t + ')' : ''
 }
 
-export function visibleText(scope: HTMLElement) {
-  return Array.from(scope.querySelectorAll('.cu, .t, .preamble'), (element) =>
-    layerText(element).trim(),
-  )
-    .filter(Boolean)
-    .join('\n')
+// Для доступности кнопок достаточно первого видимого фрагмента.
+// Всю строку и страницу собираем только при нажатии.
+export function canCopyLine(line: Line, mode: Mode, expanded: ReadonlySet<Part>): boolean {
+  const visible = (part: Part) => /\S/.test(partText(part, expanded))
+  if (mode !== 'text') {
+    if (line.cuParts?.length ? line.cuParts.some(visible) : /\S/.test(line.cuneiform ?? ''))
+      return true
+  }
+  return mode !== 'signs' && line.words.some((word) => word.some(visible))
+}
+
+export function lineText(line: Line, mode: Mode, expanded: ReadonlySet<Part>): string {
+  const join = (parts: Part[]) => parts.map((part) => partText(part, expanded)).join('')
+  const layers: string[] = []
+  if (mode !== 'text') {
+    const signs = line.cuParts?.length ? join(line.cuParts) : (line.cuneiform ?? '')
+    layers.push(signs.trim())
+  }
+  if (mode !== 'signs') layers.push(line.words.map(join).join(' ').trim())
+  return layers.filter(Boolean).join('\n')
+}
+
+export function pageText(
+  page: Page,
+  mode: Mode,
+  expanded: ReadonlySet<Part>,
+  notes: Part[] = [],
+): string {
+  const lines = notes.map((note) => partText(note, expanded))
+  for (const line of page.lines) lines.push(lineText(line, mode, expanded))
+  return lines.filter(Boolean).join('\n')
 }
 
 export async function writeText(text: string) {

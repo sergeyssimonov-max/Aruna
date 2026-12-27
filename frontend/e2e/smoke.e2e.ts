@@ -4,6 +4,7 @@ import type { CorpusLocation } from '../src/bindings'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { editionUpgrade } from './edition-upgrade'
+import { checkReaderCopy } from './reader-copy'
 import {
   corpusLifecycle,
   expectReader,
@@ -223,4 +224,10 @@ if (process.env.ARUNA_E2E_CRASH_STATE) {
     expect(Number(opened[2])).toBeGreaterThan(0)
     await expect($('p.failure')).not.toExist()
   }).timeout(600_000)
+}
+
+if (!upgrading && (process.env.ARUNA_E2E_CORPUS_CACHE || process.env.ARUNA_E2E_CRASH_STATE)) {
+  describe('Копирование из читалки', () => {
+    it('сверяет лист и копию с моделью Rust в трех режимах', checkReaderCopy)
+  })
 }

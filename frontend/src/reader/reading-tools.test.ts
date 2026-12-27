@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Reader from './Reader.svelte'
-import { wordRuns, visibleText } from './reading-text'
-import type { FragmentDoc, Line } from './types'
+import { pageText, wordRuns } from './reading-text'
+import type { FragmentDoc, Line, Part } from './types'
 
 const doc: FragmentDoc = {
   key: { cth: 76, id: 'run:76:0' },
@@ -45,6 +45,13 @@ const doc: FragmentDoc = {
 const props = { doc, treeShown: true, ontree: vi.fn(), onpdf: vi.fn() }
 const button = (name: string) => screen.getByRole('button', { name })
 const click = (name: string) => userEvent.click(button(name))
+
+function captureClipboard() {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  return writeText
+}
+
 beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
@@ -60,6 +67,74 @@ afterEach(() => {
 })
 
 describe('Инструменты читалки', () => {
+  it('копирует страницу и цитату из данных рукописи даже при измененной верстке', async () => {
+    const writeText = captureClipboard()
+    const { container } = render(Reader, props)
+    await click('Примечание')
+    container.querySelector('.cu .ink')!.append('лишняя подпись')
+    container.querySelector('.t')!.classList.remove('t')
+    container.querySelector('.annotation')!.append('лишняя подпись')
+    const text = '𒀀𒉌\nḫa2a LUGAL(Первый\nВторой)'
+    await click('Копировать текст страницы')
+    expect(writeText).toHaveBeenLastCalledWith(text + '\nnu')
+    await click('Копировать цитату KUB 19.6+ · TLH, obv. 2')
+    expect(writeText).toHaveBeenLastCalledWith(text + '\nKUB 19.6+ · TLH, obv. 2')
+  })
+
+  it.each([true, false])(
+    'без Clipboard API убирает поле и возвращает фокус при результате copy = %s',
+    async (success) => {
+      vi.stubGlobal('navigator', {})
+      const onfail = vi.fn()
+      render(Reader, { ...props, onfail })
+      const copy = button('Копировать текст страницы')
+      copy.focus()
+      const commands: [string, string][] = []
+      const original = Object.getOwnPropertyDescriptor(document, 'execCommand')
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value(command: string) {
+          const field = document.querySelector('textarea')!
+          field.focus()
+          commands.push([command, field.value.slice(field.selectionStart, field.selectionEnd)])
+          return success
+        },
+      })
+      try {
+        await fireEvent.click(copy)
+        expect(commands).toEqual([['copy', '𒀀𒉌\nḫa2a LUGAL\nnu']])
+        expect(document.querySelector('textarea')).toBeNull()
+        expect(copy).toHaveFocus()
+        expect(onfail).toHaveBeenCalledWith(
+          success ? 'Текст скопирован.' : 'Не удалось скопировать текст.',
+        )
+      } finally {
+        if (original) Object.defineProperty(document, 'execCommand', original)
+        else Reflect.deleteProperty(document, 'execCommand')
+      }
+    },
+  )
+
+  it('не копирует один адрес вместо закрытой сноски и сбрасывает ее при смене слоя', async () => {
+    const writeText = captureClipboard()
+    const lines: Line[] = [{ n: 1, words: [[{ k: 'note', t: 'Сноска' }]], cuneiform: null }]
+    render(Reader, { ...props, doc: { ...doc, pages: [{ side: null, lines }] } })
+    const page = 'Копировать текст страницы'
+    const citation = 'Копировать цитату KUB 19.6+ · TLH, 1'
+    expect(button(citation)).toBeDisabled()
+    expect(button(page)).toBeDisabled()
+    await click('Примечание')
+    await click(citation)
+    expect(writeText).toHaveBeenLastCalledWith('(Сноска)\nKUB 19.6+ · TLH, 1')
+    await click(page)
+    expect(writeText).toHaveBeenLastCalledWith('(Сноска)')
+    await click('Клинопись')
+    await click('Клинопись и транслитерация')
+    expect(button('Примечание')).toHaveAttribute('aria-expanded', 'false')
+    expect(button(citation)).toBeDisabled()
+    expect(button(page)).toBeDisabled()
+  })
+
   it('оставляет для центрирования только видимый текст без номеров и заглушек', async () => {
     const { container } = render(Reader, props)
     const layers = container.getElementsByClassName('ink')
@@ -73,9 +148,24 @@ describe('Инструменты читалки', () => {
     expect(text()).toEqual(['ḫa-aš'])
   })
 
+  it('учитывает раскрытие одной и той же сноски только в своей панели', async () => {
+    const writeText = captureClipboard()
+    render(Reader, props)
+    render(Reader, { ...props, secondary: true, mode: 'text' })
+    const [left, right] = screen.getAllByLabelText('Копировать текст страницы')
+    const [note] = screen.getAllByLabelText('Примечание')
+    await fireEvent.click(note)
+    await fireEvent.click(right)
+    expect(writeText).toHaveBeenLastCalledWith('ḫa2a LUGAL\nnu')
+    await fireEvent.click(left)
+    expect(writeText).toHaveBeenLastCalledWith('𒀀𒉌\nḫa2a LUGAL(Первый\nВторой)\nnu')
+    await fireEvent.click(note)
+    await fireEvent.click(left)
+    expect(writeText).toHaveBeenLastCalledWith('𒀀𒉌\nḫa2a LUGAL\nnu')
+  })
+
   it('разделяет клинопись и знаки утрат для переноса без изменения текста KUB 23.41+', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const writeText = captureClipboard()
     const cuneiform = '▒▒𒉡𒌷𒄩𒀜𒌅𒅆'
     const lines = [{ n: 1, words: [], cuneiform }]
     const { container } = render(Reader, {
@@ -89,8 +179,7 @@ describe('Инструменты читалки', () => {
   })
 
   it('одинаково определяет доступность копирования строки и страницы по разметке слоя', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const writeText = captureClipboard()
     const lines: Line[] = [{ n: 1, words: [], cuneiform: null, cuParts: [{ k: 'syl', t: '𒀀▒𒉡' }] }]
     render(Reader, { ...props, doc: { ...doc, pages: [{ side: null, lines }] } })
     const page = 'Копировать текст страницы'
@@ -110,8 +199,7 @@ describe('Инструменты читалки', () => {
   })
 
   it('копирует только видимые слои текущей стороны и раскрытую сноску', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const writeText = captureClipboard()
     const { container } = render(Reader, props)
     expect(screen.getByRole('heading')).toHaveTextContent('KUB 19.6+ · TLH')
     expect(container.querySelector('[data-k="sub"]')).toHaveTextContent('2')
@@ -144,8 +232,7 @@ describe('Инструменты читалки', () => {
   })
 
   it('отделяет примечания к рукописи и к знаку от основного текста', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const writeText = captureClipboard()
     const annotated: FragmentDoc = {
       ...doc,
       notes: [{ k: 'note', t: 'О рукописи' }],
@@ -176,6 +263,9 @@ describe('Инструменты читалки', () => {
     expect(writeText).toHaveBeenLastCalledWith('(О рукописи)\n𒀀(О знаке)')
     await click('Следующая страница')
     expect(screen.queryByText('Примечание к рукописи')).not.toBeInTheDocument()
+    await click('Предыдущая страница')
+    await click('Копировать текст страницы')
+    expect(writeText).toHaveBeenLastCalledWith('𒀀')
   })
 
   it('не показывает поиск внутри рукописи и сохраняет перелистывание', async () => {
@@ -226,14 +316,14 @@ it('объединяет только соседний обычный текст
   expect(words).toEqual(original)
 })
 
-it('копирует всю длинную сторону без кнопок, сохраняя текст раскрытой сноски', () => {
-  const scope = document.createElement('article')
-  scope.style.height = '1px'
-  scope.style.overflow = 'auto'
-  scope.innerHTML =
-    '<div class="preamble"><button>Примечание</button>(заголовок)</div>' +
-    '<span class="cu">𒀀</span><span class="t">nu<button><span>⁎</span></button><span>(a<sup>b</sup>)</span> ḫa</span>'.repeat(
-      250,
-    )
-  expect(visibleText(scope)).toBe('(заголовок)' + '\n𒀀\nnu(ab) ḫa'.repeat(250))
+it('копирует всю длинную сторону из модели, включая заэкранные строки и раскрытые сноски', () => {
+  const title: Part = { k: 'note', t: 'заголовок' }
+  const note: Part = { k: 'note', t: 'ab' }
+  const lines: Line[] = Array.from({ length: 250 }, (_, n) => ({
+    n,
+    cuneiform: '𒀀',
+    words: [[{ k: 'syl', t: 'nu' }, note], [{ k: 'syl', t: 'ḫa' }]],
+  }))
+  const text = pageText({ side: 'obv.', lines }, 'both', new Set([title, note]), [title])
+  expect(text).toBe('(заголовок)' + '\n𒀀\nnu(ab) ḫa'.repeat(250))
 })

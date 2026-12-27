@@ -1,17 +1,19 @@
 <script lang="ts">
-  import { canCopyLine, hasSigns, labelOf, signRuns, visibleText, wordRuns } from './reading-text'
+  import { canCopyLine, hasSigns, labelOf, lineText, signRuns, wordRuns } from './reading-text'
   import type { Mode as ReadingMode } from './session'
   import type { Line, Part } from './types'
   import Note from './Note.svelte'
   const {
     line,
     mode,
+    expanded,
     allNumbers,
     address,
     copy,
   }: {
     line: Line
     mode: ReadingMode
+    expanded: Set<Part>
     allNumbers: boolean
     address: string
     copy: (text: string) => void
@@ -35,7 +37,7 @@
 {#snippet rich(parts: Part[], cuneiform = false)}
   {#each parts as part, j (j)}
     {#if part.k === 'note'}
-      <Note {part} />
+      <Note {part} {expanded} />
     {:else if cuneiform}
       <span data-k={part.k}>{@render signs(part.t)}</span>
     {:else}
@@ -76,11 +78,8 @@
     class="cite"
     aria-label={copyLabel}
     title={copyLabel}
-    onclick={(e) => {
-      const row = e.currentTarget.parentElement
-      if (row) copy(visibleText(row) + '\n' + address)
-    }}
-    disabled={!canCopyLine(line, mode)}>❞</button
+    onclick={() => copy(lineText(line, mode, expanded) + '\n' + address)}
+    disabled={!canCopyLine(line, mode, expanded)}>❞</button
   >
 </div>
 
