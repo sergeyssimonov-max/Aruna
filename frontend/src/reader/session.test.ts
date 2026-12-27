@@ -3,15 +3,8 @@ import { tick } from 'svelte'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ReaderScreen from './ReaderScreen.svelte'
 import { CatalogIndex } from './catalog-index'
-import {
-  DEFAULT_TREE_WIDTH,
-  initialPosition,
-  legacyPlaces,
-  readSession,
-  resolvePlace,
-  sessionKey,
-  type Place,
-} from './session'
+import { DEFAULT_TREE_WIDTH, initialPosition, resolvePlace, type Place } from './session'
+import { legacyPlaces, readSession, sessionKey, sessionWriter } from './session-storage'
 import type { CthNode, ReaderAction, ReaderApi } from './types'
 
 const pkg = '/test/TLHdig_Beta_0.4'
@@ -75,8 +68,46 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   localStorage.clear()
+})
+
+it('объединяет изменения и не оставляет отложенную запись после сохранения позиции', () => {
+  vi.useFakeTimers()
+  const saved = readSession(pkg)
+  const snapshot = vi.fn(() => saved)
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  const writer = sessionWriter(pkg, snapshot, vi.fn())
+  writer.schedule()
+  saved.last = place
+  writer.schedule()
+  vi.runOnlyPendingTimers()
+  expect(snapshot).toHaveBeenCalledOnce()
+  expect(readSession(pkg).last).toEqual(place)
+
+  writer.schedule()
+  snapshot.mockImplementationOnce(() => {
+    writer.schedule()
+    return saved
+  })
+  expect(writer.save()).toBe(true)
+  expect(vi.getTimerCount()).toBe(0)
+  expect(write).toHaveBeenCalledOnce()
+})
+
+it('после отказа хранилища повторяет запись того же места', () => {
+  const saved = { ...readSession(pkg), last: place }
+  const failed = vi.fn()
+  const writer = sessionWriter(pkg, () => saved, failed)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('QuotaExceededError')
+  })
+  expect(writer.save()).toBe(false)
+  expect(failed).toHaveBeenCalledOnce()
+  expect(writer.save()).toBe(true)
+  expect(readSession(pkg).last).toEqual(place)
 })
 
 it('ограничивает позицию по выбранной стороне и сохраняет масштаб при новом переходе', async () => {
@@ -172,6 +203,30 @@ it('различает основной номер и подразделы CTH �
   await waitFor(() =>
     expect(fragment).toHaveBeenLastCalledWith(pkg, { cth: '547.10', id: '547.10' }),
   )
+})
+
+it.each([false, 0, '', [' 547.1'], ['547.\n1']].map((folded) => ({ folded })))(
+  'отбрасывает поврежденное folded=$folded, не теряя место и закладки',
+  ({ folded }) => {
+    const tree = { open: [1], query: '', scrollTop: 1, folded }
+    const saved = { last: place, bookmarks: [place], tree }
+    localStorage.setItem(sessionKey(pkg), JSON.stringify(saved))
+    const session = readSession(pkg)
+    expect(session.tree).toBeUndefined()
+    expect(session.last).toEqual(place)
+    expect(session.bookmarks).toEqual([place])
+  },
+)
+
+it('открывает сохраненную рукопись даже при повреждении списка свернутых групп', async () => {
+  const tree = { open: [1], query: '', scrollTop: 1, folded: false }
+  localStorage.setItem(sessionKey(pkg), JSON.stringify({ last: place, bookmarks: [place], tree }))
+  const fragment = vi.fn((...args: Parameters<ReaderApi['fragment']>) => api.fragment(...args))
+  render(ReaderScreen, { pkg, api: { ...api, fragment } })
+  await waitFor(() => expect(fragment).toHaveBeenCalledExactlyOnceWith(pkg, { cth: 1, id: 'One' }))
+  window.dispatchEvent(new Event('pagehide'))
+  expect(readSession(pkg).bookmarks).toEqual([place])
+  expect(readSession(pkg).tree?.folded).toEqual([])
 })
 
 it('разделяет сеансы соседних изданий и копий издания в разных папках', () => {

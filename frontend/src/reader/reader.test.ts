@@ -6,7 +6,8 @@ import Reader from './Reader.svelte'
 import ReaderScreen from './ReaderScreen.svelte'
 import Tree from './Tree.svelte'
 import { Panels } from './panels.svelte'
-import { readSession, sessionKey, type Place } from './session'
+import type { Place } from './session'
+import { readSession, sessionKey } from './session-storage'
 import type { CthNode, FragmentDoc, FragmentRef, ReaderAction, ReaderApi, WindowApi } from './types'
 
 // jsdom не измеряет дерево и лист. Каждый тест получает своего наблюдателя.
@@ -813,7 +814,7 @@ describe('ReaderScreen', () => {
     await open('A')
     await open('B')
     const back = pane.previous('Back')!
-    await pane.open(source, '/p', back.key, back.fingerprint, back, 'Back')
+    await pane.open(source, '/p', back.key, back.fingerprint, { place: back, source: 'Back' })
     expect(pane.doc?.label).toBe('A')
     expect(pane.previous('Forward')?.label).toBe('B')
 

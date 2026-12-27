@@ -3,6 +3,7 @@ import type { FragmentDoc, FragmentKey, ReaderApi } from './types'
 import { initialPosition, type Mode, type Place, type Position } from './session'
 
 type Direction = 'Back' | 'Forward'
+export type Navigation = { place: Place; source: Direction | 'startup' | 'bookmark' }
 const HISTORY_LIMIT = 100
 
 export class Pane {
@@ -90,9 +91,8 @@ export class Pane {
     pkg: string,
     key: FragmentKey,
     fingerprint: string,
-    restore?: Place,
-    direction?: Direction,
-  ) {
+    navigation?: Navigation,
+  ): Promise<'opened' | 'stale' | 'failed'> {
     const request = ++this.ticket
     const modeRevision = this.modeRevision
     this.selected = key
@@ -101,16 +101,18 @@ export class Pane {
       // До обновления дерева выбор может измениться несколько раз.
       // Уже переданный ядру запрос завершается независимо от панели.
       await tick()
-      if (request !== this.ticket) return
+      if (request !== this.ticket) return 'stale'
       const doc = await api.fragment(pkg, key)
-      if (request !== this.ticket) return
+      if (request !== this.ticket) return 'stale'
       if (doc.key.cth !== key.cth || doc.key.id !== key.id || doc.cth !== key.cth) {
         throw new Error('Из библиотеки получена другая рукопись.')
       }
       // Пока ядро читало XML, можно было прокрутить прежний лист.
       // Доставляем и последнее событие, объединенное до следующего кадра.
       this.reader?.flushPosition()
-      this.recordTransition(direction)
+      const source = navigation?.source
+      this.recordTransition(source === 'Back' || source === 'Forward' ? source : undefined)
+      const restore = navigation?.place
       this.initial = initialPosition(doc.pages, restore, this.position.zoom)
       this.position = this.initial
       this.fingerprint = fingerprint
@@ -118,13 +120,13 @@ export class Pane {
       this.doc = doc
       this.message = ''
       this.revision++
-      return true
+      return 'opened'
     } catch (error) {
-      if (request !== this.ticket) return
+      if (request !== this.ticket) return 'stale'
       // При отказе оставляем видимый лист, его позицию и историю без изменений.
       this.selected = this.doc?.key ?? key
       this.message = error instanceof Error ? error.message : String(error)
-      return false
+      return 'failed'
     }
   }
 }

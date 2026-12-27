@@ -4,19 +4,18 @@
   import Reader from './Reader.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
   import Tree from './Tree.svelte'
-  import type { Pane } from './pane.svelte'
+  import type { Pane, Navigation } from './pane.svelte'
   import { CatalogIndex } from './catalog-index'
   import { Panels } from './panels.svelte'
   import {
     DEFAULT_TREE_WIDTH,
     MAX_TREE_WIDTH,
-    legacyPlaces,
-    readSession,
     resolvePlace,
-    sessionKey,
     type Place,
     type TreeState,
+    type Session,
   } from './session'
+  import { legacyPlaces, readSession, sessionWriter } from './session-storage'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
@@ -53,9 +52,8 @@
   // При широком дереве две панели могут оказаться тесными даже на большом экране.
   const stacked = $derived(width <= 1200 || (treeShown && width - treeWidth < 2 * minPaneWidth))
   let disposed = false
-  let ready = false
+  let writer: ReturnType<typeof sessionWriter> | undefined
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
-  let saveTimer: ReturnType<typeof setTimeout> | undefined
 
   function say(text: string) {
     if (disposed) return
@@ -65,36 +63,27 @@
   }
 
   let lastPlace = saved.last
-  let lastWritten: string | undefined
-  function save() {
-    clearTimeout(saveTimer)
-    if (!ready || !catalog || disposed) return
+
+  function snapshot(): Session {
     for (const pane of panels) pane.reader?.flushPosition()
-    clearTimeout(saveTimer)
     const last = active.place() ?? panels.find((p) => p.doc)?.place()
     if (last?.fingerprint) lastPlace = last
-    try {
-      const json = JSON.stringify({
-        last: lastPlace,
-        bookmarks,
-        tree: catalog.snapshot(),
-        width: sidebar,
-        collapsed,
-        numbers,
-      })
-      if (json !== lastWritten) {
-        localStorage.setItem(sessionKey(pkg), json)
-        lastWritten = json
-      }
-      return true
-    } catch {
-      say('Не удалось сохранить место чтения и закладки.')
+    return {
+      last: lastPlace,
+      bookmarks,
+      tree: catalog.snapshot(),
+      width: sidebar,
+      collapsed,
+      numbers,
     }
   }
+
+  function save() {
+    return writer?.save()
+  }
+
   function schedule() {
-    if (disposed || !ready) return
-    clearTimeout(saveTimer)
-    saveTimer = setTimeout(save, 180)
+    writer?.schedule()
   }
 
   function toggleTree() {
@@ -103,26 +92,26 @@
     schedule()
   }
 
-  async function select(
-    key: FragmentKey,
-    restore?: Place,
-    direction?: 'Back' | 'Forward',
-    startup = false,
-  ) {
+  function activate(pane: Pane) {
+    if (panes.activate(pane)) schedule()
+  }
+
+  async function select(key: FragmentKey, navigation?: Navigation) {
     const pane = active
     pane.reader?.flushPosition()
     const ref = lookup.find(key)
     drawer = false
-    const opened = await pane.open(api, pkg, key, ref?.fingerprint ?? '', restore, direction)
-    if (!opened) {
-      if (opened === false && panels.includes(pane) && pane.doc) say(pane.message)
+    const result = await pane.open(api, pkg, key, ref?.fingerprint ?? '', navigation)
+    if (result === 'stale') return
+    if (result === 'failed') {
+      if (panels.includes(pane) && pane.doc) say(pane.message)
       return
     }
     await tick()
     if (disposed || pane !== active || pane.selected !== key) return
-    if (!startup) {
+    if (navigation?.source !== 'startup') {
       pane.reader?.focusText()
-      if (restore) await catalog.revealSelected()
+      if (navigation) await catalog.revealSelected()
     }
     schedule()
   }
@@ -130,7 +119,7 @@
   function jump(place: Place) {
     const key = resolvePlace(lookup, place)
     if (!key) return say('Не удалось однозначно найти эту версию рукописи в библиотеке.')
-    void select(key, place)
+    void select(key, { place, source: 'bookmark' })
   }
 
   async function closePane(pane: Pane) {
@@ -149,8 +138,21 @@
     if (!disposed && active === next) catalog.focusSearch()
   }
 
+  function bookmark() {
+    active.reader?.flushPosition()
+    const place = active.place()
+    if (!place?.fingerprint) return say('Сначала откройте рукопись.')
+    bookmarks = [
+      place,
+      ...bookmarks.filter(
+        (b) => !(b.key.id === place.key.id && b.page === place.page && b.line === place.line),
+      ),
+    ]
+    if (save()) say('Закладка добавлена.')
+  }
+
   async function action(cmd: ReaderAction) {
-    if (disposed || !ready || dialog.open) return
+    if (!writer || dialog.open) return
     switch (cmd) {
       case 'Both':
         active.mode = 'both'
@@ -189,28 +191,47 @@
       case 'Back':
       case 'Forward': {
         const target = active.previous(cmd)
-        if (target) await select(target.key, target, cmd)
+        if (target) await select(target.key, { place: target, source: cmd })
         else say('В этом направлении больше нет переходов.')
         break
       }
-      case 'Bookmark': {
-        active.reader?.flushPosition()
-        const place = active.place()
-        if (!place?.fingerprint) return say('Сначала откройте рукопись.')
-        bookmarks = [
-          place,
-          ...bookmarks.filter(
-            (b) => !(b.key.id === place.key.id && b.page === place.page && b.line === place.line),
-          ),
-        ]
-        if (save()) say('Закладка добавлена.')
-        return
-      }
+      case 'Bookmark':
+        return bookmark()
       case 'Bookmarks':
         dialog.showModal()
         break
     }
     schedule()
+  }
+
+  async function loadTree() {
+    const data = await api.tree(pkg)
+    if (disposed) return
+    tree = data
+    panes.active.message = 'Выберите фрагмент слева.'
+    await tick()
+    if (disposed) return
+    if (saved.tree) await catalog.restore(saved.tree)
+    if (disposed) return
+
+    // До восстановления дерева нельзя затереть сеанс начальным состоянием окна.
+    writer = sessionWriter(pkg, snapshot, () =>
+      say('Не удалось сохранить место чтения и закладки.'),
+    )
+    const legacy = legacyPlaces(pkg, lookup)
+    if (legacy) {
+      lastPlace = legacy.last
+      bookmarks = legacy.bookmarks
+      save()
+    }
+    if (!lastPlace) return
+    const key = resolvePlace(lookup, lastPlace)
+    if (key) return select(key, { place: lastPlace, source: 'startup' })
+
+    // Не повторяем предупреждение. При временной ошибке чтения в select
+    // место, напротив, остается доступным при следующем запуске.
+    lastPlace = undefined
+    if (save()) say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
   }
 
   onMount(watchSystemTheme)
@@ -223,42 +244,16 @@
         else stop = off
       })
       .catch(() => say('Не удалось подключить меню читалки.'))
-    void api
-      .tree(pkg)
-      .then(async (data) => {
-        if (disposed) return
-        tree = data
-        panes.active.message = 'Выберите фрагмент слева.'
-        await tick()
-        if (disposed) return
-        if (saved.tree) await catalog.restore(saved.tree)
-        if (disposed) return
-        ready = true
-        const legacy = legacyPlaces(pkg, lookup)
-        if (legacy) {
-          lastPlace = legacy.last
-          bookmarks = legacy.bookmarks
-          save()
-        }
-        if (lastPlace) {
-          const key = resolvePlace(lookup, lastPlace)
-          if (key) await select(key, lastPlace, undefined, true)
-          else {
-            lastPlace = undefined
-            if (save()) say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
-          }
-        }
-      })
-      .catch((e: unknown) => {
-        if (!disposed) panes.active.message = e instanceof Error ? e.message : String(e)
-      })
+    void loadTree().catch((e: unknown) => {
+      if (!disposed) panes.active.message = e instanceof Error ? e.message : String(e)
+    })
     return () => {
       save()
+      writer = undefined
       disposed = true
       stop?.()
       panes.cancel()
       clearTimeout(noticeTimer)
-      clearTimeout(saveTimer)
     }
   })
 
@@ -290,7 +285,7 @@
 
 <svelte:window {onkeydown} bind:innerWidth={width} onpagehide={save} onblur={save} />
 
-<div class="screen" class:collapsed class:open={drawer} style:--sidebar="{treeWidth}px">
+<div class={['screen', { collapsed, open: drawer }]} style:--sidebar="{treeWidth}px">
   <aside inert={!treeShown}>
     <Tree
       bind:this={catalog}
@@ -318,18 +313,16 @@
   </aside>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="scrim" onclick={() => (drawer = false)}></div>
-  <main class:split={panels.length > 1} class:stacked inert={narrow && drawer}>
+  <main class={{ split: panels.length > 1, stacked }} inert={narrow && drawer}>
     {#each panels as pane, i (pane)}
       <section
         aria-label={i ? 'Вторая рукопись' : 'Основная рукопись'}
-        class:active={active === pane}
-        onpointerdown={() => {
-          if (panes.activate(pane)) schedule()
-        }}
+        class={{ active: active === pane }}
+        onpointerdown={() => activate(pane)}
         onfocusin={(event) => {
           // Кнопка сравнения управляет обеими панелями, даже если фокус вернулся на нее.
           if (event.target instanceof Element && event.target.closest('.compare')) return
-          if (panes.activate(pane)) schedule()
+          activate(pane)
         }}
       >
         {#key pane.revision}
