@@ -999,22 +999,42 @@ describe('идет сборка', () => {
     expect(screen.queryByText('Остановлено')).toBeNull()
   })
 
-  it('при пропуске события публикации закрывает отмену по проверке копии', async () => {
+  it.each(['checking-published', 'previous-package-left'] as const)(
+    'закрывает отмену, если первым сообщением о публикации стало %s',
+    async (stage) => {
+      const state = new WindowState()
+      const actions = windowActions(state)
+      state.begin(null, null)
+      state.advance(tock({ stage: 'publishing-without-lock' }))
+      state.advance(tock({ job: 8, stage: 'publishing' }))
+      expect(state.screen).toMatchObject({ control: 'running' })
+      state.advance(tock({ stage }))
+      state.advance(tock({ stage: 'waiting-for-publication' }))
+      expect(state.screen).toMatchObject({ control: 'publishing', progress: { stage } })
+      await actions.stop()
+      expect(cancelBuild).not.toHaveBeenCalled()
+      state.finish()
+      state.begin(null, null)
+      state.advance(tock({ stage: 'publishing' }))
+      await actions.stop()
+      await actions.stop()
+      expect(cancelBuild).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('отказ запроса остановки прежней сборки не меняет состояние следующей', async () => {
     const state = new WindowState()
     const actions = windowActions(state)
     state.begin(null, null)
-    state.advance(tock({ stage: 'publishing-without-lock' }))
-    state.advance(tock({ job: 8, stage: 'publishing' }))
-    expect(state.screen).toMatchObject({ control: 'running' })
-    state.advance(tock({ stage: 'checking-published' }))
-    await actions.stop()
-    expect(cancelBuild).not.toHaveBeenCalled()
-    state.finish()
+    cancelBuild.mockRejectedValueOnce(new Error('IPC connection closed'))
+    const stopping = actions.stop()
+    state.finish(7)
     state.begin(null, null)
-    state.advance(tock({ stage: 'publishing' }))
-    await actions.stop()
-    await actions.stop()
-    expect(cancelBuild).toHaveBeenCalledOnce()
+    const next = actions.stop()
+    await Promise.all([stopping, next])
+    expect(cancelBuild).toHaveBeenCalledTimes(2)
+    expect(state.screen).toMatchObject({ kind: 'building', control: 'stopping' })
+    expect(state.trouble).toBeNull()
   })
 
   it('запоздалый отказ отмены не разблокирует публикацию и не предлагает повтор', async () => {

@@ -3,7 +3,7 @@
   import { watchThemeChoice } from './theme.svelte'
   import ReaderScreen from './reader/ReaderScreen.svelte'
   import { readerApi } from './reader/api'
-  import type { Stage } from './bindings'
+  import { describeProgress } from './build-progress'
   import { detailed, explain } from './failure-text'
   import { windowActions } from './window-ipc'
   import { WindowState } from './window-state.svelte'
@@ -33,108 +33,14 @@
         screen.kind === 'present' ||
         screen.kind === 'unreadable'),
   )
-  const progress = $derived(screen.kind === 'building' ? screen.progress : null)
 
   const CORPUS = 'Thesaurus Linguarum Hethaeorum Digitalis'
 
-  /**
-   * Имя каждой стадии по-русски – и записью по объединению, а не словарем со
-   * строковым ключом.
-   *
-   * `Stage` приходит из `bindings.ts` объединением строковых литералов, и
-   * `Record<Stage, string>` обязывает назвать их все: стадия, добавленная в
-   * ядре, роняет `pnpm check` здесь. Ветки «на все остальное» тут нет нарочно –
-   * она и есть тот отказ, ради которого стадия объявлена перечислением, а не
-   * строкой: она показала бы читателю пустое место вместо забытого имени.
-   */
-  const STAGES: Record<Stage, string> = {
-    'cache-unusable': 'Сохранить архив для повторной сборки не удалось',
-    'cached-archive-rejected': 'Сохраненная копия архива не прошла проверку',
-    'archive-from-cache': 'Использую сохраненную копию архива',
-    'zenodo-notice': 'Сведения об издании корпуса',
-    'zenodo-unreachable': 'Сведения Zenodo сейчас недоступны',
-    'proxy-unusable': 'Подключаюсь к Zenodo напрямую',
-    downloading: 'Скачиваю архив',
-    'download-retrying': 'Повторяю загрузку',
-    'archive-kept': 'Архив сохранен',
-    parsing: 'Разбираю архив',
-    'entries-skipped': 'Пропускаю посторонние записи архива',
-    indexed: 'Составил указатель документов',
-    'reading-headers': 'Читаю заголовки документов',
-    'headers-read': 'Заголовки прочитаны',
-    writing: 'Записываю документы',
-    'writing-pdfs': 'Перевожу документы в PDF',
-    'checking-package': 'Проверяю, что получилось',
-    'waiting-for-publication': 'Жду, пока другой запуск закончит публикацию в эту папку',
-    'publishing-without-lock':
-      'Этот диск не держит блокировку публикации – публикую без защиты от одновременного запуска',
-    publishing: 'Публикую библиотеку',
-    'checking-published': 'Проверяю опубликованный пакет',
-    'previous-package-left': 'Прежний пакет оставлен на месте',
-  }
-
-  /**
-   * Разряды неразрывным пробелом, вручную.
-   *
-   * `toLocaleString` дал бы то же самое там, где ICU полон, и другое – там, где
-   * он урезан: в jsdom, которым идут модульные тесты, и в WKWebView, которым
-   * идет окно, разрядка разная. Число на экране не должно зависеть от того,
-   * чем его смотрят.
-   */
+  // Одинаковый неразрывный разделитель тысяч в jsdom и WKWebView, независимо от ICU.
   function spaced(value: number): string {
     return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
   }
 
-  const stage: string = $derived.by(() => (progress === null ? 'Начинаю' : STAGES[progress.stage]))
-
-  /**
-   * Доля, когда стадия назвала обе половины, и `null` во всех прочих случаях.
-   *
-   * Знаменателя может не быть: сервер не обязан объявлять длину загрузки. Ноль
-   * знаменателем тоже не считается – доля от него не «сто процентов», а
-   * ничего, и полосе в этом случае положено двигаться без деления.
-   */
-  const fraction: number | null = $derived.by(() => {
-    if (progress === null || progress.done === null) {
-      return null
-    }
-    const total = progress.total
-    if (total === null || total === 0) {
-      return null
-    }
-    return Math.min(100, Math.round((progress.done / total) * 100))
-  })
-
-  /**
-   * Счет PDF-фазы, когда событие его несет, и `null` во всех прочих случаях.
-   *
-   * `built` приходит `null`, пока PDF-фаза не началась, и нулем в объявлении
-   * ее стадии: строка поэтому стоит уже с объявления, как «Обработано – 0 из
-   * N, PDF построено – 0». Дальше такты несут счет ядра.
-   *
-   * Одна производная величина вместо четырех проверок в разметке: ветка
-   * читает уже суженные числа, и условие показа записано в одном месте.
-   */
-  const pdfTally: { done: number; total: number; built: number } | null = $derived.by(() => {
-    if (
-      progress === null ||
-      progress.stage !== 'writing-pdfs' ||
-      progress.built === null ||
-      progress.done === null ||
-      progress.total === null
-    ) {
-      return null
-    }
-    return { done: progress.done, total: progress.total, built: progress.built }
-  })
-
-  /**
-   * Заголовок называет состояние, а не программу.
-   *
-   * До сегодняшнего дня он говорил «готова к работе» безусловно – и в окне,
-   * которое только что не смогло ничего прочитать, тоже. Заголовок – первое,
-   * что читают, и он обязан быть про то, что происходит.
-   */
   const heading: string = $derived.by(() => {
     switch (screen.kind) {
       case 'reader':
@@ -164,8 +70,10 @@
 {:else}
   <main class="builder">
     <div
-      class="ready"
-      class:compact={showFontWarning || screen.kind === 'present' || screen.kind === 'built'}
+      class={[
+        'ready',
+        { compact: showFontWarning || screen.kind === 'present' || screen.kind === 'built' },
+      ]}
     >
       <h1>{heading}</h1>
       {#if showFontWarning}
@@ -292,12 +200,9 @@
           {/each}
         {/if}
       {:else if screen.kind === 'building'}
+        {@const { stage, fraction, pdfTally } = describeProgress(screen.progress)}
         <p class="stage">{screen.control === 'complete' ? 'Готовлю отчет' : stage}</p>
-        <!--
-        Полоса объявлена `progressbar` и без `aria-valuenow`, когда доли нет:
-        по ARIA это и означает «идет, но неизвестно сколько осталось», – ровно
-        то, что происходит при загрузке, чью длину сервер не назвал.
-      -->
+        <!-- Без aria-valuenow полоса сообщает о работе с неизвестной длительностью. -->
         <div
           class="bar"
           role="progressbar"
@@ -312,14 +217,7 @@
             <div class="bar-fill" style="width: {fraction}%"></div>
           {/if}
         </div>
-        <!--
-        Строка стоит только в PDF-фазе: до нее `built` приходит `null`, а в
-        объявлении стадии – нулем, так что строка появляется уже с объявления
-        как «Обработано – 0 из N, PDF построено – 0». Числа – ядра как есть:
-        `done` и `total` – сколько документов обработано и сколько всего
-        записано в пакет, `built` – сколько из обработанных стали PDF. Решение
-        4.1 от 18.10.2026.
-      -->
+        <!-- Решение 4.1 от 18.10.2026. Число обработанных документов включает отказы PDF. -->
         {#if pdfTally !== null}
           <p class="metrics">
             <span>
@@ -351,11 +249,7 @@
         {/if}
       {/if}
 
-      <!--
-      Мелкая неприятность стоит здесь, под телом состояния, а не вместо него:
-      не открылась опись, не прочлись числа – окно сообщает, что смогло, а не
-      заменяется сообщением об ошибке целиком.
-    -->
+      <!-- Сохраняем на экране доступные сведения и поясняем частичный отказ. -->
       {#if state.trouble}
         <p class="failure">{state.trouble}</p>
       {/if}

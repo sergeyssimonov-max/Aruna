@@ -16,21 +16,23 @@ type Library =
     }
   | { kind: 'built'; report: BuildReport; spread: Spread | null; markup: XmlSummary | null }
 
+type Building = {
+  kind: 'building'
+  control: 'running' | 'stopping' | 'publishing' | 'complete'
+  previousPackage: string | null
+  progress: BuildProgress | null
+  manuscripts: number | null
+  groups: number | null
+  note: string | null
+}
+
 type Screen =
   | Library
   | { kind: 'reader'; package: string }
   | { kind: 'reading' }
   | { kind: 'absent' }
   | { kind: 'unreadable' }
-  | {
-      kind: 'building'
-      control: 'running' | 'stopping' | 'publishing' | 'complete'
-      previousPackage: string | null
-      progress: BuildProgress | null
-      manuscripts: number | null
-      groups: number | null
-      note: string | null
-    }
+  | Building
   | { kind: 'failed'; failure: BuildFailure }
 
 export class WindowState {
@@ -61,9 +63,25 @@ export class WindowState {
     }
   }
 
+  requestStop(): Building | undefined {
+    const screen = this.screen
+    if (screen.kind !== 'building' || screen.control !== 'running') return
+    screen.control = 'stopping'
+    this.trouble = null
+    return screen
+  }
+
+  stopFailed(request: Building): void {
+    // Пока IPC отвечал, мог начаться другой прогон или неделимая публикация.
+    if (this.screen !== request || request.control !== 'stopping') return
+    request.control = 'running'
+    this.trouble = 'Не удалось передать просьбу об остановке. Нажмите «Отменить» еще раз.'
+  }
+
   advance(event: BuildProgress): void {
     const screen = this.screen
-    if (screen.kind !== 'building' || event.job === this.finished) return
+    if (screen.kind !== 'building' || screen.control === 'complete' || event.job === this.finished)
+      return
     this.job ??= event.job
     if (event.job !== this.job) return
     // После последней точки отмены запоздалый тик не должен возвращать кнопку.
@@ -72,7 +90,7 @@ export class WindowState {
       event.stage === 'publishing' ||
       event.stage === 'checking-published' ||
       event.stage === 'previous-package-left'
-    if (screen.control === 'complete' || (screen.control === 'publishing' && !publishing)) return
+    if (screen.control === 'publishing' && !publishing) return
     if (publishing) {
       screen.control = 'publishing'
       this.trouble = null

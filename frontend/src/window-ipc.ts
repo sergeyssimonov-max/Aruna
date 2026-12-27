@@ -171,28 +171,16 @@ export function windowActions(state: WindowState) {
     }
   }
 
-  /**
-   * Попросить сборку остановиться – и сказать об этом словом «останавливаю».
-   *
-   * Подтверждение приходит дважды (§3 контракта): нажатие только подтверждает,
-   * что просьбу услышали, а «Остановлено» окно скажет по отказу с `cancelled`,
-   * пришедшему из ядра. Если публикация уже началась, решает ее результат.
-   */
+  // Успех вызова подтверждает только передачу запроса. Об остановке
+  // сообщает результат сборки с признаком cancelled.
   async function stop(): Promise<void> {
-    const screen = state.screen
-    if (screen.kind !== 'building' || screen.control !== 'running') return
+    const request = state.requestStop()
+    if (!request) return
     const stopping = revision
-    screen.control = 'stopping'
-    state.trouble = null
     try {
       await commands.cancelBuild()
     } catch {
-      if (stopping !== revision || screen.control !== 'stopping') return
-      // `cancel_build` в Rust возвращает unit и отказать не может, так что
-      // сюда попадает только сорванный вызов – а значит, никто ничего не
-      // просил, и кнопка обязана вернуться.
-      screen.control = 'running'
-      state.trouble = 'Не удалось передать просьбу об остановке. Нажмите «Отменить» еще раз.'
+      if (stopping === revision) state.stopFailed(request)
     }
   }
 
