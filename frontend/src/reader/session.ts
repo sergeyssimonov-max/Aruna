@@ -1,5 +1,5 @@
 import type { CatalogIndex } from './catalog-index'
-import type { CthNode, FragmentKey, Page } from './types'
+import type { Cth, CthNode, FragmentKey, Page } from './types'
 
 export const DEFAULT_TREE_WIDTH = 300
 export const MAX_TREE_WIDTH = 620
@@ -20,8 +20,8 @@ export interface Place extends Position {
   mode: Mode
 }
 export interface TreeState {
-  open: number[]
-  folded?: number[]
+  open: Cth[]
+  folded?: Cth[]
   query: string
   scrollTop: number
 }
@@ -72,10 +72,15 @@ export function resolvePlace(
   if (!ambiguous && candidate !== undefined) return { cth, id: candidate }
 }
 
+function validCth(value: unknown): value is Cth {
+  if (typeof value === 'string') return value.trim() !== '' && !/^\d+$/.test(value)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff
+}
+
 function validPlace(p: Place) {
   return (
     p &&
-    Number.isInteger(p.key?.cth) &&
+    validCth(p.key?.cth) &&
     typeof p.key.id === 'string' &&
     typeof p.label === 'string' &&
     typeof p.caption === 'string' &&
@@ -135,8 +140,8 @@ export function readSession(pkg: string): Session {
       tree:
         t &&
         Array.isArray(t.open) &&
-        t.open.every(Number.isInteger) &&
-        (!t.folded || (Array.isArray(t.folded) && t.folded.every(Number.isInteger))) &&
+        t.open.every(validCth) &&
+        (!t.folded || (Array.isArray(t.folded) && t.folded.every(validCth))) &&
         typeof t.query === 'string' &&
         Number.isFinite(t.scrollTop)
           ? t

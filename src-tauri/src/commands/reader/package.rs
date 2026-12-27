@@ -1,4 +1,4 @@
-use super::dto::{CthNode, FragmentMeta, FragmentRef};
+use super::dto::{Cth, CthNode, FragmentMeta, FragmentRef};
 use super::{NO_PDF, XML_ERROR};
 use crate::read::read_manifest;
 use aruna::{
@@ -41,7 +41,7 @@ pub(super) struct Package {
     run: Run,
     groups: Vec<Group>,
     #[serde(skip)]
-    by_cth: HashMap<u32, usize>,
+    by_cth: HashMap<Cth, usize>,
     #[serde(skip)]
     pub fragments: super::fragments::Fragments,
 }
@@ -86,13 +86,14 @@ pub(super) struct PdfSnapshot {
     pub bytes: Vec<u8>,
 }
 
-pub(super) fn title(cth: u32) -> String {
+pub(super) fn title(cth: &Cth) -> String {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     match CATALOG
         .get_or_init(Catalog::compiled)
-        .lookup(Some(&cth.to_string()))
+        .lookup(Some(&format!("CTH {cth}")))
     {
-        Match::Exact(t) | Match::Parent { title: t, .. } => title_text(t),
+        Match::Exact(t) => title_text(t),
+        Match::Parent { parent, title } => format!("{} (title of {parent})", title_text(title)),
         _ => String::new(),
     }
 }
@@ -109,7 +110,7 @@ impl Package {
         for (pos, group) in package.groups.iter_mut().enumerate() {
             // Номер CTH входит в ключ рукописи. Две группы с одним
             // номером дали бы одинаковые ключи разным строкам дерева.
-            if package.by_cth.insert(group.number()?, pos).is_some() {
+            if package.by_cth.insert(group.key()?, pos).is_some() {
                 return Err(BAD_PACKAGE.into());
             }
             group.prepare();
@@ -122,28 +123,28 @@ impl Package {
     pub fn tree(&self) -> Result<Vec<CthNode>, String> {
         let mut tree = Vec::with_capacity(self.groups.len());
         for group in &self.groups {
-            let cth = group.number()?;
+            let cth = group.key()?;
             let mut fragments = Vec::with_capacity(group.documents.len());
             for (i, doc) in group.documents.iter().enumerate() {
                 let id = format!("{}:{cth}:{i}@{}", self.run.id, doc.identity()?);
                 fragments.push(doc.tree_item(id));
             }
             tree.push(CthNode {
+                name: title(&cth),
                 cth,
-                name: title(cth),
                 fragments,
             });
         }
         Ok(tree)
     }
 
-    pub fn find(&self, cth: u32, id: &str) -> Result<&Entry, String> {
+    pub fn find(&self, cth: &Cth, id: &str) -> Result<&Entry, String> {
         let (index, identity) = id
             .strip_prefix(&format!("{}:{cth}:", self.run.id))
             .and_then(|s| s.split_once('@'))
             .ok_or(NOT_FOUND)?;
         let index = index.parse::<usize>().map_err(|_| NOT_FOUND)?;
-        let group = &self.groups[*self.by_cth.get(&cth).ok_or(NOT_FOUND)?];
+        let group = &self.groups[*self.by_cth.get(cth).ok_or(NOT_FOUND)?];
         let dir = naming::dir_component(&group.label);
         let entry = group.documents.get(index).ok_or(NOT_FOUND)?;
         if entry.identity()? != identity {
@@ -225,11 +226,22 @@ impl Group {
         }
     }
 
-    fn number(&self) -> Result<u32, String> {
-        self.label
-            .strip_prefix("CTH ")
-            .and_then(|s| s.parse().ok())
-            .ok_or_else(|| BAD_PACKAGE.into())
+    fn key(&self) -> Result<Cth, String> {
+        if self.label == MISSING {
+            return Ok(Cth::Code(MISSING.into()));
+        }
+        let code = self.label.strip_prefix("CTH ").ok_or(BAD_PACKAGE)?;
+        if code.is_empty() || code.trim() != code || code.contains(char::is_control) {
+            return Err(BAD_PACKAGE.into());
+        }
+        // parse_cth_num дает ключ сортировки, но потерял бы индекс группы.
+        if code.bytes().all(|b| b.is_ascii_digit()) {
+            return code
+                .parse()
+                .map(Cth::Number)
+                .map_err(|_| BAD_PACKAGE.into());
+        }
+        Ok(Cth::Code(code.into()))
     }
 }
 

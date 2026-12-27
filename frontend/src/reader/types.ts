@@ -1,6 +1,7 @@
 import type { CthNode, FragmentDoc, FragmentKey, ReaderAction } from '../bindings'
 
 export type {
+  Cth,
   ReaderAction,
   CthNode,
   FragmentDoc,

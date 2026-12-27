@@ -114,7 +114,10 @@ mod tests {
                         .spawn(|| {
                             cache.with(root, |second| {
                                 assert!(std::ptr::eq(first, second));
-                                assert_eq!(second.find(1, id)?.file, Path::new("CTH 1/second.xml"));
+                                assert_eq!(
+                                    second.find(&tree[0].cth, id)?.file,
+                                    Path::new("CTH 1/second.xml")
+                                );
                                 Ok(())
                             })
                         })

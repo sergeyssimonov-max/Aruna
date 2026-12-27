@@ -3,6 +3,7 @@ use aruna::sha256::sha256_hex;
 use serde_json::{json, to_value};
 use std::fs;
 
+const FIRST: Cth = Cth::Number(1);
 const FIXTURE: &[u8] = include_bytes!("../../../../cli/fixtures/xml/valid/typical.xml");
 const PDF: &[u8] = b"%PDF-1.7\nfixture\n%%EOF\n";
 
@@ -39,12 +40,14 @@ fn cached_tree_does_not_authorize_changed_xml_or_an_old_run() {
     let tree = corpus_tree(pkg.clone()).unwrap();
     let id = &tree[0].fragments[0].id;
     let xml = root.join("CTH 1/test.xml");
-    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).unwrap().pdf);
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap().pdf);
     fs::remove_file(root.join("CTH 1/test.pdf")).unwrap();
-    assert!(!corpus_fragment(pkg.clone(), 1, id.clone()).unwrap().pdf);
+    assert!(!corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap().pdf);
     fs::write(&xml, [FIXTURE, b" "].concat()).unwrap();
     assert_eq!(
-        corpus_fragment(pkg.clone(), 1, id.clone()).err().unwrap(),
+        corpus_fragment(pkg.clone(), FIRST, id.clone())
+            .err()
+            .unwrap(),
         XML_ERROR
     );
     fs::write(xml, FIXTURE).unwrap();
@@ -58,10 +61,10 @@ fn cached_tree_does_not_authorize_changed_xml_or_an_old_run() {
     )
     .unwrap();
     fs::rename(next, &path).unwrap();
-    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
-    assert!(save_with(root, 1, id, |_| panic!()).is_err());
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).is_err());
+    assert!(save_with(root, FIRST, id, |_| panic!()).is_err());
     let fresh = first_id(&pkg);
-    assert!(corpus_fragment(pkg, 1, fresh).unwrap().pdf);
+    assert!(corpus_fragment(pkg, FIRST, fresh).unwrap().pdf);
 }
 
 #[test]
@@ -79,7 +82,7 @@ fn reordered_homonyms_with_the_same_run_reject_stale_tree_keys() {
     fs::write(&path, manifest.to_string()).unwrap();
     let old = corpus_tree(pkg.clone()).unwrap();
     let key = &old[0].fragments[0].id;
-    let read = |id: &str| corpus_fragment(pkg.clone(), 1, id.to_owned());
+    let read = |id: &str| corpus_fragment(pkg.clone(), FIRST, id.to_owned());
     assert_eq!(read(key).unwrap().pages[0].lines[0].words[0][0].t, "nu");
 
     // Между двумя командами IPC, а не во время чтения одного снимка.
@@ -91,7 +94,7 @@ fn reordered_homonyms_with_the_same_run_reject_stale_tree_keys() {
     fs::write(&next, manifest.to_string()).unwrap();
     fs::rename(next, path).unwrap();
     assert!(read(key).is_err());
-    assert!(save_with(root, 1, key, |_| panic!()).is_err());
+    assert!(save_with(root, FIRST, key, |_| panic!()).is_err());
     let new = corpus_tree(pkg.clone()).unwrap();
     for (before, after) in old[0].fragments.iter().zip(new[0].fragments.iter().rev()) {
         assert_eq!(before.fingerprint, after.fingerprint);
@@ -130,9 +133,9 @@ fn same_position_does_not_authorize_another_digest_file_or_siglum() {
             _ => {}
         }
         fs::write(path, manifest.to_string()).unwrap();
-        assert!(corpus_fragment(pkg.clone(), 1, old).is_err(), "{field}");
+        assert!(corpus_fragment(pkg.clone(), FIRST, old).is_err(), "{field}");
         let fresh = first_id(&pkg);
-        assert!(corpus_fragment(pkg, 1, fresh).is_ok(), "{field}");
+        assert!(corpus_fragment(pkg, FIRST, fresh).is_ok(), "{field}");
     }
 }
 
@@ -144,13 +147,13 @@ fn same_size_xml_substitution_is_rejected_before_and_after_caching() {
     // С собственным манифестом измененная рукопись успешно читается.
     let (_control, valid) = fixture(changed);
     let id = first_id(&valid);
-    let doc = corpus_fragment(valid, 1, id).unwrap();
+    let doc = corpus_fragment(valid, FIRST, id).unwrap();
     assert_eq!(doc.pages[0].lines[0].words[0][0].t, "ma");
 
     let (_dir, pkg) = fixture(original);
     let id = first_id(&pkg);
     let xml = Path::new(&pkg).join("CTH 1/test.xml");
-    let read = || corpus_fragment(pkg.clone(), 1, id.clone());
+    let read = || corpus_fragment(pkg.clone(), FIRST, id.clone());
 
     // Меняем только XML на месте. Манифест и ключ кеша остаются прежними.
     fs::write(&xml, changed).unwrap();
@@ -176,13 +179,13 @@ fn changes_with_the_same_run_size_and_mtime_refresh_the_index() {
         .unwrap()
         .set_modified(modified)
         .unwrap();
-    let doc = corpus_fragment(pkg.clone(), 1, id.clone()).unwrap();
+    let doc = corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap();
     assert_eq!(doc.meta.lang.as_deref(), Some("Hat"));
     fs::write(&path, "{").unwrap();
     assert!(corpus_tree(pkg.clone()).is_err());
-    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).is_err());
     fs::write(path, original).unwrap();
-    let doc = corpus_fragment(pkg, 1, id.clone()).unwrap();
+    let doc = corpus_fragment(pkg, FIRST, id.clone()).unwrap();
     assert_eq!(doc.meta.lang.as_deref(), Some("Hit"));
 }
 
@@ -197,8 +200,8 @@ fn cached_manifest_cannot_be_replaced_by_a_link() {
     fs::rename(&manifest, &outside).unwrap();
     std::os::unix::fs::symlink(outside, manifest).unwrap();
     assert!(corpus_tree(pkg.clone()).is_err());
-    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
-    assert!(save_with(root, 1, &id, |_| panic!()).is_err());
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).is_err());
+    assert!(save_with(root, FIRST, &id, |_| panic!()).is_err());
 }
 
 #[test]
@@ -218,12 +221,12 @@ fn tree_keeps_homonyms_separate_and_shares_inventory_aliases() {
         json!([{"cth":1,"name":"Proclamation of Anitta","fragments":[row,second]}])
     );
     assert!(
-        !corpus_fragment(pkg.clone(), 1, second_id.clone())
+        !corpus_fragment(pkg.clone(), FIRST, second_id.clone())
             .unwrap()
             .pdf
     );
-    assert!(corpus_fragment(pkg.clone(), 1, "run:1:0".into()).is_err());
-    assert!(corpus_fragment(pkg, 1, first_id.replacen("run:", "old:", 1)).is_err());
+    assert!(corpus_fragment(pkg.clone(), FIRST, "run:1:0".into()).is_err());
+    assert!(corpus_fragment(pkg, FIRST, first_id.replacen("run:", "old:", 1)).is_err());
 }
 
 #[test]
@@ -231,7 +234,7 @@ fn fragment_dto_preserves_markup_and_missing_values() {
     let xml = r#"<AOxml><body><text><lb lnr="obv. 1" cu="𒀀▒"/><w><d>M</d>ḫa-a+na</w> <w><del_in/><sGr>DUMU</sGr><del_fin/></w><lb lnr="rev. 2"/>nu</text></body></AOxml>"#;
     let (_dir, pkg) = fixture(xml.as_bytes());
     let id = first_id(&pkg);
-    let doc = corpus_fragment(pkg, 1, id.clone()).unwrap();
+    let doc = corpus_fragment(pkg, FIRST, id.clone()).unwrap();
     assert_eq!(
         to_value(doc).unwrap(),
         json!({
@@ -253,21 +256,24 @@ fn save_pdf_copies_only_a_ready_pdf_and_respects_cancel() {
     let id = rows[0].id.clone();
     let root = Path::new(&pkg);
     let target = dir.path().join("saved.pdf");
-    save_with(root, 1, &id, |_| Ok(None)).unwrap();
+    save_with(root, FIRST, &id, |_| Ok(None)).unwrap();
     assert!(!target.exists());
-    save_with(root, 1, &id, |name| {
+    save_with(root, FIRST, &id, |name| {
         assert_eq!(name, "test.pdf");
         Ok(Some(target.clone()))
     })
     .unwrap();
     assert_eq!(fs::read(target).unwrap(), PDF);
     assert_eq!(
-        save_with(root, 1, &rows[1].id, |_| panic!()).unwrap_err(),
+        save_with(root, FIRST, &rows[1].id, |_| panic!()).unwrap_err(),
         NO_PDF
     );
     fs::remove_file(root.join("CTH 1/test.pdf")).unwrap();
-    assert!(!corpus_fragment(pkg.clone(), 1, id.clone()).unwrap().pdf);
-    assert_eq!(save_with(root, 1, &id, |_| panic!()).unwrap_err(), NO_PDF);
+    assert!(!corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap().pdf);
+    assert_eq!(
+        save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
+        NO_PDF
+    );
 }
 
 #[test]
@@ -281,7 +287,10 @@ fn incomplete_pdf_never_reaches_the_save_dialog() {
         b"%PDF-1.7\n%%EOF\nmore",
     ] {
         fs::write(root.join("CTH 1/test.pdf"), broken).unwrap();
-        assert_eq!(save_with(root, 1, &id, |_| panic!()).unwrap_err(), NO_PDF);
+        assert_eq!(
+            save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
+            NO_PDF
+        );
     }
 }
 
@@ -294,7 +303,7 @@ fn failed_pdf_save_leaves_no_temporary_copy() {
     let target = output.join("saved.pdf");
     fs::create_dir_all(&target).unwrap();
     assert_eq!(
-        save_with(root, 1, &id, |_| Ok(Some(target.clone()))).unwrap_err(),
+        save_with(root, FIRST, &id, |_| Ok(Some(target.clone()))).unwrap_err(),
         SAVE_ERROR
     );
     assert_eq!(fs::read_dir(output).unwrap().count(), 1);
@@ -307,7 +316,7 @@ fn damaged_xml_does_not_leak_the_path() {
     let (_dir, pkg) = fixture(b"<broken>");
     let id = first_id(&pkg);
     assert_eq!(
-        corpus_fragment(pkg, 1, id.clone()).err().unwrap(),
+        corpus_fragment(pkg, FIRST, id.clone()).err().unwrap(),
         XML_ERROR
     );
 }
@@ -321,8 +330,11 @@ fn linked_group_is_not_read_or_copied() {
     let outside = dir.path().join("other");
     fs::rename(root.join("CTH 1"), &outside).unwrap();
     std::os::unix::fs::symlink(outside, root.join("CTH 1")).unwrap();
-    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
-    assert_eq!(save_with(root, 1, &id, |_| panic!()).unwrap_err(), NO_PDF);
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).is_err());
+    assert_eq!(
+        save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
+        NO_PDF
+    );
 }
 
 #[test]
@@ -333,14 +345,14 @@ fn installed_reader() {
     let count: usize = tree.iter().map(|g| g.fragments.len()).sum();
     let first = tree
         .iter()
-        .find(|g| g.cth == 1)
+        .find(|g| g.cth == FIRST)
         .unwrap()
         .fragments
         .iter()
         .find(|f| f.label == "KBo 3.22")
         .unwrap();
     assert_eq!(first.corpus.as_deref(), Some("HAnn"));
-    let doc = corpus_fragment(pkg.clone(), 1, first.id.clone()).unwrap();
+    let doc = corpus_fragment(pkg.clone(), FIRST, first.id.clone()).unwrap();
     let page = doc
         .pages
         .iter()
@@ -354,7 +366,10 @@ fn installed_reader() {
     }
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("copy.pdf");
-    save_with(Path::new(&pkg), 1, &first.id, |_| Ok(Some(target.clone()))).unwrap();
+    save_with(Path::new(&pkg), FIRST, &first.id, |_| {
+        Ok(Some(target.clone()))
+    })
+    .unwrap();
     assert_eq!(
         fs::read(target).unwrap(),
         fs::read(Path::new(&pkg).join("CTH 1/KBo 3.22.pdf")).unwrap()
@@ -371,7 +386,7 @@ fn rich_text_keeps_line_labels_indices_and_notes_at_their_anchors() {
     let xml = r#"<AOxml><text><Manuscripts>header<note c="title note"/></Manuscripts><lb lnr="rev. 1′" cu="𒀀&lt;corr c='x'/&gt;"/>A<subscr c="7"/><materlect c="a"/><note c="&lt;P_f_1&gt;first paragraph&lt;/P_f_1&gt;&lt;P_f_2&gt;B&lt;subscr c='2'/&gt;&lt;/P_f_2&gt;"/>C</text></AOxml>"#;
     let (_dir, pkg) = fixture(xml.as_bytes());
     let id = first_id(&pkg);
-    let doc = corpus_fragment(pkg, 1, id.clone()).unwrap();
+    let doc = corpus_fragment(pkg, FIRST, id.clone()).unwrap();
     let line = &doc.pages[0].lines[0];
     assert_eq!(doc.notes[0].t, "title note");
     assert_eq!(doc.pages.len(), 1);
@@ -417,7 +432,7 @@ fn duplicate_sigla_show_only_the_needed_source_details() {
         labels,
         [Some("TLH"), Some("SVH"), Some("SVH · KBo 19.73a+")]
     );
-    let doc = corpus_fragment(pkg, 1, tree[0].fragments[2].id.clone()).unwrap();
+    let doc = corpus_fragment(pkg, FIRST, tree[0].fragments[2].id.clone()).unwrap();
     assert_eq!(doc.detail.as_deref(), labels[2]);
 }
 
@@ -445,10 +460,73 @@ fn missing_metadata_is_normalized_before_distinguishing_sigla() {
     for row in rows {
         assert!(row.lang.is_none() && row.corpus.is_none() && row.editor.is_none());
         assert!(row.editor_aliases.is_empty());
-        let doc = corpus_fragment(pkg.clone(), 1, row.id.clone()).unwrap();
+        let doc = corpus_fragment(pkg.clone(), FIRST, row.id.clone()).unwrap();
         assert_eq!(doc.detail, row.detail);
         assert!(doc.meta.lang.is_none() && doc.meta.corpus.is_none() && doc.meta.editor.is_none());
     }
+}
+
+#[test]
+fn subdivision_does_not_break_the_tree_or_merge_with_its_parent() {
+    let (dir, pkg) = fixture(NU);
+    let root = Path::new(&pkg);
+    let path = root.join("manifest.json");
+    let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let records = [
+        "CTH 547_XML_TLH/a.xml",
+        "CTH 547.1_XML_TLH/b.xml",
+        "CTH 547.10_XML_TLH/c.xml",
+        "unknown.xml",
+    ]
+    .map(|path| aruna::parse::parse_manuscript(path, "<AOxml/>"));
+    let groups = m["groups"].as_array_mut().unwrap();
+    let labels = records
+        .iter()
+        .map(aruna::parse::group_label)
+        .chain(["CTH 547/e", "CTH A12"]);
+    for label in labels {
+        let folder = aruna::export::naming::dir_component(label);
+        fs::create_dir(root.join(&folder)).unwrap();
+        fs::write(root.join(&folder).join("test.xml"), NU).unwrap();
+        fs::write(
+            root.join(&folder).join("test.pdf"),
+            format!("%PDF-1.7\n{label}\n%%EOF\n"),
+        )
+        .unwrap();
+        let mut entry = groups[0]["documents"][0].clone();
+        entry["file"] = json!(format!("{folder}/test.xml"));
+        entry["pdf"] = json!(format!("{folder}/test.pdf"));
+        groups.push(json!({"label": label, "documents": [entry]}));
+    }
+    assert_eq!(groups[2]["label"], "CTH 547.1");
+    fs::write(path, m.to_string()).unwrap();
+    let tree = corpus_tree(pkg.clone()).unwrap();
+    let keys: Vec<_> = tree.iter().map(|g| &g.cth).collect();
+    assert_eq!(
+        to_value(keys).unwrap(),
+        json!([1, 547, "547.1", "547.10", "—", "547/e", "A12"])
+    );
+    assert!(tree[1].name.starts_with("Liver models"));
+    assert_eq!(tree[2].name, format!("{} (title of CTH 547)", tree[1].name));
+    assert!(tree[4].name.is_empty() && tree[6].name.is_empty());
+    for group in &tree {
+        let id = &group.fragments[0].id;
+        let cth: Cth = serde_json::from_value(to_value(&group.cth).unwrap()).unwrap();
+        let doc = corpus_fragment(pkg.clone(), cth, id.clone()).unwrap();
+        assert_eq!(doc.cth, group.cth);
+        assert_eq!(doc.key.cth, group.cth);
+        assert_eq!(doc.cth_name, group.name);
+        assert!(doc.pdf);
+    }
+    let child = &tree[2].fragments[0].id;
+    assert!(corpus_fragment(pkg.clone(), tree[1].cth.clone(), child.clone()).is_err());
+    assert!(save_with(root, tree[3].cth.clone(), child, |_| panic!()).is_err());
+    let copy = dir.path().join("copy.pdf");
+    save_with(root, tree[2].cth.clone(), child, |_| Ok(Some(copy.clone()))).unwrap();
+    assert_eq!(
+        fs::read_to_string(copy).unwrap(),
+        "%PDF-1.7\nCTH 547.1\n%%EOF\n"
+    );
 }
 
 #[test]
@@ -463,8 +541,8 @@ fn ambiguous_cth_cannot_open_another_groups_document() {
     m["groups"].as_array_mut().unwrap().push(another);
     fs::write(path, m.to_string()).unwrap();
     assert!(corpus_tree(pkg.clone()).is_err());
-    assert!(corpus_fragment(pkg.clone(), 1, id.clone()).is_err());
-    assert!(save_with(Path::new(&pkg), 1, &id, |_| panic!()).is_err());
+    assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).is_err());
+    assert!(save_with(Path::new(&pkg), FIRST, &id, |_| panic!()).is_err());
 }
 
 #[test]
@@ -474,14 +552,14 @@ fn pdf_is_checked_before_the_dialog_and_saved_from_the_same_snapshot() {
     let root = Path::new(&pkg);
     let xml = root.join("CTH 1/test.xml");
     let target = dir.path().join("chosen.pdf");
-    corpus_fragment(pkg.clone(), 1, id.clone()).unwrap();
+    corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap();
     fs::write(&xml, b"changed").unwrap();
     assert_eq!(
-        save_with(root, 1, &id, |_| panic!()).unwrap_err(),
+        save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
         XML_ERROR
     );
     fs::write(xml, FIXTURE).unwrap();
-    save_with(root, 1, &id, |_| {
+    save_with(root, FIRST, &id, |_| {
         fs::write(root.join("CTH 1/test.pdf"), b"%PDF-new").unwrap();
         Ok(Some(target.clone()))
     })

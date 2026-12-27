@@ -11,8 +11,8 @@ export const commands = {
 	launchReader: (path: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("launch_reader", { path }, options)),
 	corpusLocation: (options?: InvokeOptions) => typedError<CorpusLocation, string>(__TAURI_INVOKE("corpus_location", undefined, options)),
 	corpusTree: (pkg: string, options?: InvokeOptions) => typedError<CthNode[], string>(__TAURI_INVOKE("corpus_tree", { pkg }, options)),
-	corpusFragment: (pkg: string, cth: number, id: string, options?: InvokeOptions) => typedError<FragmentDoc, string>(__TAURI_INVOKE("corpus_fragment", { pkg, cth, id }, options)),
-	savePdf: (pkg: string, cth: number, id: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_pdf", { pkg, cth, id }, options)),
+	corpusFragment: (pkg: string, cth: Cth, id: string, options?: InvokeOptions) => typedError<FragmentDoc, string>(__TAURI_INVOKE("corpus_fragment", { pkg, cth, id }, options)),
+	savePdf: (pkg: string, cth: Cth, id: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_pdf", { pkg, cth, id }, options)),
 	/**
 	 *  Числа о пакете, который лежит по этому пути.
 	 * 
@@ -228,8 +228,10 @@ export type CorpusStats = {
 	fonts: Fonts | null,
 };
 
+export type Cth = number | string;
+
 export type CthNode = {
-	cth: number,
+	cth: Cth,
 	name: string,
 	fragments: FragmentRef[],
 };
@@ -253,7 +255,7 @@ export type FragmentDoc = {
 	key: FragmentKey,
 	label: string,
 	detail?: string | null,
-	cth: number,
+	cth: Cth,
 	cthName: string,
 	notes?: Part[],
 	pages: Page[],
@@ -262,7 +264,7 @@ export type FragmentDoc = {
 };
 
 export type FragmentKey = {
-	cth: number,
+	cth: Cth,
 	id: string,
 };
 

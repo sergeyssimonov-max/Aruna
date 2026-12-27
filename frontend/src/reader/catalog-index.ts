@@ -1,10 +1,10 @@
 import type { CatalogGroup } from './catalog-search'
-import type { CthNode, FragmentKey, FragmentRef } from './types'
+import type { Cth, CthNode, FragmentKey, FragmentRef } from './types'
 
 // Дерево неизменно в пределах открытого пакета. Индексируем только посещенные группы.
 export class CatalogIndex {
-  private readonly groups = new Map<number, CthNode>()
-  private readonly entries = new Map<number, Map<string, FragmentRef>>()
+  private readonly groups = new Map<Cth, CthNode>()
+  private readonly entries = new Map<Cth, Map<string, FragmentRef>>()
 
   constructor(tree: CthNode[]) {
     for (const node of tree) {
@@ -12,7 +12,7 @@ export class CatalogIndex {
     }
   }
 
-  group(cth: number) {
+  group(cth: Cth) {
     return this.groups.get(cth)
   }
 
@@ -36,7 +36,7 @@ export type Row =
   | { kind: 'frag'; node: CthNode; frag: FragmentRef; parent: number }
 
 // Храним смещения заголовков. Строки рукописей создаем только для видимой части.
-export function catalogRows(groups: CatalogGroup[], expanded: (cth: number) => boolean) {
+export function catalogRows(groups: CatalogGroup[], expanded: (cth: Cth) => boolean) {
   let length = 0
   const sections = groups.map(({ node, fragments }) => {
     const start = length

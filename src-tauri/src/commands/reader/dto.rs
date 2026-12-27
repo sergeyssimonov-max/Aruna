@@ -3,12 +3,30 @@ use aruna::pdf::layout::{
     reading::{ReadingLine, Style},
     Piece,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
+
+// Обычные группы остаются числами в IPC и сохраненных сеансах.
+// Индекс – часть обозначения, а не дробь: 547.1 и 547.10 различны.
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, Type)]
+#[serde(untagged)]
+pub(crate) enum Cth {
+    Number(u32),
+    Code(String),
+}
+
+impl std::fmt::Display for Cth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Number(n) => write!(f, "{n}"),
+            Self::Code(code) => f.write_str(code),
+        }
+    }
+}
 
 #[derive(Serialize, Type)]
 pub(crate) struct CthNode {
-    pub cth: u32,
+    pub cth: Cth,
     pub name: String,
     pub fragments: Vec<FragmentRef>,
 }
@@ -40,7 +58,7 @@ pub(crate) struct FragmentMeta {
 
 #[derive(Serialize, Type)]
 pub(crate) struct FragmentKey {
-    pub cth: u32,
+    pub cth: Cth,
     pub id: String,
 }
 
@@ -52,7 +70,7 @@ pub(crate) struct FragmentDoc {
     #[specta(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    pub cth: u32,
+    pub cth: Cth,
     pub cth_name: String,
     #[specta(optional)]
     #[serde(skip_serializing_if = "Vec::is_empty")]

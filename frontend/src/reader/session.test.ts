@@ -142,6 +142,38 @@ it('после перестановки одноименных рукописе�
   expect(fragment).toHaveBeenLastCalledWith(pkg, key)
 })
 
+it('различает основной номер и подразделы CTH в дереве, поиске, закладках и последнем месте', async () => {
+  const groups = [547, '547.1', '547.10'].map((cth) => ({
+    ...tree[0],
+    cth,
+    fragments: [{ ...tree[0].fragments[0], id: String(cth) }],
+  }))
+  const key = { cth: '547.1', id: '547.1' }
+  const mark = { ...place, key }
+  const savedTree = { open: [547, '547.1'], folded: ['547.10'], query: '547.', scrollTop: 0 }
+  localStorage.setItem(
+    sessionKey(pkg),
+    JSON.stringify({ last: mark, bookmarks: [mark], tree: savedTree }),
+  )
+  expect(readSession(pkg)).toMatchObject({ last: mark, bookmarks: [mark], tree: savedTree })
+  expect(resolvePlace(new CatalogIndex(groups.slice(2)), mark)).toBeUndefined()
+  const fragment = vi.fn(async (...args: Parameters<ReaderApi['fragment']>) => ({
+    ...(await api.fragment(...args)),
+    cth: args[1].cth,
+    label: mark.label,
+  }))
+  const source = { ...api, tree: () => Promise.resolve(groups), fragment }
+  const { container } = render(ReaderScreen, { pkg, api: source })
+  await waitFor(() => expect(container.querySelector('h1')).toHaveTextContent('CTH 547.1'))
+  expect(fragment).toHaveBeenCalledExactlyOnceWith(pkg, key)
+  expect(screen.queryByText('CTH 547')).toBeNull()
+  await fireEvent.click(screen.getByText('CTH 547.10'))
+  await fireEvent.click(container.querySelectorAll('.frag')[1])
+  await waitFor(() =>
+    expect(fragment).toHaveBeenLastCalledWith(pkg, { cth: '547.10', id: '547.10' }),
+  )
+})
+
 it('разделяет сеансы соседних изданий и копий издания в разных папках', () => {
   expect(sessionKey(pkg)).not.toBe(sessionKey(other))
   expect(sessionKey(pkg)).not.toBe(sessionKey('/copy/TLHdig_Beta_0.4'))

@@ -3,7 +3,7 @@
   import { SvelteSet } from 'svelte/reactivity'
   import type { TreeState } from './session'
   import { searchQuery } from '../search-text'
-  import type { CthNode, FragmentKey } from './types'
+  import type { Cth, CthNode, FragmentKey } from './types'
 
   import { catalogRows, type Row } from './catalog-index'
   import { catalogSearch } from './catalog-search'
@@ -22,10 +22,10 @@
   const OVERSCAN = 6
 
   let query = $state('')
-  const open = new SvelteSet<number>()
+  const open = new SvelteSet<Cth>()
   // При поиске группы раскрыты по умолчанию. Сворачивание результатов
   // не должно менять состояние дерева, к которому вернемся после поиска.
-  const folded = new SvelteSet<number>()
+  const folded = new SvelteSet<Cth>()
   let input: HTMLInputElement | undefined = $state()
   let scrollTop = $state(0)
   let height = $state(0)

@@ -4,7 +4,7 @@ mod fragments;
 mod package;
 
 use aruna::{document::Document, error::ArunaError, pdf::layout::reading};
-use dto::{CthNode, FragmentDoc, FragmentKey};
+use dto::{Cth, CthNode, FragmentDoc, FragmentKey};
 use package::{with_package, Entry, Package};
 use std::path::{Path, PathBuf};
 use tauri_plugin_dialog::DialogExt;
@@ -21,10 +21,10 @@ pub(super) fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
 
 #[tauri::command(async)]
 #[specta::specta]
-pub(super) fn corpus_fragment(pkg: String, cth: u32, id: String) -> Result<FragmentDoc, String> {
+pub(super) fn corpus_fragment(pkg: String, cth: Cth, id: String) -> Result<FragmentDoc, String> {
     let root = Path::new(&pkg);
     with_package(root, |package| {
-        let entry = package.find(cth, &id)?;
+        let entry = package.find(&cth, &id)?;
         read_fragment(root, &package.fragments, entry, cth, id)
     })
 }
@@ -33,15 +33,18 @@ fn read_fragment(
     root: &Path,
     cache: &fragments::Fragments,
     entry: &Entry,
-    cth: u32,
+    cth: Cth,
     id: String,
 ) -> Result<FragmentDoc, String> {
     let bytes = entry.verified_xml(root)?;
     let content = cache.read(&entry.sha256, &bytes)?;
     Ok(FragmentDoc {
-        key: FragmentKey { cth, id },
+        key: FragmentKey {
+            cth: cth.clone(),
+            id,
+        },
+        cth_name: package::title(&cth),
         cth,
-        cth_name: package::title(cth),
         notes: content.notes.clone(),
         pages: content.pages.clone(),
         pdf: entry.has_pdf(root),
@@ -55,7 +58,7 @@ fn read_fragment(
 #[specta::specta]
 pub(super) async fn save_pdf(
     pkg: String,
-    cth: u32,
+    cth: Cth,
     id: String,
     app: tauri::AppHandle,
 ) -> Result<(), String> {
@@ -78,12 +81,12 @@ pub(super) async fn save_pdf(
 
 fn save_with(
     root: &Path,
-    cth: u32,
+    cth: Cth,
     id: &str,
     choose: impl FnOnce(&str) -> Result<Option<PathBuf>, String>,
 ) -> Result<(), String> {
     // Пока читатель выбирает место, библиотеку могут пересобрать.
-    let pdf = with_package(root, |package| package.find(cth, id)?.pdf_snapshot(root))?;
+    let pdf = with_package(root, |package| package.find(&cth, id)?.pdf_snapshot(root))?;
     let Some(target) = choose(&pdf.name)? else {
         return Ok(());
     };
