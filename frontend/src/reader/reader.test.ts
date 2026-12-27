@@ -640,6 +640,33 @@ describe('ReaderScreen', () => {
     expect(screen.getByText('Текст C')).toBeInTheDocument()
   })
 
+  it('сохраняет панель инструментов, но сбрасывает лист при каждом открытии', async () => {
+    const run = loadSequence()
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    const header = run.container.querySelector('main header')
+    const footer = run.container.querySelector('main footer')
+    const next = screen.getByLabelText('Следующая страница')
+    expect(next).toBeDisabled()
+    for (const [i, id] of ['A', 'B', 'B'].entries()) {
+      const previous = run.container.querySelector('.pages')
+      await run.choose(id)
+      await run.finish(i, id)
+      expect(run.container.querySelector('main header')).toBe(header)
+      expect(run.container.querySelector('main footer')).toBe(footer)
+      expect(run.container.querySelector('.pages')).not.toBe(previous)
+      expect(run.container.querySelector('h1 span')).toHaveTextContent(id)
+      expect(run.container.querySelector('.sheet')).toHaveTextContent('Текст ' + id)
+      expect(next).toBeEnabled()
+      await fireEvent.click(next)
+      expect(next).toBeDisabled()
+      expect(run.container.querySelector('.pg')).toHaveTextContent('2 / 2')
+    }
+    await run.act('Back')
+    await run.finish(3, 'B')
+    expect(run.container.querySelector('.pg')).toHaveTextContent('2 / 2')
+    expect(run.container.querySelector('main header')).toBe(header)
+  })
+
   it('учитывает доступную ширину обеих панелей при изменении дерева', async () => {
     vi.stubGlobal('innerWidth', 1210)
     const run = loadSequence()

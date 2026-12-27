@@ -14,6 +14,18 @@ export type {
   PartKind,
 } from '../bindings'
 
+export interface ReaderHandle {
+  focusText(): void
+  flushPosition(): void
+}
+
+export interface PageNavigation {
+  readonly index: number
+  readonly zoom: number
+  go(direction: number): Promise<void>
+  setZoom(value: number): void
+}
+
 export interface ReaderApi {
   menu?(handle: (action: ReaderAction) => void): Promise<() => void>
   tree(pkg: string): Promise<CthNode[]>

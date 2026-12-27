@@ -1,5 +1,5 @@
 import { tick } from 'svelte'
-import type { FragmentDoc, FragmentKey, ReaderApi } from './types'
+import type { FragmentDoc, FragmentKey, ReaderApi, ReaderHandle } from './types'
 import { initialPosition, type Mode, type Place, type Position } from './session'
 
 type Direction = 'Back' | 'Forward'
@@ -11,7 +11,7 @@ export class Pane {
   message = $state('Выберите фрагмент слева.')
   selected = $state.raw<FragmentKey | null>(null)
   // Компонент привязан к панели и сохраняется при смене ее номера.
-  reader?: { focusText(): void; flushPosition(): void }
+  reader = $state.raw<ReaderHandle>()
   private layer = $state<Mode>('both')
   private modeRevision = 0
   initial = $state.raw<Position>({ page: 0, line: 0, zoom: 1 })

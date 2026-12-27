@@ -342,33 +342,32 @@
           activate(pane)
         }}
       >
-        {#key pane.revision}
-          <Reader
-            bind:this={pane.reader}
-            doc={pane.doc}
-            message={pane.message}
-            {treeShown}
-            ontree={toggleTree}
-            onpdf={() => void pdf(pane)}
-            {savingPdf}
-            {windowApi}
-            onfail={say}
-            active={active === pane}
-            secondary={i === 1}
-            oncompare={() => void action('Compare')}
-            onclose={panels.length === 2 ? () => void closePane(pane) : undefined}
-            mode={pane.mode}
-            onmode={(next: Pane['mode']) => {
-              pane.mode = next
-              schedule()
-            }}
-            allNumbers={numbers}
-            initial={pane.initial}
-            onposition={(p: Pane['position']) => {
-              if (pane.updatePosition(p)) schedule()
-            }}
-          />
-        {/key}
+        <Reader
+          bind:this={pane.reader}
+          doc={pane.doc}
+          revision={pane.revision}
+          message={pane.message}
+          {treeShown}
+          ontree={toggleTree}
+          onpdf={() => void pdf(pane)}
+          {savingPdf}
+          {windowApi}
+          onfail={say}
+          active={active === pane}
+          secondary={i === 1}
+          oncompare={() => void action('Compare')}
+          onclose={panels.length === 2 ? () => void closePane(pane) : undefined}
+          mode={pane.mode}
+          onmode={(next: Pane['mode']) => {
+            pane.mode = next
+            schedule()
+          }}
+          allNumbers={numbers}
+          initial={pane.initial}
+          onposition={(p: Pane['position']) => {
+            if (pane.updatePosition(p)) schedule()
+          }}
+        />
       </section>
     {/each}
     <div class="corner"><ThemeToggle /></div>
