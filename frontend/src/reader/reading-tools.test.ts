@@ -231,6 +231,26 @@ describe('Инструменты читалки', () => {
     expect(button(copy)).toBeDisabled()
   })
 
+  it('копирует открытое примечание к рукописи даже на листе без клинописи', async () => {
+    const writeText = captureClipboard()
+    const annotated = {
+      ...doc,
+      notes: [{ k: 'note' as const, t: 'Введение' }],
+      pages: [doc.pages[1]],
+    }
+    render(Reader, { ...props, mode: 'signs', doc: annotated })
+    const page = 'Копировать текст страницы'
+    const note = 'Примечание к рукописи'
+    expect(button(page)).toBeDisabled()
+    await click(note)
+    expect(button(page)).toBeEnabled()
+    expect(button('Копировать цитату KUB 19.6+ · TLH, rev.')).toBeDisabled()
+    await click(page)
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('(Введение)')
+    await click(note)
+    expect(button(page)).toBeDisabled()
+  })
+
   it('отделяет примечания к рукописи и к знаку от основного текста', async () => {
     const writeText = captureClipboard()
     const annotated: FragmentDoc = {

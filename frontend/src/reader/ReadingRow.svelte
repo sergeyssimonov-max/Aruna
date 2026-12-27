@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canCopyLine, hasSigns, labelOf, lineText, signRuns, wordRuns } from './reading-text'
+  import { canCopyLine, labelOf, lineText, signRuns, signsOf, wordRuns } from './reading-text'
   import type { Mode as ReadingMode } from './session'
   import type { Line, Part } from './types'
   import Note from './Note.svelte'
@@ -20,7 +20,8 @@
   } = $props()
   const number = $derived(labelOf(line))
   const showNumber = $derived(allNumbers || line.n === null || line.n === 1 || line.n % 5 === 0)
-  const showSigns = $derived(mode !== 'text' && (mode === 'signs' || hasSigns(line)))
+  const cuneiform = $derived(signsOf(line))
+  const showSigns = $derived(mode === 'signs' || (mode === 'both' && cuneiform.length > 0))
   const text = $derived(wordRuns(line.words))
   const copyLabel = $derived('Копировать цитату ' + address)
 </script>
@@ -34,11 +35,11 @@
   {/if}
 {/snippet}
 
-{#snippet rich(parts: Part[], cuneiform = false)}
+{#snippet rich(parts: Part[], isCuneiform = false)}
   {#each parts as part, j (j)}
     {#if part.k === 'note'}
       <Note {part} {expanded} />
-    {:else if cuneiform}
+    {:else if isCuneiform}
       <span data-k={part.k}>{@render signs(part.t)}</span>
     {:else}
       <span data-k={part.k}>{part.t}</span>
@@ -50,13 +51,13 @@
   {#if showSigns}
     <div class="ln cu-row">
       <span class="n">{mode === 'signs' && showNumber ? number : ''}</span>
-      {#if hasSigns(line)}
+      {#if cuneiform.length}
         <span class="cu">
           <span class="ink" lang="hit-Xsux">
-            {#if line.cuParts?.length}
-              {@render rich(line.cuParts, true)}
-            {:else if line.cuneiform}
-              {@render signs(line.cuneiform)}
+            {#if typeof cuneiform === 'string'}
+              {@render signs(cuneiform)}
+            {:else}
+              {@render rich(cuneiform, true)}
             {/if}
           </span>
         </span>

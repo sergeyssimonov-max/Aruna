@@ -10,8 +10,10 @@ export function citationAddress(siglum: string, side: string | null, line: Line)
   return [siglum, location].filter(Boolean).join(', ')
 }
 
-export function hasSigns(line: Line): boolean {
-  return Boolean(line.cuParts?.length || line.cuneiform)
+// В плоский текст Rust входят и закрытые сноски. Лист и обе кнопки
+// копирования должны предпочитать непустую разметку одного и того же слоя.
+export function signsOf(line: Line): Part[] | string {
+  return line.cuParts?.length ? line.cuParts : (line.cuneiform ?? '')
 }
 
 // На macOS 13 WebKit может зависнуть при переносе смеси ▒ и клинописи
@@ -46,30 +48,42 @@ export function wordRuns(words: Line['words']): Part[] {
 }
 
 // Rust уже склеил абзацы примечания в part.t через перевод строки.
-// В cuneiform попадает и текст закрытых сносок, поэтому при наличии
-// разметки берем только cuParts, как при показе строки.
 function partText(part: Part, expanded: ReadonlySet<Part>): string {
   if (part.k !== 'note') return part.t
   return expanded.has(part) ? '(' + part.t + ')' : ''
 }
 
-// Для доступности кнопок достаточно первого видимого фрагмента.
-// Всю строку и страницу собираем только при нажатии.
+// Не собираем строки при отрисовке ради проверки доступности кнопки.
+function hasText(parts: Part[], expanded: ReadonlySet<Part>) {
+  return parts.some((part) => (part.k === 'note' ? expanded.has(part) : /\S/.test(part.t)))
+}
+
 export function canCopyLine(line: Line, mode: Mode, expanded: ReadonlySet<Part>): boolean {
-  const visible = (part: Part) => /\S/.test(partText(part, expanded))
   if (mode !== 'text') {
-    if (line.cuParts?.length ? line.cuParts.some(visible) : /\S/.test(line.cuneiform ?? ''))
-      return true
+    const signs = signsOf(line)
+    if (typeof signs === 'string' ? /\S/.test(signs) : hasText(signs, expanded)) return true
   }
-  return mode !== 'signs' && line.words.some((word) => word.some(visible))
+  return mode !== 'signs' && line.words.some((word) => hasText(word, expanded))
+}
+
+export function canCopyPage(
+  page: Page,
+  mode: Mode,
+  expanded: ReadonlySet<Part>,
+  notes?: Part[],
+): boolean {
+  return (
+    Boolean(notes && hasText(notes, expanded)) ||
+    page.lines.some((line) => canCopyLine(line, mode, expanded))
+  )
 }
 
 export function lineText(line: Line, mode: Mode, expanded: ReadonlySet<Part>): string {
   const join = (parts: Part[]) => parts.map((part) => partText(part, expanded)).join('')
   const layers: string[] = []
   if (mode !== 'text') {
-    const signs = line.cuParts?.length ? join(line.cuParts) : (line.cuneiform ?? '')
-    layers.push(signs.trim())
+    const signs = signsOf(line)
+    layers.push((typeof signs === 'string' ? signs : join(signs)).trim())
   }
   if (mode !== 'signs') layers.push(line.words.map(join).join(' ').trim())
   return layers.filter(Boolean).join('\n')
@@ -84,21 +98,4 @@ export function pageText(
   const lines = notes.map((note) => partText(note, expanded))
   for (const line of page.lines) lines.push(lineText(line, mode, expanded))
   return lines.filter(Boolean).join('\n')
-}
-
-export async function writeText(text: string) {
-  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text)
-  // Старый WKWebView может не предоставлять Clipboard API.
-  const field = document.createElement('textarea')
-  const previous = document.activeElement
-  field.value = text
-  field.style.cssText = 'position:fixed;opacity:0;top:0;left:0'
-  document.body.append(field)
-  try {
-    field.select()
-    if (!document.execCommand('copy')) throw new Error('Не удалось скопировать текст.')
-  } finally {
-    field.remove()
-    if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
-  }
 }

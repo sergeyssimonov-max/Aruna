@@ -5,7 +5,8 @@
   import ReaderModes from './ReaderModes.svelte'
   import Note from './Note.svelte'
   import ReadingRow from './ReadingRow.svelte'
-  import { canCopyLine, citationAddress, pageText, writeText } from './reading-text'
+  import { canCopyPage, citationAddress, pageText } from './reading-text'
+  import { writeText } from './clipboard'
   import {
     clampZoom,
     initialPosition,
@@ -78,7 +79,7 @@
   // Даже у одной рукописи в двух панелях примечания раскрываются независимо.
   const expanded = new SvelteSet<Part>()
   const notes = $derived(index === 0 ? doc?.notes : undefined)
-  const canCopy = $derived(page?.lines.some((line) => canCopyLine(line, mode, expanded)))
+  const canCopy = $derived(page && canCopyPage(page, mode, expanded, notes))
   let destroyed = false
 
   const lines = $derived(stage?.getElementsByClassName('pair'))
