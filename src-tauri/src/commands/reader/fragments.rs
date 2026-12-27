@@ -1,5 +1,7 @@
 //! Кеш принадлежит одному снимку манифеста. В нем только результат разбора
 //! проверенных байтов. Путь, реквизиты и наличие PDF определяются при каждом запросе.
+mod memory;
+
 use super::{
     dto::{self, Page, Part},
     reading, Document, XML_ERROR,
@@ -29,87 +31,6 @@ impl Content {
             notes: Arc::new(dto::parts(manuscript.notes)),
         })
     }
-
-    // Учитываем емкость вложенных векторов, включая сноски, а не размер XML.
-    fn heap_bytes(&self) -> usize {
-        fn storage<T>(v: &Vec<T>) -> usize {
-            v.capacity() * std::mem::size_of::<T>()
-        }
-        fn parts(v: &Vec<Part>) -> usize {
-            storage(v)
-                + v.iter()
-                    .map(|p| p.t.capacity() + p.note.as_ref().map_or(0, words))
-                    .sum::<usize>()
-        }
-        fn words(v: &Vec<Vec<Part>>) -> usize {
-            storage(v) + v.iter().map(parts).sum::<usize>()
-        }
-        let mut size = storage(&self.pages) + parts(&self.notes);
-        for page in self.pages.iter() {
-            size += page.side.as_ref().map_or(0, String::capacity) + storage(&page.lines);
-            for line in &page.lines {
-                size += line.label.as_ref().map_or(0, String::capacity)
-                    + line.cuneiform.as_ref().map_or(0, String::capacity)
-                    + line.cu_parts.as_ref().map_or(0, parts)
-                    + words(&line.words);
-            }
-        }
-        size
-    }
-    // В коротком слове часто занят один элемент из четырех выделенных.
-    // Возвращаем запас только у кандидатов, которые иначе не попадут в кеш.
-    fn cache_bytes(&mut self) -> usize {
-        let size = self.heap_bytes();
-        if size <= MAX_BYTES {
-            return size;
-        }
-        // Если даже сами строки и слова превышают лимит, перераспределять
-        // их буферы ради кеша бессмысленно.
-        let minimum = self
-            .pages
-            .iter()
-            .flat_map(|p| &p.lines)
-            .map(|line| {
-                std::mem::size_of_val(line)
-                    + std::mem::size_of_val(line.words.as_slice())
-                    + line
-                        .words
-                        .iter()
-                        .map(|w| std::mem::size_of_val(w.as_slice()))
-                        .sum::<usize>()
-            })
-            .sum::<usize>();
-        if minimum > MAX_BYTES {
-            return size;
-        }
-        fn compact(parts: &mut Vec<Part>) {
-            parts.shrink_to_fit();
-            for part in parts {
-                part.t.shrink_to_fit();
-                if let Some(note) = &mut part.note {
-                    note.shrink_to_fit();
-                    note.iter_mut().for_each(compact);
-                }
-            }
-        }
-        if let Some(pages) = Arc::get_mut(&mut self.pages) {
-            pages.shrink_to_fit();
-            for page in pages {
-                page.lines.shrink_to_fit();
-                for line in &mut page.lines {
-                    line.words.shrink_to_fit();
-                    line.words.iter_mut().for_each(compact);
-                    if let Some(parts) = &mut line.cu_parts {
-                        compact(parts);
-                    }
-                }
-            }
-        }
-        if let Some(notes) = Arc::get_mut(&mut self.notes) {
-            compact(notes);
-        }
-        self.heap_bytes()
-    }
 }
 
 type Shared = Arc<OnceLock<Result<Arc<Content>, String>>>;
@@ -117,74 +38,109 @@ type Shared = Arc<OnceLock<Result<Arc<Content>, String>>>;
 struct Slot {
     digest: String,
     value: Shared,
+    // До завершения разбора место учитывается только в лимите активных запросов.
     bytes: Option<usize>,
 }
 
 #[derive(Default)]
-pub(super) struct Fragments(Mutex<Vec<Slot>>);
+pub(super) struct Fragments {
+    slots: Mutex<Slots>,
+}
 
 impl Fragments {
     pub fn read(&self, digest: &str, bytes: &[u8]) -> Result<Arc<Content>, String> {
-        let value = {
-            let mut slots = self.0.lock().map_err(|_| XML_ERROR)?;
-            let slot = if let Some(i) = slots.iter().position(|s| s.digest == digest) {
-                slots.remove(i)
-            } else {
-                // Незавершенные запросы ограничиваем отдельно от готовых документов.
-                if slots.iter().filter(|s| s.bytes.is_none()).count() >= SLOTS {
-                    if let Some(i) = slots.iter().position(|s| s.bytes.is_none()) {
-                        slots.remove(i);
-                    }
-                }
+        let value = self.slots.lock().map_err(|_| XML_ERROR)?.acquire(digest);
+        // Ждем чужой результат или разбираем XML сами, не удерживая блокировку.
+        value
+            .get_or_init(|| {
+                let mut result = Content::parse(bytes);
+                let size = result.as_mut().ok().map(Content::cache_bytes);
+                let retired = self
+                    .slots
+                    .lock()
+                    .map_err(|_| XML_ERROR)?
+                    .finish(&value, size);
+                // Последняя ссылка на большой документ может исчезнуть здесь,
+                // когда остальные запросы уже могут обращаться к кешу.
+                drop(retired);
+                result.map(Arc::new)
+            })
+            .clone()
+    }
+}
+
+// Порядок от самого давнего обращения к последнему. Разбор может
+// завершиться в другом порядке, поэтому finish не переставляет записи.
+#[derive(Default)]
+struct Slots {
+    entries: Vec<Slot>,
+}
+
+impl Slots {
+    fn acquire(&mut self, digest: &str) -> Shared {
+        let slot = match self.entries.iter().position(|s| s.digest == digest) {
+            Some(i) => self.entries.remove(i),
+            None => {
+                self.make_room_for_pending();
                 Slot {
                     digest: digest.into(),
                     value: Shared::default(),
                     bytes: None,
                 }
-            };
-            let value = Arc::clone(&slot.value);
-            slots.push(slot);
-            value
+            }
         };
+        let value = Arc::clone(&slot.value);
+        self.entries.push(slot);
         value
-            .get_or_init(|| {
-                let mut result = Content::parse(bytes);
-                let size = result.as_mut().ok().map(Content::cache_bytes);
-                self.finish(&value, size)?;
-                result.map(Arc::new)
-            })
-            .clone()
     }
 
-    fn finish(&self, value: &Shared, size: Option<usize>) -> Result<(), String> {
-        // Освобождаем вытесненные документы после снятия блокировки.
-        let mut retired = Vec::new();
-        let mut slots = self.0.lock().map_err(|_| XML_ERROR)?;
-        let Some(i) = slots.iter().position(|s| Arc::ptr_eq(&s.value, value)) else {
-            return Ok(());
+    // Всплеск запросов не должен вытеснять уже открытые рукописи.
+    fn make_room_for_pending(&mut self) {
+        let pending = self.entries.iter().filter(|s| s.bytes.is_none()).count();
+        if pending >= SLOTS {
+            if let Some(i) = self.entries.iter().position(|s| s.bytes.is_none()) {
+                self.entries.remove(i);
+            }
+        }
+    }
+
+    fn finish(&mut self, value: &Shared, size: Option<usize>) -> Vec<Slot> {
+        // По тому же хешу уже мог начаться новый разбор. Запоздалый
+        // результат возвращается вызвавшему коду, но не попадает в кеш.
+        let Some(i) = self
+            .entries
+            .iter()
+            .position(|s| Arc::ptr_eq(&s.value, value))
+        else {
+            return Vec::new();
         };
         let Some(bytes) = size.filter(|&n| n <= MAX_BYTES) else {
-            slots.remove(i);
-            return Ok(());
+            self.entries.remove(i);
+            return Vec::new();
         };
-        slots[i].bytes = Some(bytes);
-        let mut total: usize = slots.iter().filter_map(|s| s.bytes).sum();
-        let mut count = slots.iter().filter(|s| s.bytes.is_some()).count();
+        self.entries[i].bytes = Some(bytes);
+        self.evict_excess()
+    }
+
+    fn evict_excess(&mut self) -> Vec<Slot> {
+        let mut retired = Vec::new();
+        let ready = self.entries.iter().filter_map(|s| s.bytes);
+        let mut count = ready.clone().count();
+        let mut total: usize = ready.sum();
         while count > SLOTS || total > BUDGET {
-            let Some((i, n)) = slots
+            let Some((i, bytes)) = self
+                .entries
                 .iter()
                 .enumerate()
-                .find_map(|(i, s)| s.bytes.map(|n| (i, n)))
+                .find_map(|(i, s)| s.bytes.map(|bytes| (i, bytes)))
             else {
                 break;
             };
-            retired.push(slots.remove(i));
+            retired.push(self.entries.remove(i));
             count -= 1;
-            total -= n;
+            total -= bytes;
         }
-        drop(slots);
-        drop(retired);
-        Ok(())
+        retired
     }
 }
 
@@ -253,25 +209,59 @@ mod tests {
 
     #[test]
     fn budget_expires_oldest_ready_entry_only_when_exceeded() {
-        let cache = Fragments::default();
-        for key in ["a", "b", "c", "d", "e"] {
-            let value = Shared::default();
-            cache.0.lock().unwrap().push(Slot {
-                digest: key.into(),
-                value: value.clone(),
-                bytes: None,
-            });
-            cache
-                .finish(&value, Some(if key == "e" { 1 } else { MAX_BYTES }))
-                .unwrap();
-            if key == "d" {
-                assert_eq!(cache.0.lock().unwrap().len(), 4);
-            }
+        let mut slots = Slots::default();
+        for key in ["a", "b", "c", "d"] {
+            let value = slots.acquire(key);
+            assert!(slots.finish(&value, Some(MAX_BYTES)).is_empty());
         }
-        let slots = cache.0.lock().unwrap();
+        let extra = slots.acquire("e");
+        let retired = slots.finish(&extra, Some(1));
+        assert_eq!(retired.len(), 1);
+        assert_eq!(retired[0].digest, "a");
         assert_eq!(
-            slots.iter().map(|s| s.digest.as_str()).collect::<Vec<_>>(),
+            slots
+                .entries
+                .iter()
+                .map(|s| s.digest.as_str())
+                .collect::<Vec<_>>(),
             ["b", "c", "d", "e"]
         );
+    }
+
+    #[test]
+    fn late_completion_cannot_replace_a_new_request_for_the_same_digest() {
+        let mut slots = Slots::default();
+        let ready = slots.acquire("ready");
+        slots.finish(&ready, Some(1));
+        let old = slots.acquire("slow");
+        for i in 0..SLOTS {
+            slots.acquire(&i.to_string());
+        }
+        let new = slots.acquire("slow");
+        assert!(!Arc::ptr_eq(&old, &new));
+        slots.finish(&old, None);
+        assert!(Arc::ptr_eq(&new, &slots.acquire("slow")));
+        assert!(Arc::ptr_eq(&ready, &slots.acquire("ready")));
+        assert_eq!(slots.entries.len(), SLOTS + 1);
+    }
+
+    #[test]
+    fn compaction_preserves_nested_note_text() {
+        let mut content = Content::parse(XML).unwrap();
+        let mut text = String::with_capacity(MAX_BYTES + 1);
+        text.push_str("Ḫattuša");
+        let note = Part {
+            k: dto::PartKind::Note,
+            t: "1".into(),
+            note: Some(vec![vec![Part {
+                k: dto::PartKind::Syl,
+                t: text,
+                note: None,
+            }]]),
+        };
+        content.notes = Arc::new(vec![note]);
+        assert!(content.heap_bytes() > MAX_BYTES);
+        assert!(content.cache_bytes() <= MAX_BYTES);
+        assert_eq!(content.notes[0].note.as_ref().unwrap()[0][0].t, "Ḫattuša");
     }
 }
