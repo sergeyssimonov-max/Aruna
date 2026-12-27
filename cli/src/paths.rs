@@ -2,13 +2,51 @@
 
 use crate::error::{ArunaError, Result};
 use std::fs::File;
-use std::io::Write;
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
 /// Inventory of an unidentified local archive or a previously unversioned package.
 pub const OUTPUT_FILE_NAME: &str = "TLHdig.html";
 /// Historical inventory still opened in place during migration.
 pub const LEGACY_INVENTORY: &str = "TLHdig_Beta_0.3.html";
+
+/// Read a regular file into reusable storage. Supply the result of
+/// `symlink_metadata` for this path so links and pipes are rejected before open.
+/// A short read or even one byte beyond the observed size invalidates the result.
+pub fn read_regular_into(
+    path: &Path,
+    metadata: &std::fs::Metadata,
+    limit: u64,
+    bytes: &mut Vec<u8>,
+) -> io::Result<()> {
+    bytes.clear();
+    let size = metadata.len();
+    let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    if !metadata.is_file() || size > limit {
+        return Err(invalid());
+    }
+    let bound = size.checked_add(1).ok_or_else(invalid)?;
+    // Keep room for a slightly larger edition without keeping two large
+    // allocations alive. Small files keep their exact size.
+    const MIB: u64 = 1024 * 1024;
+    let reserve = if size >= MIB {
+        size.checked_next_multiple_of(MIB)
+            .unwrap_or(size)
+            .min(limit)
+    } else {
+        size
+    };
+    let capacity =
+        usize::try_from(reserve.checked_add(1).ok_or_else(invalid)?).map_err(|_| invalid())?;
+    bytes
+        .try_reserve_exact(capacity)
+        .map_err(|_| io::ErrorKind::OutOfMemory)?;
+    File::open(path)?.take(bound).read_to_end(bytes)?;
+    if bytes.len() as u64 != size {
+        return Err(invalid());
+    }
+    Ok(())
+}
 
 /// Resolve the standalone inventory inside the downloads directory.
 pub(crate) fn output_html_path() -> Result<PathBuf> {
@@ -207,6 +245,55 @@ pub fn ensure_output_parent(path: &std::path::Path) -> Result<()> {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn neighbouring_large_files_reuse_one_allocation_and_keep_their_own_bounds() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("manifest.json");
+        let file = File::create(&path).unwrap();
+        let mut bytes = Vec::new();
+        const MIB: u64 = 1024 * 1024;
+        let limit = MIB + 512;
+        file.set_len(MIB + 100).unwrap();
+        let first = path.symlink_metadata().unwrap();
+        read_regular_into(&path, &first, limit, &mut bytes).unwrap();
+        let capacity = bytes.capacity();
+        assert_eq!(bytes.len() as u64, MIB + 100);
+        assert!(capacity as u64 > limit);
+        file.set_len(limit).unwrap();
+        assert!(read_regular_into(&path, &first, limit, &mut bytes).is_err());
+        let next = path.symlink_metadata().unwrap();
+        read_regular_into(&path, &next, limit, &mut bytes).unwrap();
+        assert_eq!(bytes.capacity(), capacity);
+        assert_eq!(bytes.len() as u64, limit);
+    }
+
+    #[test]
+    fn bounded_reads_reuse_capacity_and_reject_a_changed_size() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("manifest.json");
+        let mut bytes = Vec::new();
+        std::fs::write(&file, b"abcd").unwrap();
+        let meta = file.symlink_metadata().unwrap();
+        read_regular_into(&file, &meta, 4, &mut bytes).unwrap();
+        assert_eq!(bytes, b"abcd");
+        let capacity = bytes.capacity();
+        assert!(read_regular_into(&file, &meta, 3, &mut bytes).is_err());
+        for changed in ["abcde", "ab"] {
+            std::fs::write(&file, changed).unwrap();
+            assert!(read_regular_into(&file, &meta, 64, &mut bytes).is_err());
+        }
+        let current = file.symlink_metadata().unwrap();
+        read_regular_into(&file, &current, 2, &mut bytes).unwrap();
+        assert_eq!(bytes, b"ab");
+        assert_eq!(bytes.capacity(), capacity);
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        assert!(
+            read_regular_into(&link, &link.symlink_metadata().unwrap(), 64, &mut bytes).is_err()
+        );
+        assert!(bytes.is_empty());
+    }
 
     /// The maker and the reader of a scratch name agree, and keep agreeing.
     ///

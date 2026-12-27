@@ -18,6 +18,31 @@ fn future(bytes: &[u8]) -> Edition {
 }
 
 #[test]
+fn edition_scan_reuses_storage_but_never_the_previous_manifest() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(crate::export::MANIFEST);
+    let mut buffer = Vec::new();
+    let mut scan = || installed_in(dir.path(), crate::export::LEGACY_PACKAGE, &mut buffer);
+    assert_eq!(scan().unwrap(), None);
+    let edition = reference().unwrap();
+    fs::write(
+        &path,
+        json!({"source": {"archive_md5": edition.md5, "zenodo": &edition}, "padding": "x".repeat(4096)}).to_string(),
+    )
+    .unwrap();
+    assert_eq!(scan().unwrap(), Some(edition));
+    fs::write(&path, "{}").unwrap();
+    assert_eq!(scan().unwrap(), None);
+    fs::write(&path, "{} garbage").unwrap();
+    assert!(scan().is_err());
+    fs::File::create(&path)
+        .unwrap()
+        .set_len(crate::export::validate::MAX_MANIFEST + 1)
+        .unwrap();
+    assert!(scan().is_err());
+}
+
+#[test]
 fn the_two_deposits_are_editions_of_the_same_collection_and_their_references_are_distinct() {
     let old = Edition::parse(BETA03).unwrap();
     let new = reference().unwrap();

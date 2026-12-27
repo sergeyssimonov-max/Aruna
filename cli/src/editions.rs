@@ -415,16 +415,19 @@ pub(crate) struct Source {
 
 /// Existing packages without an edition field can still be identified by their actual archive digest.
 pub(crate) fn installed(root: &Path) -> Result<Option<Edition>> {
-    installed_named(
-        root,
-        root.file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or_default(),
-    )
+    let name = root
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default();
+    installed_named(root, name)
 }
 
 // A saved package is verified before its original directory name is restored.
 pub(crate) fn installed_named(root: &Path, package_name: &str) -> Result<Option<Edition>> {
+    installed_in(root, package_name, &mut Vec::new())
+}
+
+fn installed_in(root: &Path, package_name: &str, bytes: &mut Vec<u8>) -> Result<Option<Edition>> {
     match fs::symlink_metadata(root) {
         Ok(m) if !m.is_dir() => return Err(EditionIssue::Installed.into()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -437,13 +440,12 @@ pub(crate) fn installed_named(root: &Path, package_name: &str) -> Result<Option<
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(ArunaError::io(&path)(e)),
     };
-    if !meta.is_file() || meta.len() > crate::export::validate::MAX_MANIFEST {
-        return Err(EditionIssue::Installed.into());
-    }
-    let f = fs::File::open(&path).map_err(ArunaError::io(&path))?;
-    let reader = std::io::BufReader::new(f.take(crate::export::validate::MAX_MANIFEST + 1));
-    let Manifest { source } =
-        serde_json::from_reader(reader).map_err(|_| EditionIssue::Installed)?;
+    crate::paths::read_regular_into(&path, &meta, crate::export::validate::MAX_MANIFEST, bytes)
+        .map_err(|err| match err.kind() {
+            std::io::ErrorKind::InvalidData => ArunaError::from(EditionIssue::Installed),
+            _ => ArunaError::io(&path)(err),
+        })?;
+    let Manifest { source } = serde_json::from_slice(bytes).map_err(|_| EditionIssue::Installed)?;
     resolve_installed_source(source, package_name)
 }
 
@@ -678,14 +680,17 @@ pub fn library_paths(parent: &Path) -> Result<(PathBuf, PathBuf)> {
 pub(crate) fn select_library(parent: &Path) -> Result<(PathBuf, Option<Edition>)> {
     let current = parent.join(crate::export::PACKAGE);
     let legacy = parent.join(crate::export::LEGACY_PACKAGE);
-    let fallback = if !current.join(crate::paths::OUTPUT_FILE_NAME).is_file()
+    let (fallback, name) = if !current.join(crate::paths::OUTPUT_FILE_NAME).is_file()
         && legacy.join(crate::paths::LEGACY_INVENTORY).is_file()
     {
-        legacy
+        (legacy, crate::export::LEGACY_PACKAGE)
     } else {
-        current
+        (current, crate::export::PACKAGE)
     };
-    let edition = installed(&fallback)?;
+    // Only the source fields survive this scan. Reuse one buffer across editions
+    // and release it before the reader constructs its document index.
+    let mut bytes = Vec::new();
+    let edition = installed_in(&fallback, name, &mut bytes)?;
     let mut rank = edition
         .as_ref()
         .map_or((0, 0, 0), |old| (old.index, 0, old.record));
@@ -710,7 +715,7 @@ pub(crate) fn select_library(parent: &Path) -> Result<(PathBuf, Option<Edition>)
             if !fs::symlink_metadata(path.join(inventory_name(&path))).is_ok_and(|m| m.is_file()) {
                 continue;
             }
-            if let Some(e) = installed(&path)? {
+            if let Some(e) = installed_in(&path, name, &mut bytes)? {
                 // Prefer the current spelling over an earlier index-based name for the same edition.
                 let Some(spelling) = e.folder_rank(name) else {
                     continue;

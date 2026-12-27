@@ -32,10 +32,8 @@ pub(super) const MAX_DEPTH: u32 = 4;
 /// manuscripts; a file at this size is not an inventory this program wrote.
 const MAX_INVENTORY: u64 = 256 * 1024 * 1024;
 
-/// The most a manifest may be. The real one is 8.3 MiB; the same reasoning as
-/// [`MAX_INVENTORY`], and the same defence against being pointed at a file this
-/// program did not write.
-pub(crate) const MAX_MANIFEST: u64 = 64 * 1024 * 1024;
+/// Manifest size limit shared by package validation, edition selection and the reader.
+pub const MAX_MANIFEST: u64 = 64 * 1024 * 1024;
 
 /// Read the inventory, refusing one too large to be one.
 ///

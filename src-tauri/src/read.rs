@@ -75,7 +75,7 @@ pub(crate) fn is_link(path: &std::path::Path) -> bool {
 }
 
 /// Предел манифеста совпадает с ограничением при проверке пакета в ядре.
-pub(crate) const MANIFEST_LIMIT: u64 = 64 * 1024 * 1024;
+pub(crate) use aruna::export::validate::MAX_MANIFEST as MANIFEST_LIMIT;
 
 // run.id воспроизводим. При пересборке с теми же входными данными он
 // не отличает старый каталог от нового. ctime учитывает и правку на месте
@@ -120,17 +120,10 @@ pub(crate) fn regular_size(path: &std::path::Path, limit: u64) -> Option<u64> {
 /// Для XML, PDF и манифеста действуют разные пределы, но одна политика
 /// чтения. Не принимаем укороченную копию или выросший во время чтения файл.
 pub(crate) fn read_regular(path: &std::path::Path, limit: u64) -> Option<Vec<u8>> {
-    use std::io::Read as _;
-    let size = regular_size(path, limit)?;
-    let bound = size.checked_add(1)?;
+    let meta = path.symlink_metadata().ok()?;
     let mut bytes = Vec::new();
-    bytes.try_reserve_exact(usize::try_from(bound).ok()?).ok()?;
-    std::fs::File::open(path)
-        .ok()?
-        .take(bound)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    (bytes.len() as u64 == size).then_some(bytes)
+    aruna::paths::read_regular_into(path, &meta, limit, &mut bytes).ok()?;
+    Some(bytes)
 }
 
 pub(crate) fn read_manifest(package: &std::path::Path) -> Option<String> {
