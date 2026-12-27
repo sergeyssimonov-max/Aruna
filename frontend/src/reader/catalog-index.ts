@@ -1,4 +1,4 @@
-import { fold } from './fold'
+import type { CatalogGroup } from './catalog-search'
 import type { CthNode, FragmentKey, FragmentRef } from './types'
 
 // Дерево неизменно в пределах открытого пакета. Индексируем только посещенные группы.
@@ -31,104 +31,12 @@ export class CatalogIndex {
   }
 }
 
-interface Group {
-  node: CthNode
-  fragments: FragmentRef[]
-}
-
-interface SearchGroup extends Group {
-  header: string
-}
-
-// Для ASCII достаточно сменить регистр. Сиглы почти всегда уникальны,
-// поэтому не сохраняем их вторую копию на весь срок жизни дерева.
-function normalized(value: string) {
-  return /[\u0080-\uffff]/.test(value) ? fold(value) : value.toLowerCase()
-}
-
-// Ввод однострочный. Каждое поле проверяем отдельно, варианты имени
-// редактора образуют одну ячейку, как в HTML-описи.
-function fragmentMatcher(query: string) {
-  // Повторяются языки, редакторы, корпуса и годы. Кеш живет один запрос.
-  const matches = new Map<string, boolean>()
-  function field(value: string | null | undefined) {
-    if (!value) return false
-    const known = matches.get(value)
-    if (known !== undefined) return known
-    const hit = normalized(value).includes(query)
-    if (matches.size < 256) matches.set(value, hit)
-    return hit
-  }
-  return (ref: FragmentRef) =>
-    normalized(ref.label).includes(query) ||
-    field(ref.detail) ||
-    field(ref.lang) ||
-    field(ref.corpus) ||
-    field(ref.editorAliases.length ? [ref.editor, ...ref.editorAliases].join(' ') : ref.editor) ||
-    field(ref.year)
-}
-
-// Ищем код языка, исключая совпадения с названиями вроде Ḫattušili.
-function hatticGroups(tree: CthNode[]): Group[] {
-  const result: Group[] = []
-  for (const node of tree) {
-    const fragments = node.fragments.filter((ref) =>
-      ref.lang?.toLowerCase().split(', ').includes('hat'),
-    )
-    if (fragments.length) result.push({ node, fragments })
-  }
-  return result
-}
-
-export function catalogSearch(tree: CthNode[]) {
-  const all = tree.map((node) => ({ node, fragments: node.fragments }))
-  const index: SearchGroup[] = tree.map((node) => {
-    const { cth, name } = node
-    const ascii = name.replace(/[ᵃ₀-₉]/g, (c) => c.normalize('NFKD'))
-    return { node, fragments: node.fragments, header: fold(`CTH ${cth}\n${name}\n${ascii}`) }
-  })
-  let previous = ''
-  let candidates = index
-  let hattic: Group[] | undefined
-  return (query: string): Group[] => {
-    if (!query) {
-      previous = ''
-      candidates = index
-      return all
-    }
-    // У Hat отдельный кеш. Продолжение ввода до Hattu снова ищет по всем полям.
-    if (query === 'hat') {
-      hattic ??= hatticGroups(tree)
-      return hattic
-    }
-
-    const matches = fragmentMatcher(query)
-    // Если новый заголовок совпал, он совпадал и с подстрокой.
-    // Поэтому при уточнении достаточно прежних результатов даже внутри группы.
-    const pool = previous && query.includes(previous) ? candidates : index
-    const matched: SearchGroup[] = []
-    const result: Group[] = []
-    for (const group of pool) {
-      const fragments = group.header.includes(query)
-        ? group.fragments
-        : group.fragments.filter(matches)
-      if (fragments.length) {
-        result.push({ node: group.node, fragments })
-        matched.push({ node: group.node, header: group.header, fragments })
-      }
-    }
-    previous = query
-    candidates = matched
-    return result
-  }
-}
-
 export type Row =
   | { kind: 'cth'; node: CthNode; open: boolean; shown: number }
   | { kind: 'frag'; node: CthNode; frag: FragmentRef; parent: number }
 
 // Храним смещения заголовков. Строки рукописей создаем только для видимой части.
-export function catalogRows(groups: Group[], expanded: (cth: number) => boolean) {
+export function catalogRows(groups: CatalogGroup[], expanded: (cth: number) => boolean) {
   let length = 0
   const sections = groups.map(({ node, fragments }) => {
     const start = length

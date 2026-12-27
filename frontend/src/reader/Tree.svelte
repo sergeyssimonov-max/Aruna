@@ -2,10 +2,11 @@
   import { tick } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import type { TreeState } from './session'
-  import { fold } from './fold'
+  import { searchQuery } from '../search-text'
   import type { CthNode, FragmentKey } from './types'
 
-  import { catalogRows, catalogSearch, type Row } from './catalog-index'
+  import { catalogRows, type Row } from './catalog-index'
+  import { catalogSearch } from './catalog-search'
 
   interface Props {
     tree: CthNode[]
@@ -32,10 +33,13 @@
   let viewport: HTMLDivElement | undefined = $state()
 
   const lookup = $derived(catalogSearch(tree))
-  const q = $derived(fold(query.trim()))
-  const matches = $derived(lookup(q))
+  const normalizedQuery = $derived(searchQuery(query))
+  const searching = $derived(normalizedQuery !== '')
+  const matches = $derived(lookup(normalizedQuery))
   const count = $derived(matches.reduce((sum, group) => sum + group.fragments.length, 0))
-  const rows = $derived(catalogRows(matches, (cth) => (q ? !folded.has(cth) : open.has(cth))))
+  const rows = $derived(
+    catalogRows(matches, (cth) => (searching ? !folded.has(cth) : open.has(cth))),
+  )
 
   const moreBelow = $derived(height > 0 && rows.length * ROW > scrollTop + height + 0.5)
   const topRow = $derived(Math.max(0, Math.floor(scrollTop / ROW)))
@@ -59,7 +63,7 @@
     const row = rows.at(index)
     if (row?.kind !== 'cth') return
     if (index === pinned) setScroll(index * ROW)
-    const set = q ? folded : open
+    const set = searching ? folded : open
     if (set.has(row.node.cth)) set.delete(row.node.cth)
     else set.add(row.node.cth)
     cursor = index
@@ -67,7 +71,7 @@
   }
 
   export function collapseAll() {
-    if (q) {
+    if (searching) {
       for (const { node } of matches) folded.add(node.cth)
     } else open.clear()
     cursor = 0
@@ -114,7 +118,7 @@
     folded.clear()
     if (selected) open.add(selected.cth)
     await tick()
-    if (!input || q) return
+    if (!input || searching) return
     const index = rows.position(selected)
     cursor = Math.max(0, index)
     setScroll(Math.max(0, cursor * ROW - Math.max(ROW, height / 2)))
@@ -124,7 +128,7 @@
   function search(value: string) {
     query = value
     folded.clear()
-    if (!q) {
+    if (!searching) {
       void revealSelected()
       return
     }
@@ -209,7 +213,7 @@
         }
       }}
     />
-    {#if q}
+    {#if searching}
       <output class="count">Найдено рукописей – {count}</output>
     {/if}
     <button

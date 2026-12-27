@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { CatalogIndex, catalogRows, catalogSearch } from './catalog-index'
+import { CatalogIndex, catalogRows } from './catalog-index'
+import { catalogSearch } from './catalog-search'
 import { resolvePlace, type Place } from './session'
 import type { CthNode } from './types'
 

@@ -1,14 +1,4 @@
-/**
- * What the inventory's controls do, driven against a document in the shape the
- * Rust renderer writes.
- *
- * The script had no tests of its own while it was a hand-written file inside
- * the crate: what little held it were assertions in `cli/src/html.rs` that the
- * text `EDITOR_ALIASES` appeared somewhere in the page. Every bug named in the
- * comments of `filter.ts` — the ordinal being searched, the tally running into
- * the label, `ds` matching `CHDS` — was found by reading the corpus, and each
- * one has a test here now.
- */
+// Проверяем поиск и сворачивание на тех же шаблонах, которые встраивает Rust.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import documentHtml from '../../../cli/src/generated/document.html?raw'
 import inventoryBodyHtml from '../../../cli/src/generated/inventory_body.html?raw'
@@ -27,18 +17,6 @@ interface Row {
   year?: string
 }
 
-/**
- * The document is built from the very artifacts the crate compiles in.
- *
- * This file used to write the markup out by hand, which made it a second
- * description of a table that already had one — the thing this project keeps
- * paying for. Since the markup moved to `Document.svelte` and its fragments,
- * the artifacts in `cli/src/generated/` are the shape the renderer writes, and
- * a test that says it drives "a document in the shape the renderer writes" can
- * simply use them. A fragment renamed, a cell reordered or a class dropped now
- * shows up here as a failing test rather than as a fixture quietly describing a
- * page that no longer exists.
- */
 const artifact = (text: string) => text.replace(/\n+$/, '')
 
 /**
@@ -331,6 +309,25 @@ describe('folding', () => {
       { label: 'CTH 2', rows: [{ siglum: 'KUB 2.1' }, { siglum: 'KUB 2.2' }] },
     ])
     attachInventoryFilter(document)
+  })
+
+  it('выбирает действие общей кнопки по состоянию групп независимо от подписи', () => {
+    foldAll().textContent = 'Свернуть все'
+    foldAll().click()
+    expect(shown()).toHaveLength(0)
+    expect(foldAll().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('при сворачивании одной группы не обходит строки другой', () => {
+    type('Hit')
+    const read = vi.spyOn(items()[1], 'hidden', 'get')
+    try {
+      headings()[0].querySelector('button')!.click()
+      expect(read).not.toHaveBeenCalled()
+      expect(hint().textContent).toBe('Match: 3 · 2 shown')
+    } finally {
+      read.mockRestore()
+    }
   })
 
   it('folds one group from its heading and opens it again', () => {
