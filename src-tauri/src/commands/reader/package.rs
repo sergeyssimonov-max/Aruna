@@ -1,7 +1,7 @@
 //! Снимок одного издания. Структуры манифеста существуют только при чтении,
 //! дерево и открытие рукописей используют один и тот же индекс групп.
 use super::dto::{Cth, CthNode, FragmentMeta, FragmentRef};
-use super::fragments::Fragments;
+use super::{fragments::Fragments, ReaderError, ReaderResult};
 use crate::read::read_manifest;
 use aruna::{
     cth_titles::{title_text, Catalog, Match},
@@ -16,10 +16,6 @@ use std::{
     sync::OnceLock,
 };
 
-const BAD_PACKAGE: &str = "Не удалось прочитать каталог библиотеки.";
-const NOT_FOUND: &str = "Рукопись не найдена в этом издании.";
-const STALE_KEY: &str = "Библиотека изменилась. Откройте ее заново и выберите рукопись.";
-
 #[cfg(unix)]
 mod cache;
 mod details;
@@ -27,9 +23,9 @@ mod files;
 
 pub(super) fn with_package<T>(
     root: &Path,
-    read: impl FnOnce(&Package) -> Result<T, String>,
-) -> Result<T, String> {
-    crate::read::named_package(root).map_err(|_| BAD_PACKAGE)?;
+    read: impl FnOnce(&Package) -> ReaderResult<T>,
+) -> ReaderResult<T> {
+    crate::read::named_package(root).map_err(|_| ReaderError::Package)?;
     #[cfg(unix)]
     {
         static CACHE: cache::Cache = cache::Cache::new();
@@ -109,13 +105,13 @@ pub(super) fn title(cth: &Cth) -> String {
 }
 
 impl Package {
-    fn read(root: &Path) -> Result<Self, String> {
-        let json = read_manifest(root).ok_or(BAD_PACKAGE)?;
-        let manifest: Manifest = serde_json::from_str(&json).map_err(|_| BAD_PACKAGE)?;
+    fn read(root: &Path) -> ReaderResult<Self> {
+        let json = read_manifest(root).ok_or(ReaderError::Package)?;
+        let manifest: Manifest = serde_json::from_str(&json).map_err(|_| ReaderError::Package)?;
         if root.file_name().and_then(|n| n.to_str()) != Some(&manifest.package)
             || manifest.run.id.is_empty()
         {
-            return Err(BAD_PACKAGE.into());
+            return Err(ReaderError::Package);
         }
         let mut groups = Vec::with_capacity(manifest.groups.len());
         let mut by_cth = HashMap::with_capacity(manifest.groups.len());
@@ -127,7 +123,7 @@ impl Package {
             let cth = parse_cth(&label)?;
             // Два одинаковых CTH дали бы одинаковые ключи разным строкам дерева.
             if by_cth.insert(cth.clone(), groups.len()).is_some() {
-                return Err(BAD_PACKAGE.into());
+                return Err(ReaderError::Package);
             }
             details::prepare(&mut documents);
             groups.push(Group {
@@ -144,15 +140,15 @@ impl Package {
         })
     }
 
-    pub fn tree(&self) -> Result<Vec<CthNode>, String> {
+    pub fn tree(&self) -> ReaderResult<Vec<CthNode>> {
         self.groups
             .iter()
             .map(|group| group.node(&self.run_id))
             .collect()
     }
 
-    pub fn find(&self, cth: &Cth, id: &str) -> Result<&Entry, String> {
-        let index = *self.by_cth.get(cth).ok_or(NOT_FOUND)?;
+    pub fn find(&self, cth: &Cth, id: &str) -> ReaderResult<&Entry> {
+        let index = *self.by_cth.get(cth).ok_or(ReaderError::NotFound)?;
         self.groups[index].find(&self.run_id, id)
     }
 }
@@ -163,7 +159,7 @@ impl Group {
         format!("{run_id}:{}:", self.cth)
     }
 
-    fn node(&self, run_id: &str) -> Result<CthNode, String> {
+    fn node(&self, run_id: &str) -> ReaderResult<CthNode> {
         let prefix = self.key_prefix(run_id);
         let mut fragments = Vec::with_capacity(self.documents.len());
         for (i, doc) in self.documents.iter().enumerate() {
@@ -177,39 +173,39 @@ impl Group {
         })
     }
 
-    fn find(&self, run_id: &str, id: &str) -> Result<&Entry, String> {
+    fn find(&self, run_id: &str, id: &str) -> ReaderResult<&Entry> {
         let (index, identity) = id
             .strip_prefix(&self.key_prefix(run_id))
             .and_then(|s| s.split_once('@'))
-            .ok_or(NOT_FOUND)?;
-        let index = index.parse::<usize>().map_err(|_| NOT_FOUND)?;
-        let entry = self.documents.get(index).ok_or(NOT_FOUND)?;
+            .ok_or(ReaderError::NotFound)?;
+        let index = index.parse::<usize>().map_err(|_| ReaderError::NotFound)?;
+        let entry = self.documents.get(index).ok_or(ReaderError::NotFound)?;
         if entry.identity()? != identity {
-            return Err(STALE_KEY.into());
+            return Err(ReaderError::StaleKey);
         }
         if entry.file.parent() != Some(self.directory.as_path())
             || entry.file.extension().is_none_or(|ext| ext != "xml")
         {
-            return Err(BAD_PACKAGE.into());
+            return Err(ReaderError::Package);
         }
         Ok(entry)
     }
 }
 
-fn parse_cth(label: &str) -> Result<Cth, String> {
+fn parse_cth(label: &str) -> ReaderResult<Cth> {
     if label == MISSING {
         return Ok(Cth::Code(MISSING.into()));
     }
-    let code = label.strip_prefix("CTH ").ok_or(BAD_PACKAGE)?;
+    let code = label.strip_prefix("CTH ").ok_or(ReaderError::Package)?;
     if code.is_empty() || code.trim() != code || code.contains(char::is_control) {
-        return Err(BAD_PACKAGE.into());
+        return Err(ReaderError::Package);
     }
     // parse_cth_num дает ключ сортировки, но потерял бы индекс группы.
     if code.bytes().all(|b| b.is_ascii_digit()) {
         return code
             .parse()
             .map(Cth::Number)
-            .map_err(|_| BAD_PACKAGE.into());
+            .map_err(|_| ReaderError::Package);
     }
     Ok(Cth::Code(code.into()))
 }
@@ -218,9 +214,9 @@ impl Entry {
     // Между выдачей дерева и следующим запросом пакет могут заменить
     // с тем же run.id. Совпадения позиции или одного XML недостаточно:
     // разные записи могут содержать одинаковый текст и вести к разным PDF.
-    fn identity(&self) -> Result<String, String> {
+    fn identity(&self) -> ReaderResult<String> {
         let fields = serde_json::to_vec(&(&self.siglum, &self.file, &self.sha256))
-            .map_err(|_| BAD_PACKAGE)?;
+            .map_err(|_| ReaderError::Package)?;
         Ok(aruna::sha256::sha256_hex(&fields))
     }
 

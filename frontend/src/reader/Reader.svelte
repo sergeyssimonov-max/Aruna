@@ -14,6 +14,7 @@
     onpdf: () => void
     savingPdf?: boolean
     windowApi?: WindowApi
+    onretry?: () => void
     onfail?: (message: string) => void
     active?: boolean
     secondary?: boolean
@@ -35,6 +36,7 @@
     onpdf,
     savingPdf = false,
     windowApi,
+    onretry,
     onfail,
     active = true,
     secondary = false,
@@ -91,6 +93,7 @@
       {doc}
       {siglum}
       {message}
+      {onretry}
       {onfail}
       {active}
       {secondary}

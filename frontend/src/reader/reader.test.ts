@@ -500,6 +500,56 @@ describe('ReaderScreen', () => {
     expect(await screen.findByText('Пакет не найден.')).toBeInTheDocument()
   })
 
+  it('повторяет чтение дерева один раз и только затем восстанавливает сеанс', async () => {
+    const pkg = '/library/retry'
+    const key = sessionKey(pkg)
+    const saved = JSON.stringify({ last, bookmarks: [last] })
+    localStorage.setItem(key, saved)
+    const entry = frag('new', { label: last.label, fingerprint: last.fingerprint })
+    let finish!: (data: CthNode[]) => void
+    const tree = vi
+      .fn<ReaderApi['tree']>()
+      .mockRejectedValueOnce(new Error('Ошибка чтения.'))
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+    const d = doc()
+    d.key = { cth: 1, id: entry.id }
+    const reader = {
+      ...api(),
+      tree,
+      fragment: vi.fn().mockResolvedValue(d),
+      menu: vi.fn().mockResolvedValue(vi.fn()),
+    }
+    const view = render(ReaderScreen, { pkg, api: reader })
+    const retry = await screen.findByRole('button', { name: 'Повторить загрузку дерева' })
+    retry.click()
+    retry.click()
+    await tick()
+    expect(retry).not.toBeInTheDocument()
+    expect(tree).toHaveBeenCalledTimes(2)
+    window.dispatchEvent(new Event('pagehide'))
+    expect(localStorage.getItem(key)).toBe(saved)
+    finish([{ ...cths[0], fragments: [entry] }])
+    await screen.findByText(/Rs. · 2 \/ 2/)
+    expect(reader.fragment).toHaveBeenCalledOnce()
+    expect(reader.menu).toHaveBeenCalledOnce()
+    view.unmount()
+    expect(readSession(pkg).bookmarks).toEqual([last])
+  })
+
+  it('игнорирует ответ повторной загрузки после закрытия читалки', async () => {
+    let finish!: (data: CthNode[]) => void
+    const tree = vi
+      .fn<ReaderApi['tree']>()
+      .mockRejectedValueOnce('Нет доступа')
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+    const view = render(ReaderScreen, { pkg: '/closed', api: { ...api(), tree } })
+    await fireEvent.click(await screen.findByText('Повторить загрузку дерева'))
+    view.unmount()
+    finish(cths)
+    await tick()
+    expect(localStorage.getItem(sessionKey('/closed'))).toBeNull()
+  })
+
   it('не запускает таймер уведомления при отказе сохранения PDF после закрытия экрана', async () => {
     let refuse!: (error: Error) => void
     const saving = new Promise<void>((_, reject) => {

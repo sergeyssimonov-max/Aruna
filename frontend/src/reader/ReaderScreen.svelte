@@ -2,6 +2,7 @@
   import { onMount, tick, untrack } from 'svelte'
   import { theme, watchSystemTheme } from '../theme.svelte'
   import Reader from './Reader.svelte'
+  import { subscribeUntilClosed } from '../subscription'
   import ThemeToggle from './ThemeToggle.svelte'
   import Tree from './Tree.svelte'
   import type { Pane, Navigation } from './pane.svelte'
@@ -23,7 +24,7 @@
   const stored = untrack(() => loadSession(pkg))
   const saved = stored.session
   const panes = new Panels()
-  panes.active.message = 'Читаю корпус…'
+  let treeStatus = $state<'idle' | 'loading' | 'failed' | 'ready'>('idle')
   const panels = $derived(panes.items)
   const active = $derived(panes.active)
   let catalog: {
@@ -54,7 +55,6 @@
   // При широком дереве две панели могут оказаться тесными даже на большом экране.
   const stacked = $derived(width <= 1200 || (treeShown && width - treeWidth < 2 * minPaneWidth))
   let disposed = false
-  let ready = false
   let writer: ReturnType<typeof sessionWriter> | undefined
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -151,7 +151,7 @@
   }
 
   async function action(cmd: ReaderAction) {
-    if (!ready || dialog.open) return
+    if (disposed || treeStatus !== 'ready' || dialog.open) return
     switch (cmd) {
       case 'Both':
         active.mode = 'both'
@@ -225,7 +225,7 @@
 
     // Чтение и меню доступны и при отказе хранилища. Запись разрешаем
     // только после восстановления дерева и успешного обращения к хранилищу.
-    ready = true
+    treeStatus = 'ready'
     if (source.status === 'unavailable') {
       say('Хранилище недоступно. Место чтения и закладки не будут сохранены.')
       return
@@ -250,22 +250,29 @@
     if (save()) say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
   }
 
+  function openTree() {
+    if (disposed || treeStatus === 'loading' || treeStatus === 'ready') return
+    treeStatus = 'loading'
+    panes.active.message = 'Читаю корпус…'
+    void loadTree().catch((e: unknown) => {
+      if (disposed) return
+      panes.active.message = e instanceof Error ? e.message : String(e)
+      if (treeStatus === 'loading') treeStatus = 'failed'
+    })
+  }
+
   onMount(watchSystemTheme)
   onMount(() => {
-    let stop: (() => void) | undefined
-    void api
-      .menu?.((cmd) => void action(cmd))
-      .then((off) => {
-        if (disposed) off()
-        else stop = off
-      })
-      .catch(() => say('Не удалось подключить меню читалки.'))
-    void loadTree().catch((e: unknown) => {
-      if (!disposed) panes.active.message = e instanceof Error ? e.message : String(e)
-    })
+    const stop =
+      api.menu &&
+      subscribeUntilClosed<ReaderAction>(
+        api.menu.bind(api),
+        (cmd) => void action(cmd),
+        () => say('Не удалось подключить меню читалки.'),
+      )
+    openTree()
     return () => {
       save()
-      ready = false
       writer = undefined
       disposed = true
       stop?.()
@@ -347,6 +354,7 @@
           doc={pane.doc}
           revision={pane.revision}
           message={pane.message}
+          onretry={treeStatus === 'failed' ? openTree : undefined}
           {treeShown}
           ontree={toggleTree}
           onpdf={() => void pdf(pane)}

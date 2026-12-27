@@ -3,6 +3,37 @@ use aruna::sha256::sha256_hex;
 use serde_json::{json, to_value};
 use std::fs;
 
+const XML_ERROR: &str = "Не удалось прочитать разметку этой рукописи.";
+
+// Здесь важен и результат IPC после передачи задачи в пул блокирующих потоков.
+fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
+    tauri::async_runtime::block_on(super::corpus_tree(pkg))
+}
+
+fn corpus_fragment(pkg: String, cth: Cth, id: String) -> Result<FragmentDoc, String> {
+    tauri::async_runtime::block_on(super::corpus_fragment(pkg, cth, id))
+}
+
+#[test]
+fn tree_command_retries_the_same_directory_after_a_read_error() {
+    let (_dir, pkg) = fixture(FIXTURE);
+    let path = Path::new(&pkg).join("manifest.json");
+    let original = fs::read(&path).unwrap();
+    fs::write(&path, "{").unwrap();
+    assert_eq!(
+        corpus_tree(pkg.clone()).err().as_deref(),
+        Some("Не удалось прочитать каталог библиотеки.")
+    );
+    fs::write(&path, original).unwrap();
+    assert_eq!(corpus_tree(pkg.clone()).unwrap().len(), 1);
+    assert_eq!(
+        corpus_fragment(pkg, FIRST, "missing".into())
+            .err()
+            .as_deref(),
+        Some("Рукопись не найдена в этом издании.")
+    );
+}
+
 const FIRST: Cth = Cth::Number(1);
 const FIXTURE: &[u8] = include_bytes!("../../../../cli/fixtures/xml/valid/typical.xml");
 const PDF: &[u8] = b"%PDF-1.7\nfixture\n%%EOF\n";
@@ -266,13 +297,13 @@ fn save_pdf_copies_only_a_ready_pdf_and_respects_cancel() {
     assert_eq!(fs::read(target).unwrap(), PDF);
     assert_eq!(
         save_with(root, FIRST, &rows[1].id, |_| panic!()).unwrap_err(),
-        NO_PDF
+        ReaderError::NoPdf
     );
     fs::remove_file(root.join("CTH 1/test.pdf")).unwrap();
     assert!(!corpus_fragment(pkg.clone(), FIRST, id.clone()).unwrap().pdf);
     assert_eq!(
         save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
-        NO_PDF
+        ReaderError::NoPdf
     );
 }
 
@@ -289,7 +320,7 @@ fn incomplete_pdf_never_reaches_the_save_dialog() {
         fs::write(root.join("CTH 1/test.pdf"), broken).unwrap();
         assert_eq!(
             save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
-            NO_PDF
+            ReaderError::NoPdf
         );
     }
 }
@@ -304,7 +335,7 @@ fn failed_pdf_save_leaves_no_temporary_copy() {
     fs::create_dir_all(&target).unwrap();
     assert_eq!(
         save_with(root, FIRST, &id, |_| Ok(Some(target.clone()))).unwrap_err(),
-        SAVE_ERROR
+        ReaderError::Save
     );
     assert_eq!(fs::read_dir(output).unwrap().count(), 1);
     assert!(target.is_dir());
@@ -333,7 +364,7 @@ fn linked_group_is_not_read_or_copied() {
     assert!(corpus_fragment(pkg.clone(), FIRST, id.clone()).is_err());
     assert_eq!(
         save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
-        NO_PDF
+        ReaderError::NoPdf
     );
 }
 
@@ -593,7 +624,7 @@ fn pdf_is_checked_before_the_dialog_and_saved_from_the_same_snapshot() {
     fs::write(&xml, b"changed").unwrap();
     assert_eq!(
         save_with(root, FIRST, &id, |_| panic!()).unwrap_err(),
-        XML_ERROR
+        ReaderError::Xml
     );
     fs::write(xml, FIXTURE).unwrap();
     save_with(root, FIRST, &id, |_| {

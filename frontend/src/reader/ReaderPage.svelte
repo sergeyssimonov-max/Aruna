@@ -13,6 +13,7 @@
     doc: FragmentDoc | null
     siglum: string
     message: string
+    onretry?: () => void
     onfail?: (message: string) => void
     active: boolean
     secondary: boolean
@@ -27,6 +28,7 @@
     doc,
     siglum,
     message,
+    onretry,
     onfail,
     active,
     secondary,
@@ -278,8 +280,13 @@
           {/each}
         </article>
       {/key}
-    {:else if message}
-      <p class="empty">{message}</p>
+    {:else if message || onretry}
+      <div class="empty">
+        <p>{message}</p>
+        {#if onretry}
+          <button type="button" class="control" onclick={onretry}>Повторить загрузку дерева</button>
+        {/if}
+      </div>
     {/if}
   </div>
 </div>

@@ -9,24 +9,64 @@ use package::{with_package, Entry, Package};
 use std::path::{Path, PathBuf};
 use tauri_plugin_dialog::DialogExt;
 
-const XML_ERROR: &str = "Не удалось прочитать разметку этой рукописи.";
-const NO_PDF: &str = "Для этой рукописи нет готового PDF.";
-const SAVE_ERROR: &str = "Не удалось сохранить PDF.";
-
-#[tauri::command(async)]
-#[specta::specta]
-pub(super) fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
-    with_package(Path::new(&pkg), Package::tree)
+// Текст ошибки нужен только на границе IPC. Внутри снимка и кеша
+// передаем причину отказа, не выделяя строку для каждого ожидающего.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
+enum ReaderError {
+    #[error("Не удалось прочитать каталог библиотеки.")]
+    Package,
+    #[error("Рукопись не найдена в этом издании.")]
+    NotFound,
+    #[error("Библиотека изменилась. Откройте ее заново и выберите рукопись.")]
+    StaleKey,
+    #[error("Не удалось прочитать разметку этой рукописи.")]
+    Xml,
+    #[error("Для этой рукописи нет готового PDF.")]
+    NoPdf,
+    #[error("Не удалось сохранить PDF.")]
+    Save,
+    #[error("Выберите место за пределами библиотеки.")]
+    InsideLibrary,
 }
 
-#[tauri::command(async)]
+type ReaderResult<T> = Result<T, ReaderError>;
+
+// Файловое чтение, разбор и ожидание другого запроса в OnceLock
+// не должны занимать потоки, обслуживающие асинхронные команды окна.
+async fn blocking<T: Send + 'static>(
+    failure: ReaderError,
+    work: impl FnOnce() -> ReaderResult<T> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .unwrap_or(Err(failure))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 #[specta::specta]
-pub(super) fn corpus_fragment(pkg: String, cth: Cth, id: String) -> Result<FragmentDoc, String> {
-    let root = Path::new(&pkg);
-    with_package(root, |package| {
-        let entry = package.find(&cth, &id)?;
-        read_fragment(root, &package.fragments, entry, cth, id)
+pub(super) async fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
+    blocking(ReaderError::Package, move || {
+        with_package(Path::new(&pkg), Package::tree)
     })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(super) async fn corpus_fragment(
+    pkg: String,
+    cth: Cth,
+    id: String,
+) -> Result<FragmentDoc, String> {
+    blocking(ReaderError::Xml, move || {
+        let root = Path::new(&pkg);
+        with_package(root, |package| {
+            let entry = package.find(&cth, &id)?;
+            read_fragment(root, &package.fragments, entry, cth, id)
+        })
+    })
+    .await
 }
 
 fn read_fragment(
@@ -35,7 +75,7 @@ fn read_fragment(
     entry: &Entry,
     cth: Cth,
     id: String,
-) -> Result<FragmentDoc, String> {
+) -> ReaderResult<FragmentDoc> {
     let bytes = entry.verified_xml(root)?;
     let content = cache.read(&entry.sha256, &bytes)?;
     Ok(FragmentDoc {
@@ -64,27 +104,26 @@ pub(super) async fn save_pdf(
 ) -> Result<(), String> {
     // Диалог может оставаться открытым долго. Не занимаем рабочий
     // поток асинхронных команд, пока читатель выбирает файл.
-    tauri::async_runtime::spawn_blocking(move || {
+    blocking(ReaderError::Save, move || {
         save_with(Path::new(&pkg), cth, &id, |name| {
             app.dialog()
                 .file()
                 .add_filter("PDF", &["pdf"])
                 .set_file_name(name)
                 .blocking_save_file()
-                .map(|f| f.into_path().map_err(|_| SAVE_ERROR.to_owned()))
+                .map(|f| f.into_path().map_err(|_| ReaderError::Save))
                 .transpose()
         })
     })
     .await
-    .map_err(|_| SAVE_ERROR)?
 }
 
 fn save_with(
     root: &Path,
     cth: Cth,
     id: &str,
-    choose: impl FnOnce(&str) -> Result<Option<PathBuf>, String>,
-) -> Result<(), String> {
+    choose: impl FnOnce(&str) -> ReaderResult<Option<PathBuf>>,
+) -> ReaderResult<()> {
     // Пока читатель выбирает место, библиотеку могут пересобрать.
     let pdf = with_package(root, |package| package.find(&cth, id)?.pdf_snapshot(root))?;
     let Some(target) = choose(&pdf.name)? else {
@@ -93,9 +132,9 @@ fn save_with(
     let parent = target
         .parent()
         .and_then(|p| p.canonicalize().ok())
-        .ok_or(SAVE_ERROR)?;
-    if parent.starts_with(root.canonicalize().map_err(|_| SAVE_ERROR)?) {
-        return Err("Выберите место за пределами библиотеки.".into());
+        .ok_or(ReaderError::Save)?;
+    if parent.starts_with(root.canonicalize().map_err(|_| ReaderError::Save)?) {
+        return Err(ReaderError::InsideLibrary);
     }
     aruna::paths::write_atomic(&target, &pdf.bytes).map_err(|error| {
         // Исходный PDF остается в библиотеке, поэтому второй файл для
@@ -103,7 +142,7 @@ fn save_with(
         if let ArunaError::Replace { scratch, .. } = error {
             let _ = std::fs::remove_file(scratch);
         }
-        SAVE_ERROR.into()
+        ReaderError::Save
     })
 }
 

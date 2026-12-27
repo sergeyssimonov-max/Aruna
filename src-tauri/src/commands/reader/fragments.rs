@@ -4,7 +4,7 @@ mod memory;
 
 use super::{
     dto::{self, Page, Part},
-    reading, Document, XML_ERROR,
+    reading, Document, ReaderError, ReaderResult,
 };
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -19,12 +19,12 @@ pub(super) struct Content {
 }
 
 impl Content {
-    fn parse(bytes: &[u8]) -> Result<Self, String> {
-        let doc = Document::read(bytes).map_err(|_| XML_ERROR)?;
+    fn parse(bytes: &[u8]) -> ReaderResult<Self> {
+        let doc = Document::read(bytes).map_err(|_| ReaderError::Xml)?;
         let manuscript = reading::manuscript(&doc);
         let pages = dto::pages(manuscript.lines);
         if pages.is_empty() {
-            return Err(XML_ERROR.into());
+            return Err(ReaderError::Xml);
         }
         Ok(Self {
             pages: Arc::new(pages),
@@ -33,7 +33,7 @@ impl Content {
     }
 }
 
-type Shared = Arc<OnceLock<Result<Arc<Content>, String>>>;
+type Shared = Arc<OnceLock<ReaderResult<Arc<Content>>>>;
 
 struct Slot {
     digest: String,
@@ -48,8 +48,12 @@ pub(super) struct Fragments {
 }
 
 impl Fragments {
-    pub fn read(&self, digest: &str, bytes: &[u8]) -> Result<Arc<Content>, String> {
-        let value = self.slots.lock().map_err(|_| XML_ERROR)?.acquire(digest);
+    pub fn read(&self, digest: &str, bytes: &[u8]) -> ReaderResult<Arc<Content>> {
+        let value = self
+            .slots
+            .lock()
+            .map_err(|_| ReaderError::Xml)?
+            .acquire(digest);
         // Ждем чужой результат или разбираем XML сами, не удерживая блокировку.
         value
             .get_or_init(|| {
@@ -58,7 +62,7 @@ impl Fragments {
                 let retired = self
                     .slots
                     .lock()
-                    .map_err(|_| XML_ERROR)?
+                    .map_err(|_| ReaderError::Xml)?
                     .finish(&value, size);
                 // Последняя ссылка на большой документ может исчезнуть здесь,
                 // когда остальные запросы уже могут обращаться к кешу.

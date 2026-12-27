@@ -1,35 +1,22 @@
 import { explain } from './failure-text'
 import { open } from '@tauri-apps/plugin-dialog'
-import { commands, events } from './bindings'
+import { commands, events, type BuildProgress } from './bindings'
+import { subscribeUntilClosed } from './subscription'
 import type { WindowState } from './window-state.svelte'
 
 export function windowActions(state: WindowState) {
   let revision = 0
   function subscribe(): () => void {
-    let unlisten: (() => void) | null = null
-    // Подписка может вернуться уже после закрытия окна.
-    let gone = false
-
-    void events.buildProgress
-      .listen((event) => {
-        if (!gone) state.advance(event.payload)
-      })
-      .then((stop) => {
-        if (gone) {
-          stop()
-        } else {
-          unlisten = stop
-        }
-      })
-      .catch(() => {
-        if (!gone) state.trouble = 'Не удалось получать сообщения о ходе сборки.'
-      })
-
+    const stop = subscribeUntilClosed<BuildProgress>(
+      (deliver) => events.buildProgress.listen(({ payload }) => deliver(payload)),
+      (payload) => state.advance(payload),
+      () => {
+        state.trouble = 'Не удалось получать сообщения о ходе сборки.'
+      },
+    )
     return () => {
       revision++
-      gone = true
-      unlisten?.()
-      unlisten = null
+      stop()
     }
   }
 

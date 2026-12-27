@@ -1,7 +1,7 @@
 //! Доступ к файлам уже выбранной записи. Снимок каталога не гарантирует
 //! неизменность XML или PDF на диске.
 use super::{Entry, Pdf};
-use crate::commands::reader::{NO_PDF, XML_ERROR};
+use crate::commands::reader::{ReaderError, ReaderResult};
 use aruna::export::{naming, MAX_DOCUMENT};
 use std::path::{Path, PathBuf};
 
@@ -12,10 +12,10 @@ pub(in crate::commands::reader) struct PdfSnapshot {
 }
 
 impl Entry {
-    pub fn verified_xml(&self, root: &Path) -> Result<Vec<u8>, String> {
-        let bytes = read_file(&root.join(&self.file)).ok_or(XML_ERROR)?;
+    pub fn verified_xml(&self, root: &Path) -> ReaderResult<Vec<u8>> {
+        let bytes = read_file(&root.join(&self.file)).ok_or(ReaderError::Xml)?;
         if aruna::sha256::sha256_hex(&bytes) != self.sha256 {
-            return Err(XML_ERROR.into());
+            return Err(ReaderError::Xml);
         }
         Ok(bytes)
     }
@@ -25,15 +25,18 @@ impl Entry {
         self.pdf_path(root).is_some()
     }
 
-    pub fn pdf_snapshot(&self, root: &Path) -> Result<PdfSnapshot, String> {
-        let path = self.pdf_path(root).ok_or(NO_PDF)?;
+    pub fn pdf_snapshot(&self, root: &Path) -> ReaderResult<PdfSnapshot> {
+        let path = self.pdf_path(root).ok_or(ReaderError::NoPdf)?;
         // После открытия листа XML мог измениться. Снова проверяем его
         // по той же записи манифеста, из которой взяли путь к PDF.
         self.verified_xml(root)?;
         let bytes = read_file(&path)
             .filter(|b| b.starts_with(b"%PDF-") && b.trim_ascii_end().ends_with(b"%%EOF"))
-            .ok_or(NO_PDF)?;
-        let name = path.file_name().and_then(|n| n.to_str()).ok_or(NO_PDF)?;
+            .ok_or(ReaderError::NoPdf)?;
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or(ReaderError::NoPdf)?;
         Ok(PdfSnapshot {
             name: name.to_owned(),
             bytes,

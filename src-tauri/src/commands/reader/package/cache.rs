@@ -1,6 +1,6 @@
 //! Один индекс на читалку. Параллельные запросы к одной версии ждут только
 //! первого разбора. Замок слота не удерживается при чтении файлов и разборе XML.
-use super::{Package, BAD_PACKAGE};
+use super::{Package, ReaderError, ReaderResult};
 use crate::read::PackageStamp as Stamp;
 use std::{
     path::{Path, PathBuf},
@@ -12,7 +12,7 @@ pub(super) struct Cache(Mutex<Option<Arc<Snapshot>>>);
 struct Snapshot {
     root: PathBuf,
     stamp: Stamp,
-    package: OnceLock<Result<Package, String>>,
+    package: OnceLock<ReaderResult<Package>>,
 }
 
 impl Cache {
@@ -20,12 +20,12 @@ impl Cache {
         Self(Mutex::new(None))
     }
 
-    fn snapshot(&self, root: &Path, stamp: Stamp) -> Result<Arc<Snapshot>, String> {
+    fn snapshot(&self, root: &Path, stamp: Stamp) -> ReaderResult<Arc<Snapshot>> {
         // На томах с секундной точностью две записи подряд неразличимы.
         if stamp.coarse_time() {
             return Ok(Arc::new(Snapshot::new(root, stamp)));
         }
-        let mut slot = self.0.lock().map_err(|_| BAD_PACKAGE)?;
+        let mut slot = self.0.lock().map_err(|_| ReaderError::Package)?;
         if let Some(current) = slot.as_ref() {
             if current.root == root && current.stamp == stamp {
                 return Ok(Arc::clone(current));
@@ -41,9 +41,9 @@ impl Cache {
     pub(super) fn with<T>(
         &self,
         root: &Path,
-        read: impl FnOnce(&Package) -> Result<T, String>,
-    ) -> Result<T, String> {
-        let snapshot = self.snapshot(root, Stamp::read(root).ok_or(BAD_PACKAGE)?)?;
+        read: impl FnOnce(&Package) -> ReaderResult<T>,
+    ) -> ReaderResult<T> {
+        let snapshot = self.snapshot(root, Stamp::read(root).ok_or(ReaderError::Package)?)?;
         let package = snapshot.package.get_or_init(|| {
             let package = Package::read(root)?;
             snapshot.check()?;
@@ -51,11 +51,11 @@ impl Cache {
         });
         let Ok(package) = package else {
             // Временный отказ чтения не должен мешать следующей попытке.
-            let mut slot = self.0.lock().map_err(|_| BAD_PACKAGE)?;
+            let mut slot = self.0.lock().map_err(|_| ReaderError::Package)?;
             if slot.as_ref().is_some_and(|s| Arc::ptr_eq(s, &snapshot)) {
                 *slot = None;
             }
-            return Err(BAD_PACKAGE.into());
+            return Err(ReaderError::Package);
         };
         let result = read(package);
         // При смене пакета ошибка чтения тоже могла относиться к другой версии.
@@ -73,9 +73,9 @@ impl Snapshot {
         }
     }
 
-    fn check(&self) -> Result<(), String> {
-        if Stamp::read(&self.root).ok_or(BAD_PACKAGE)? != self.stamp {
-            return Err(BAD_PACKAGE.into());
+    fn check(&self) -> ReaderResult<()> {
+        if Stamp::read(&self.root).ok_or(ReaderError::Package)? != self.stamp {
+            return Err(ReaderError::Package);
         }
         Ok(())
     }
@@ -95,9 +95,9 @@ mod tests {
         let cache = Cache::new();
         let result = cache.with::<()>(root, |_| {
             fs::rename(root, dir.path().join("previous")).unwrap();
-            Err("Ошибка чтения рукописи.".into())
+            Err(ReaderError::Xml)
         });
-        assert_eq!(result.unwrap_err(), BAD_PACKAGE);
+        assert_eq!(result.unwrap_err(), ReaderError::Package);
     }
 
     #[test]
@@ -141,7 +141,7 @@ mod tests {
             fs::write(root.join(MANIFEST), json.replace("Hit", "Hur")).unwrap();
             package.tree()
         });
-        assert_eq!(result.err().unwrap(), BAD_PACKAGE);
+        assert_eq!(result.err().unwrap(), ReaderError::Package);
         let tree = cache.with(root, Package::tree).unwrap();
         assert_eq!(tree[0].fragments[0].lang.as_deref(), Some("Hur"));
     }
