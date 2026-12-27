@@ -43,7 +43,7 @@ pub mod xml_wellformed;
 pub mod zenodo;
 
 use error::{ArunaError, Result};
-use job::Job;
+use job::{Job, Phase};
 use progress::Event;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -92,6 +92,11 @@ pub(crate) const CORPUS_AUTHORS: [(&str, &str); 4] = [
 /// prints on its own authority, and nothing below it runs to completion when
 /// the caller has asked it to stop.
 pub fn run(local_zip: Option<&Path>, job: &Job<'_>) -> Result<PathBuf> {
+    job.check(if local_zip.is_some() {
+        Phase::Parsing
+    } else {
+        Phase::Obtaining
+    })?;
     // Asked before anything expensive: the inventory is written last, and a
     // destination that will refuse it refuses it just as well now.
     let out = paths::output_html_path()?;
@@ -112,6 +117,7 @@ pub fn run(local_zip: Option<&Path>, job: &Job<'_>) -> Result<PathBuf> {
             manuscripts: records.len(),
         });
 
+        job.check(Phase::Exporting)?;
         let generated_at = format_now_utc();
         let label = edition.as_ref().map_or_else(
             || "Local archive; edition not identified".into(),
@@ -126,6 +132,7 @@ pub fn run(local_zip: Option<&Path>, job: &Job<'_>) -> Result<PathBuf> {
         // Atomic: a failure here must not destroy the inventory an earlier run
         // left in place — see `paths::write_atomic`.
         let out = out.with_file_name(editions::edition_inventory(edition.as_ref()));
+        job.check(Phase::Publishing)?;
         paths::write_atomic(&out, html.as_bytes())?;
         Ok(out)
     })();
@@ -210,7 +217,7 @@ fn cached_download(
     // The cache reports why it missed rather than printing about it: a rejected
     // file and an empty directory are the same outcome — download — and only
     // one of them is worth telling the reader about.
-    match cache::lookup(&dir, url, md5) {
+    match cache::lookup(&dir, url, md5, job)? {
         cache::Lookup::Hit(hit) => {
             job.report(Event::ArchiveFromCache { path: &hit });
             return Ok(cache::Archive::Cached(hit));

@@ -14,6 +14,7 @@
 //! something to take on trust.
 
 use crate::error::{ArunaError, Result};
+use crate::job::{Job, Phase};
 use std::path::{Path, PathBuf};
 
 /// Where the archive came from, and whether it is ours to delete.
@@ -132,18 +133,24 @@ pub(crate) enum Lookup {
 /// A file that fails the check is reported as a miss rather than deleted here:
 /// the caller downloads over it, and the rename that lands the new copy
 /// replaces it atomically.
-pub(crate) fn lookup(dir: &Path, url: &str, md5: &str) -> Lookup {
+pub(crate) fn lookup(dir: &Path, url: &str, md5: &str, job: &Job<'_>) -> Result<Lookup> {
+    job.check(Phase::Obtaining)?;
     let path = dir.join(archive_name(url, md5));
     if !path.is_file() {
-        return Lookup::Absent;
+        return Ok(Lookup::Absent);
     }
-    match digest_of(&path) {
-        Ok(found) if found.eq_ignore_ascii_case(md5) => Lookup::Hit(path),
-        Ok(_) => Lookup::Rejected,
+    let digest = std::fs::File::open(&path)
+        .map_err(ArunaError::io(&path))
+        .and_then(|file| crate::md5::md5_stream(file, &path, job, Phase::Obtaining));
+    match digest {
+        Ok(found) if found.eq_ignore_ascii_case(md5) => Ok(Lookup::Hit(path)),
+        Ok(_) => Ok(Lookup::Rejected),
         // Unreadable is not "the wrong archive": nothing is known about the
         // bytes, so there is nothing to tell the reader that the download
         // about to happen will not tell them better.
-        Err(_) => Lookup::Absent,
+        Err(ArunaError::Io { .. }) => Ok(Lookup::Absent),
+        // Отмена проверки не должна запускать новую загрузку.
+        Err(error) => Err(error),
     }
 }
 
@@ -264,11 +271,6 @@ pub(crate) fn is_usable(dir: &Path) -> bool {
     ok
 }
 
-/// Stream a file through MD5, as an [`ArunaError`] rather than an `io::Error`.
-fn digest_of(path: &Path) -> Result<String> {
-    crate::md5::md5_file(path).map_err(ArunaError::io(path))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -347,7 +349,7 @@ mod tests {
         std::fs::write(dir.path().join(archive_name(url, &md5)), body).unwrap();
 
         assert!(matches!(
-            lookup(dir.path(), url, &md5),
+            lookup(dir.path(), url, &md5, &Job::unattended()).unwrap(),
             Lookup::Hit(path) if path == dir.path().join(archive_name(url, &md5))
         ));
     }
@@ -362,7 +364,30 @@ mod tests {
         let md5 = md5_hex(b"the real archive");
         std::fs::write(dir.path().join(archive_name(url, &md5)), b"something else").unwrap();
 
-        assert!(matches!(lookup(dir.path(), url, &md5), Lookup::Rejected));
+        assert!(matches!(
+            lookup(dir.path(), url, &md5, &Job::unattended()).unwrap(),
+            Lookup::Rejected
+        ));
+    }
+
+    #[test]
+    fn a_cancelled_lookup_is_not_a_cache_miss() {
+        let dir = tempdir().unwrap();
+        let cancel = crate::job::Cancel::new();
+        cancel.cancel();
+        let job = Job::new(&crate::progress::Silent, &cancel);
+        let result = lookup(
+            dir.path(),
+            "https://zenodo.org/corpus.zip",
+            &md5_hex(b""),
+            &job,
+        );
+        assert!(matches!(
+            result,
+            Err(ArunaError::Cancelled {
+                phase: Phase::Obtaining
+            })
+        ));
     }
 
     #[test]
@@ -370,7 +395,13 @@ mod tests {
         let dir = tempdir().unwrap();
         let url = "https://zenodo.org/records/1/files/corpus.zip?download=1";
         assert!(matches!(
-            lookup(dir.path(), url, "d41d8cd98f00b204e9800998ecf8427e"),
+            lookup(
+                dir.path(),
+                url,
+                "d41d8cd98f00b204e9800998ecf8427e",
+                &Job::unattended()
+            )
+            .unwrap(),
             Lookup::Absent
         ));
     }

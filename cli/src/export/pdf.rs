@@ -61,6 +61,7 @@ pub(super) fn write_pdfs(
 ) -> Result<super::PackageDocuments> {
     let total = documents.len();
     job.report(Event::WritingPdfs { documents: total });
+    job.check(Phase::Exporting)?;
     let mut package = super::PackageDocuments::with_capacity(total);
     let mut built = 0usize;
     let template = Template::new(pdf::TEMPLATE);

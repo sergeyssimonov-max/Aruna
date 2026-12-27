@@ -502,6 +502,7 @@ pub(crate) fn build_within<'a>(
     job: &Job<'_>,
     limit: u64,
 ) -> Result<(Built, PathBuf)> {
+    job.check(Phase::Exporting)?;
     let origin = origin.into();
     let staging = destination.join(staging_name());
     if let Origin::Zenodo(e) = origin {
@@ -514,6 +515,7 @@ pub(crate) fn build_within<'a>(
         mut fragments,
         not_manuscripts,
     } = read_headers(zip, job, matches!(origin, Origin::Zenodo(_)))?;
+    job.check(Phase::Exporting)?;
     let local;
     let edition = match origin {
         Origin::Zenodo(edition) => {
@@ -537,6 +539,7 @@ pub(crate) fn build_within<'a>(
             |e| e.citation(),
         ),
     };
+    job.check(Phase::Exporting)?;
     sort_by_display_order(&mut fragments, |f| &f.record);
     let documents = Document::place_all(fragments)?;
     let disambiguated = documents
@@ -546,6 +549,7 @@ pub(crate) fn build_within<'a>(
         })
         .count();
 
+    job.check(Phase::Exporting)?;
     sweep_abandoned_staging(destination);
     let staging = Staging::fresh(staging)?;
 
@@ -571,9 +575,10 @@ pub(crate) fn build_within<'a>(
     // the write should not spend six more seconds proving it was written.
     job.check(Phase::Validating)?;
     job.report(Event::CheckingPackage);
-    let staged = documents.validate_named(
+    let staged = documents.validate_staged(
         staging.path(),
         &crate::editions::inventory_name(&final_root),
+        job,
     )?;
     let published = publish(
         destination,
@@ -637,7 +642,9 @@ fn stage(
         .copied()
         .unwrap_or(0);
 
+    job.check(Phase::Exporting)?;
     let documents = pdf::write_pdfs(staging, documents, fonts, package, job)?;
+    job.check(Phase::Exporting)?;
     write_root_file(
         staging,
         &crate::editions::edition_inventory(edition),
@@ -645,6 +652,7 @@ fn stage(
         package,
     )?;
     write_root_files(staging, package)?;
+    job.check(Phase::Exporting)?;
     write_root_file(
         staging,
         MANIFEST,
@@ -670,6 +678,7 @@ struct Headers {
 /// Pass 1 and the archive's digest, from one open file.
 fn read_headers(zip: &Path, job: &Job<'_>, protect_edition: bool) -> Result<Headers> {
     job.report(Event::ReadingHeaders);
+    job.check(Phase::Exporting)?;
     // **One open file for the whole build, and every answer taken from it.**
     // The two passes used to open the path themselves and the digest opened it
     // a third time, so three reads of "the archive" were three reads of
@@ -694,7 +703,7 @@ fn read_headers(zip: &Path, job: &Job<'_>, protect_edition: bool) -> Result<Head
     // the ceiling exists to stop a million records being built in memory, and
     // that half still happens before the parse.
     let bytes = file.metadata().map_err(ArunaError::io(zip))?.len();
-    let archive_digest = crate::md5::md5_stream(&mut file).map_err(ArunaError::io(zip))?;
+    let archive_digest = crate::md5::md5_stream(&mut file, zip, job, Phase::Exporting)?;
     let mut archive = crate::archive::zip_from_handle(file, zip)?;
     let (fragments, not_manuscripts) = collect_fragments_from(&mut archive, job, protect_edition)?;
     job.report(Event::HeadersRead {
@@ -776,10 +785,6 @@ fn publish(
     job: &Job<'_>,
     edition: Option<&crate::editions::Edition>,
 ) -> Result<Validation> {
-    // The last moment at which stopping costs the reader nothing. Past this
-    // line the existing package is moved aside and a new one takes its name,
-    // and a run that stopped half way through that would leave the destination
-    // in a state neither the old build nor the new one describes.
     job.check(Phase::Publishing)?;
 
     // **One publication at a time in this directory.** Everything up to here is
@@ -811,6 +816,9 @@ fn publish(
             candidate.follows(&installed)?;
         }
     }
+    // Последняя безопасная точка – после ожидания и проверок под блокировкой.
+    // Дальше завершаем замену и проверку либо возвращаем прежний пакет.
+    job.check(Phase::Publishing)?;
     let previous = Replaced::aside(&final_root, destination)?;
     let (published, leftovers) =
         previous.publish(staging, destination, publication.exclusive, || {

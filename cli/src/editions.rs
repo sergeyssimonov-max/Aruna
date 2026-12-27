@@ -536,11 +536,12 @@ fn newest_known(cache: Option<&Path>, installed: Option<&Edition>) -> Result<Edi
     Ok(newest.clone())
 }
 
-fn cached(dir: Option<&Path>, e: &Edition) -> Option<crate::cache::Archive> {
-    match crate::cache::lookup(dir?, &e.url(), &e.md5) {
+fn cached(dir: Option<&Path>, e: &Edition, job: &Job<'_>) -> Result<Option<crate::cache::Archive>> {
+    let Some(dir) = dir else { return Ok(None) };
+    Ok(match crate::cache::lookup(dir, &e.url(), &e.md5, job)? {
         crate::cache::Lookup::Hit(p) => Some(crate::cache::Archive::Cached(p)),
         _ => None,
-    }
+    })
 }
 
 pub(crate) fn obtain(
@@ -582,7 +583,7 @@ fn select(
         }
         Err(e) if metadata_unavailable(&e) => {
             let e = newest_known(cache, old)?;
-            if let Some(a) = cached(cache, &e) {
+            if let Some(a) = cached(cache, &e, job)? {
                 job.progress()
                     .report_zenodo_notice(&crate::zenodo::Notice::Offline {
                         title: e.short_title(),

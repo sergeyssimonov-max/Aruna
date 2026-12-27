@@ -102,8 +102,20 @@ impl PackageDocuments {
         )
     }
 
-    pub(super) fn validate_named(&self, root: &Path, inventory: &str) -> Result<Validation> {
-        super::validate::validate_named(root, &self.records, &self.placed, &self.pdfs, inventory)
+    pub(super) fn validate_staged(
+        &self,
+        root: &Path,
+        inventory: &str,
+        job: &crate::job::Job<'_>,
+    ) -> Result<Validation> {
+        super::validate::validate_named(
+            root,
+            &self.records,
+            &self.placed,
+            &self.pdfs,
+            inventory,
+            super::validate::Pass::Staged(job),
+        )
     }
 
     pub(super) fn validate(&self, root: &Path) -> Result<Validation> {

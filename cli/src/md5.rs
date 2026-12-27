@@ -184,18 +184,37 @@ fn nibble(v: u8) -> char {
 /// already reads the entries from, through `md5_stream` — so what is left
 /// here are the callers that have a path and nothing else.
 pub fn md5_file(path: &std::path::Path) -> std::io::Result<String> {
-    md5_stream(std::fs::File::open(path)?)
+    use std::io::Read as _;
+    let mut file = std::fs::File::open(path)?;
+    digest_from(|buf| file.read(buf))
 }
 
 /// The same digest over a reader, for a caller that has one open already.
 ///
 /// Reads to the end from wherever the reader stands: a file handle is rewound
 /// by its owner, who is the one who knows what else it is for.
-pub(crate) fn md5_stream<R: std::io::Read>(mut reader: R) -> std::io::Result<String> {
+pub(crate) fn md5_stream(
+    mut reader: impl std::io::Read,
+    path: &std::path::Path,
+    job: &crate::job::Job<'_>,
+    phase: crate::job::Phase,
+) -> crate::error::Result<String> {
+    digest_from(|buf| {
+        job.check(phase)?;
+        reader
+            .read(buf)
+            .map_err(|source| crate::error::ArunaError::Io {
+                path: path.to_owned(),
+                source,
+            })
+    })
+}
+
+fn digest_from<E>(mut read_chunk: impl FnMut(&mut [u8]) -> Result<usize, E>) -> Result<String, E> {
     let mut digest = Md5::new();
     let mut buf = [0u8; 64 * 1024];
     loop {
-        let read = reader.read(&mut buf)?;
+        let read = read_chunk(&mut buf)?;
         if read == 0 {
             break;
         }
@@ -214,6 +233,33 @@ pub fn md5_hex(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancellation_between_archive_chunks_stops_before_the_next_read() {
+        use crate::job::{Cancel, Job, Phase};
+        struct OneChunk<'a>(&'a Cancel);
+        impl std::io::Read for OneChunk<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                assert!(!self.0.is_cancelled(), "прочитан второй блок после отмены");
+                self.0.cancel();
+                buf.fill(1);
+                Ok(buf.len())
+            }
+        }
+        for phase in [Phase::Obtaining, Phase::Parsing, Phase::Exporting] {
+            let cancel = Cancel::new();
+            let job = Job::new(&crate::progress::Silent, &cancel);
+            let result = md5_stream(
+                OneChunk(&cancel),
+                std::path::Path::new("archive.zip"),
+                &job,
+                phase,
+            );
+            assert!(
+                matches!(result, Err(crate::error::ArunaError::Cancelled { phase: at }) if at == phase)
+            );
+        }
+    }
 
     /// The test suite from RFC 1321, appendix A.5.
     #[test]

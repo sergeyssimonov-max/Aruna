@@ -332,7 +332,14 @@ pub(super) fn verify_copy(root: &Path, name: &str) -> Result<()> {
     if manifest.pdfs.built != built || manifest.pdfs.refused != pdfs.len() - built {
         return Err(invalid(&path, "число PDF расходится с манифестом"));
     }
-    validate::validate_layout(root, &placed, &pdfs, &inventory, groups.into_iter(), true)?;
+    validate::validate_layout(
+        root,
+        &placed,
+        &pdfs,
+        &inventory,
+        groups.into_iter(),
+        validate::Pass::Recovery,
+    )?;
     Ok(())
 }
 

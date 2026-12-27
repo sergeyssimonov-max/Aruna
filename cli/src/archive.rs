@@ -198,7 +198,7 @@ pub(crate) fn parse_identified(
     edition: Option<&crate::editions::Edition>,
 ) -> Result<(Vec<ManuscriptRecord>, Option<crate::editions::Edition>)> {
     let mut file = open_zip_file(path)?;
-    let digest = crate::md5::md5_stream(&mut file).map_err(ArunaError::io(path))?;
+    let digest = crate::md5::md5_stream(&mut file, path, job, Phase::Parsing)?;
     let edition = match edition {
         Some(e) => {
             e.verify_bytes(

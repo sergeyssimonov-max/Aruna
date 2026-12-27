@@ -16,6 +16,7 @@ use super::naming::{dir_component, pdf_path, resolve};
 use super::{inventory, Placed, MANIFEST};
 use crate::diagnostics::text;
 use crate::error::{ArunaError, Result};
+use crate::job::{Job, Phase};
 use crate::parse::{group_label, group_runs, ManuscriptRecord};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -102,7 +103,26 @@ pub fn validate(
         placed,
         pdfs,
         &crate::editions::inventory_name(root),
+        Pass::Published,
     )
+}
+
+/// Прервать можно лишь проверку временной копии. После переименования
+/// от результата полной проверки зависит, нужно ли возвращать старый пакет.
+#[derive(Clone, Copy)]
+pub(super) enum Pass<'a> {
+    Staged(&'a Job<'a>),
+    Published,
+    Recovery,
+}
+
+impl Pass<'_> {
+    fn checkpoint(self) -> Result<()> {
+        if let Self::Staged(job) = self {
+            job.check(Phase::Validating)?;
+        }
+        Ok(())
+    }
 }
 
 pub(super) fn validate_named(
@@ -111,9 +131,10 @@ pub(super) fn validate_named(
     placed: &[Placed],
     pdfs: &[super::PdfState],
     inventory: &str,
+    pass: Pass<'_>,
 ) -> Result<Validation> {
     let groups = group_runs(records).map(|run| PathBuf::from(dir_component(group_label(&run[0]))));
-    validate_layout(root, placed, pdfs, inventory, groups, false)
+    validate_layout(root, placed, pdfs, inventory, groups, pass)
 }
 
 pub(super) fn validate_layout(
@@ -122,8 +143,9 @@ pub(super) fn validate_layout(
     pdfs: &[super::PdfState],
     inventory: &str,
     groups: impl Iterator<Item = PathBuf>,
-    from_disk: bool,
+    pass: Pass<'_>,
 ) -> Result<Validation> {
+    pass.checkpoint()?;
     let expected_pdfs: HashSet<PathBuf> = pdfs
         .iter()
         .filter_map(|s| s.built().map(Path::to_path_buf))
@@ -134,7 +156,7 @@ pub(super) fn validate_layout(
     let mut errors: Vec<String> = Vec::new();
     let mut counts = Validation::default();
     // The inventory must link every placed document once, at its file…
-    check_links(&html, root, placed, pdfs, &mut counts, &mut errors);
+    check_links(&html, root, placed, pdfs, &mut counts, &mut errors, pass)?;
 
     // …and the filesystem must hold exactly what was placed: the XML of every
     // document, linked or not, and the PDF of those that have one.
@@ -147,14 +169,15 @@ pub(super) fn validate_layout(
         root,
         MAX_DEPTH,
         &mut Found {
-            allow_finder_metadata: from_disk,
+            pass,
             inventory,
             files: &mut on_disk,
             pdfs: &mut pdfs_on_disk,
             at_the_root: &mut at_the_root,
         },
         &mut errors,
-    );
+    )?;
+    pass.checkpoint()?;
     let pdfs_against_disk = against_disk(&expected_pdfs, &pdfs_on_disk);
     for missing in &pdfs_against_disk.missing {
         errors.push(format!(text!(MissingPdf), missing.display()));
@@ -194,6 +217,7 @@ pub(super) fn validate_layout(
         .chain(documents_against_disk.twins_placed.iter().map(|(a, _)| a))
         .collect();
     for (place, state) in placed.iter().zip(pdfs) {
+        pass.checkpoint()?;
         if state.built().is_some()
             && !reported.contains(&place.relative)
             && !root.join(&place.relative).is_file()
@@ -205,13 +229,16 @@ pub(super) fn validate_layout(
     // The manifest describes the same package, and is checked against the same
     // model rather than against the inventory: two documents agreeing with each
     // other prove nothing if both were written from a model that was wrong.
+    pass.checkpoint()?;
     check_manifest(root, placed, &expected, &expected_pdfs, &mut errors);
+    pass.checkpoint()?;
 
     // Groups: one directory each, and each one there. Nothing links a folder any
     // more, so this is checked against the filesystem rather than against the
     // links — a group whose folder never appeared would otherwise be reported
     // only as its documents going missing one by one.
     for group in groups {
+        pass.checkpoint()?;
         if !root.join(&group).is_dir() {
             errors.push(format!(text!(MissingGroupFolder), group.display()));
         }
@@ -375,8 +402,11 @@ fn check_links(
     pdfs: &[super::PdfState],
     counts: &mut Validation,
     errors: &mut Vec<String>,
-) {
+    pass: Pass<'_>,
+) -> Result<()> {
+    pass.checkpoint()?;
     let (outside, rows) = inventory::links_by_row(html);
+    pass.checkpoint()?;
     for href in outside {
         errors.push(format!(text!(InventoryOutsideRows), href));
     }
@@ -394,6 +424,7 @@ fn check_links(
         owner.insert(pdf_path(&place.relative), &place.relative);
     }
     for ((links, place), state) in rows.iter().zip(placed).zip(pdfs) {
+        pass.checkpoint()?;
         let document = place.relative.display();
         match links.len() {
             0 => errors.push(format!(text!(MissingInventoryLink), document)),
@@ -435,6 +466,7 @@ fn check_links(
             }
         }
     }
+    Ok(())
 }
 
 /// The manifest must name exactly the documents the package holds.
@@ -511,28 +543,35 @@ fn check_manifest(
 /// What a walk collects.
 struct Found<'a> {
     inventory: &'a str,
-    allow_finder_metadata: bool,
+    pass: Pass<'a>,
     files: &'a mut HashSet<PathBuf>,
     /// The PDFs beside the documents.
     pdfs: &'a mut HashSet<PathBuf>,
     at_the_root: &'a mut HashSet<String>,
 }
 
-fn walk(root: &Path, dir: &Path, depth: u32, found: &mut Found<'_>, errors: &mut Vec<String>) {
+fn walk(
+    root: &Path,
+    dir: &Path,
+    depth: u32,
+    found: &mut Found<'_>,
+    errors: &mut Vec<String>,
+) -> Result<()> {
     // A package is two levels deep and nothing else is allowed in it, so a tree
     // that keeps going is not one of ours. `is_dir` follows symbolic links, so
     // without a bound a link pointing at its own parent would recurse until the
     // stack ran out — which is a crash rather than a report.
     if depth == 0 {
         errors.push(format!(text!(PackageTooDeep), dir.display()));
-        return;
+        return Ok(());
     }
     let Ok(entries) = fs::read_dir(dir) else {
         errors.push(format!(text!(UnreadableDirectory), dir.display()));
-        return;
+        return Ok(());
     };
     let at_root = dir == root;
     for entry in entries.flatten() {
+        found.pass.checkpoint()?;
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
         // The inventory and the manifest are part of the package by contract, at
@@ -555,14 +594,17 @@ fn walk(root: &Path, dir: &Path, depth: u32, found: &mut Found<'_>, errors: &mut
         // `lstat` itself only when the filesystem leaves it unknown. Measured
         // 26.09.2026: 2.9–3.2 % fewer instructions over the package's 23 941 files.
         let kind = entry.file_type().ok();
-        if found.allow_finder_metadata && name == ".DS_Store" && kind.is_some_and(|t| t.is_file()) {
+        if matches!(found.pass, Pass::Recovery)
+            && name == ".DS_Store"
+            && kind.is_some_and(|t| t.is_file())
+        {
             continue;
         }
         let is_link = kind.is_some_and(|t| t.is_symlink());
         if is_link {
             errors.push(format!(text!(PackageSymlink), path.display()));
         } else if kind.is_some_and(|t| t.is_dir()) {
-            walk(root, &path, depth - 1, found, errors);
+            walk(root, &path, depth - 1, found, errors)?;
         } else if belongs {
             // Запомнить, а не просто стерпеть: «этот файл здесь уместен» и «этот
             // файл здесь есть» – разные утверждения, и второе спрашивается ниже
@@ -580,6 +622,7 @@ fn walk(root: &Path, dir: &Path, depth: u32, found: &mut Found<'_>, errors: &mut
             found.files.insert(relative.to_path_buf());
         }
     }
+    Ok(())
 }
 
 /// Refuse to overwrite something that is not one of our own builds.
@@ -836,14 +879,15 @@ mod tests {
             &root,
             MAX_DEPTH,
             &mut Found {
-                allow_finder_metadata: false,
+                pass: Pass::Published,
                 inventory: crate::paths::OUTPUT_FILE_NAME,
                 files: &mut files,
                 pdfs: &mut Default::default(),
                 at_the_root: &mut at_the_root,
             },
             &mut errors,
-        );
+        )
+        .expect("обход опубликованной копии");
 
         assert!(
             errors.iter().any(|e| e.contains("symbolic link")),
@@ -880,14 +924,15 @@ mod tests {
             &root,
             MAX_DEPTH,
             &mut Found {
-                allow_finder_metadata: false,
+                pass: Pass::Published,
                 inventory: crate::paths::OUTPUT_FILE_NAME,
                 files: &mut files,
                 pdfs: &mut Default::default(),
                 at_the_root: &mut at_the_root,
             },
             &mut errors,
-        );
+        )
+        .expect("обход опубликованной копии");
 
         assert!(
             errors.iter().any(|e| e.contains("symbolic link")),
