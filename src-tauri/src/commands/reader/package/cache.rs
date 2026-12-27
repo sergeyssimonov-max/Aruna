@@ -1,10 +1,8 @@
 //! Один индекс на читалку. Параллельные запросы к одной версии ждут только
 //! первого разбора. Замок слота не удерживается при чтении файлов и разборе XML.
 use super::{Package, BAD_PACKAGE};
-use crate::read::MANIFEST_LIMIT;
-use aruna::export::MANIFEST;
+use crate::read::PackageStamp as Stamp;
 use std::{
-    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock},
 };
@@ -17,38 +15,6 @@ struct Snapshot {
     package: OnceLock<Result<Package, String>>,
 }
 
-// run.id воспроизводим. При пересборке с теми же входными данными он
-// не отличает старый каталог от нового. ctime учитывает и правку на месте
-// с восстановлением прежнего mtime.
-#[derive(PartialEq, Eq)]
-struct Stamp {
-    directory: (u64, u64),
-    manifest: (u64, u64),
-    size: u64,
-    modified: (i64, i64),
-    changed: (i64, i64),
-}
-
-impl Stamp {
-    fn read(root: &Path) -> Result<Self, String> {
-        let dir = root.symlink_metadata().map_err(|_| BAD_PACKAGE)?;
-        let file = root
-            .join(MANIFEST)
-            .symlink_metadata()
-            .map_err(|_| BAD_PACKAGE)?;
-        if !dir.is_dir() || !file.is_file() || file.len() > MANIFEST_LIMIT {
-            return Err(BAD_PACKAGE.into());
-        }
-        Ok(Self {
-            directory: (dir.dev(), dir.ino()),
-            manifest: (file.dev(), file.ino()),
-            size: file.len(),
-            modified: (file.mtime(), file.mtime_nsec()),
-            changed: (file.ctime(), file.ctime_nsec()),
-        })
-    }
-}
-
 impl Cache {
     pub(super) const fn new() -> Self {
         Self(Mutex::new(None))
@@ -56,7 +22,7 @@ impl Cache {
 
     fn snapshot(&self, root: &Path, stamp: Stamp) -> Result<Arc<Snapshot>, String> {
         // На томах с секундной точностью две записи подряд неразличимы.
-        if stamp.changed.1 == 0 {
+        if stamp.coarse_time() {
             return Ok(Arc::new(Snapshot::new(root, stamp)));
         }
         let mut slot = self.0.lock().map_err(|_| BAD_PACKAGE)?;
@@ -77,7 +43,7 @@ impl Cache {
         root: &Path,
         read: impl FnOnce(&Package) -> Result<T, String>,
     ) -> Result<T, String> {
-        let snapshot = self.snapshot(root, Stamp::read(root)?)?;
+        let snapshot = self.snapshot(root, Stamp::read(root).ok_or(BAD_PACKAGE)?)?;
         let package = snapshot.package.get_or_init(|| {
             let package = Package::read(root)?;
             snapshot.check()?;
@@ -108,7 +74,7 @@ impl Snapshot {
     }
 
     fn check(&self) -> Result<(), String> {
-        if Stamp::read(&self.root)? != self.stamp {
+        if Stamp::read(&self.root).ok_or(BAD_PACKAGE)? != self.stamp {
             return Err(BAD_PACKAGE.into());
         }
         Ok(())
@@ -119,6 +85,7 @@ impl Snapshot {
 mod tests {
     use super::*;
     use crate::commands::reader::tests::fixture;
+    use aruna::export::MANIFEST;
     use std::fs;
 
     #[test]

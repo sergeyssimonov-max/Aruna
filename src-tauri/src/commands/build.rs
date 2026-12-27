@@ -13,13 +13,10 @@ pub(super) fn corpus_update(
 ) -> Result<bool, String> {
     let path = std::path::Path::new(&path);
     named_package(path).map_err(said)?;
-    let update = aruna::editions::check_update(path).map_err(|e| match e {
+    pending.check(path, |path| aruna::editions::check_update(path).map_err(|e| match e {
         aruna::error::ArunaError::Edition(issue) => issue.russian().to_owned(),
         _ => "Не удалось проверить новые издания на Zenodo – сохраненную библиотеку можно читать без сети.".into(),
-    })?;
-    let available = update.is_some();
-    pending.remember(path.to_owned(), update);
-    Ok(available)
+    }))
 }
 
 /// Собрать корпус и сказать, что вышло.

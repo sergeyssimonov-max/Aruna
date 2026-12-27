@@ -77,6 +77,40 @@ pub(crate) fn is_link(path: &std::path::Path) -> bool {
 /// Предел манифеста совпадает с ограничением при проверке пакета в ядре.
 pub(crate) const MANIFEST_LIMIT: u64 = 64 * 1024 * 1024;
 
+// run.id воспроизводим. При пересборке с теми же входными данными он
+// не отличает старый каталог от нового. ctime учитывает и правку на месте
+// с восстановлением прежнего mtime.
+#[derive(PartialEq, Eq)]
+pub(crate) struct PackageStamp {
+    directory: (u64, u64),
+    manifest: (u64, u64),
+    size: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+impl PackageStamp {
+    pub(crate) fn read(root: &std::path::Path) -> Option<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let dir = root.symlink_metadata().ok()?;
+        let file = root.join(aruna::export::MANIFEST).symlink_metadata().ok()?;
+        if !dir.is_dir() || !file.is_file() || file.len() > MANIFEST_LIMIT {
+            return None;
+        }
+        Some(Self {
+            directory: (dir.dev(), dir.ino()),
+            manifest: (file.dev(), file.ino()),
+            size: file.len(),
+            modified: (file.mtime(), file.mtime_nsec()),
+            changed: (file.ctime(), file.ctime_nsec()),
+        })
+    }
+
+    pub(crate) fn coarse_time(&self) -> bool {
+        self.changed.1 == 0
+    }
+}
+
 /// Проверяем до открытия. Открытие канала само может ждать бесконечно.
 pub(crate) fn regular_size(path: &std::path::Path, limit: u64) -> Option<u64> {
     let meta = path.symlink_metadata().ok()?;
