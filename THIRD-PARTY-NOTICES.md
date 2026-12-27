@@ -1129,7 +1129,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | jiti | 2.7.0 | npm | MIT | T326 |
 | js-tokens | 10.0.0 | npm | MIT | T302 |
 | js-tokens | 4.0.0 | npm | MIT | T252 |
-| js-yaml | 4.3.2 | npm | MIT | T491 |
+| js-yaml | 4.3.3 | npm | MIT | T491 |
 | jsdom | 30.1.3 | npm | MIT | T259 |
 | json-parse-even-better-errors | 3.0.2 | npm | MIT | T339 |
 | json-schema-traverse | 0.4.1 | npm | MIT | T86 |
@@ -1319,9 +1319,9 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | typescript-eslint | 8.73.0 | npm | MIT | T32 |
 | typescript | 6.0.3 | npm | Apache-2.0 | T498 |
 | undici-types | 6.21.0 | npm | MIT | T65 |
-| undici | 6.29.1 | npm | MIT | T65 |
-| undici | 7.30.1 | npm | MIT | T65 |
-| undici | 8.12.2 | npm | MIT | T65 |
+| undici | 6.29.2 | npm | MIT | T65 |
+| undici | 7.30.5 | npm | MIT | T65 |
+| undici | 8.14.1 | npm | MIT | T65 |
 | unicorn-magic | 0.3.0 | npm | MIT | T4 |
 | uri-js | 4.4.1 | npm | BSD-2-Clause | T211 |
 | urlpattern-polyfill | 10.1.0 | npm | MIT | T548 |
@@ -1349,7 +1349,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | wrap-ansi | 6.2.0 | npm | MIT | T13 |
 | wrap-ansi | 7.0.0 | npm | MIT | T4 |
 | wrap-ansi | 9.0.2 | npm | MIT | T4 |
-| ws | 8.23.1 | npm | MIT | T273 |
+| ws | 8.23.4 | npm | MIT | T273 |
 | xml-name-validator | 5.0.0 | npm | Apache-2.0 | T27 |
 | xmlchars | 2.2.0 | npm | MIT | T323 |
 | y18n | 5.0.8 | npm | ISC | T243 |
@@ -6011,7 +6011,7 @@ limitations under the License.
 
 ### T65
 
-SHA-256 `a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27`. Used by: undici-types 6.21.0 (LICENSE), undici 6.29.1 (LICENSE), undici 7.30.1 (LICENSE), undici 8.12.2 (LICENSE).
+SHA-256 `a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27`. Used by: undici-types 6.21.0 (LICENSE), undici 6.29.2 (LICENSE), undici 7.30.5 (LICENSE), undici 8.14.1 (LICENSE).
 
 ```text
 MIT License
@@ -16355,7 +16355,7 @@ THE SOFTWARE.
 
 ### T273
 
-SHA-256 `2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef`. Used by: ws 8.23.1 (LICENSE).
+SHA-256 `2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef`. Used by: ws 8.23.4 (LICENSE).
 
 ```text
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
@@ -31096,7 +31096,7 @@ SOFTWARE.
 
 ### T491
 
-SHA-256 `a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550`. Used by: js-yaml 4.3.2 (LICENSE).
+SHA-256 `a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550`. Used by: js-yaml 4.3.3 (LICENSE).
 
 ```text
 (The MIT License)

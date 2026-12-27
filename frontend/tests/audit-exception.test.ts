@@ -67,28 +67,21 @@ function snapshots(lock: string): Map<string, string[]> {
   return graph
 }
 
-/**
- * GHSA-m5mm-p8h7-m29v (serialize-javascript below 7.1.3) was excepted from
- * 2026-10-24 to 2026-10-31 and is closed by the override at 7.1.4: no
- * serialize-javascript below the fix comes back. undici was raised the same day
- * past its reviewed advisories, and does not slide back either.
- */
-
-/** The first fixed serialize-javascript. */
-const M5MM_FIXED: Version = [7, 1, 3]
-
-/** The undici each line was raised to on 2026-10-24; the line 8 one is not affected. */
-const UNDICI_FLOOR: Record<number, Version> = { 6: [6, 29, 1], 7: [7, 30, 1] }
-
 type Version = [number, number, number]
+const M5MM_FIXED: Version = [7, 1, 3]
 
 /** Every version of `name` the lockfile's packages section resolves. */
 function resolved(lock: string, name: string): Version[] {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const prefix = name + '@'
   const found = new Map<string, Version>()
   for (const line of section(lock, 'packages')) {
-    const m = new RegExp(`^ {2}'?${escaped}@(\\d+)\\.(\\d+)\\.(\\d+)'?:$`).exec(line)
-    if (m) found.set(`${m[1]}.${m[2]}.${m[3]}`, [Number(m[1]), Number(m[2]), Number(m[3])])
+    if (!/^ {2}\S.*:$/.test(line)) continue
+    const key = line.slice(2, -1).replace(/^['"]|['"]$/g, '')
+    if (!key.startsWith(prefix)) continue
+    const version = key.slice(prefix.length)
+    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(version)
+    if (!m) throw new Error(`Unreviewed version: ${key}`)
+    found.set(version, [Number(m[1]), Number(m[2]), Number(m[3])])
   }
   return [...found.values()]
 }
@@ -108,37 +101,108 @@ function serializeBelowFix(lock: string): string | null {
     : `serialize-javascript below 7.1.3 (${M5MM}): ${low.map((v) => v.join('.')).join(', ')}`
 }
 
-/** The undici below the floor of its line, or `null` when every one is at or past it. */
-function undiciBelowFloor(lock: string): string | null {
-  const low = resolved(lock, 'undici').filter(
-    (v) => UNDICI_FLOOR[v[0]] && !atOrPast(v, UNDICI_FLOOR[v[0]]),
-  )
-  return low.length === 0
-    ? null
-    : `undici below its raise of 2026-10-24: ${low.map((v) => v.join('.')).join(', ')}`
+// Keep each reviewed major on its own floor. Check the actual consumer too:
+// an old installation can still resolve a different version from the lockfile.
+const guardedDependencies: {
+  name: string
+  floor: Version
+  previous: string
+  parent: string
+  parentVersion: string
+}[] = [
+  // GHSA-fgj4-8x8v-fqhm, GHSA-5p8q-mfqp-v63m. Keep the 7.30.5 follow-up.
+  {
+    name: 'undici',
+    floor: [6, 29, 2],
+    previous: '6.29.1',
+    parent: 'webdriver',
+    parentVersion: '9.33.1',
+  },
+  {
+    name: 'undici',
+    floor: [7, 30, 5],
+    previous: '7.30.1',
+    parent: 'cheerio',
+    parentVersion: '1.2.0',
+  },
+  {
+    name: 'undici',
+    floor: [8, 14, 1],
+    previous: '8.12.2',
+    parent: 'jsdom',
+    parentVersion: '30.1.3',
+  },
+  // GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w
+  {
+    name: 'ws',
+    floor: [8, 23, 4],
+    previous: '8.23.1',
+    parent: 'webdriver',
+    parentVersion: '9.33.1',
+  },
+  // GHSA-2xrw-5p2q-h55j
+  {
+    name: 'js-yaml',
+    floor: [4, 3, 3],
+    previous: '4.3.2',
+    parent: 'mocha',
+    parentVersion: '10.8.2',
+  },
+]
+
+function unreviewedVersions(lock: string, name: string): string[] {
+  return resolved(lock, name)
+    .filter(
+      (version) =>
+        !guardedDependencies.some(
+          (rule) =>
+            rule.name === name && rule.floor[0] === version[0] && atOrPast(version, rule.floor),
+        ),
+    )
+    .map((v) => v.join('.'))
 }
 
 describe('the raised packages', () => {
-  it('keep serialize-javascript at or past 7.1.3', () => {
+  it('keeps serialize-javascript at or past 7.1.3', () => {
     expect(resolved(lockfile(), 'serialize-javascript').length).toBeGreaterThan(0)
     expect(serializeBelowFix(lockfile())).toBeNull()
-  })
-
-  it('keep undici at or past its raise', () => {
-    expect(undiciBelowFloor(lockfile())).toBeNull()
-  })
-
-  it('would fail on a serialize-javascript or an undici slid back', () => {
-    const lock = (sj: string, u6 = '6.29.1', u7 = '7.30.1') =>
-      `packages:\n\n  serialize-javascript@${sj}:\n  undici@${u6}:\n  undici@${u7}:\n  undici@8.12.2:\n\nsnapshots:\n`
-
+    const lock = (v: string) => `packages:\n  serialize-javascript@${v}:\n`
     expect(serializeBelowFix(lock('7.1.4'))).toBeNull()
     expect(serializeBelowFix(lock('7.1.3'))).toBeNull()
     expect(serializeBelowFix(lock('7.0.5'))).toMatch(/7\.0\.5/)
+  })
 
-    expect(undiciBelowFloor(lock('7.1.4'))).toBeNull()
-    expect(undiciBelowFloor(lock('7.1.4', '6.29.1', '7.29.1'))).toMatch(/7\.29\.1/)
-    expect(undiciBelowFloor(lock('7.1.4', '6.28.1', '7.30.1'))).toMatch(/6\.28\.1/)
+  it.each(guardedDependencies)(
+    '$parent resolves a reviewed $name from the lockfile',
+    ({ name, floor, parent, parentVersion }) => {
+      const lock = lockfile()
+      const locked = resolved(lock, name)
+        .filter(([major]) => major === floor[0])
+        .map((v) => v.join('.'))
+      expect(locked).not.toHaveLength(0)
+      expect(unreviewedVersions(lock, name)).toEqual([])
+      for (const dir of packageCopies(parent, parentVersion)) {
+        const caller = createRequire(join(dir, 'package.json'))
+        const file = caller.resolve(name + '/package.json')
+        const installed = JSON.parse(readFileSync(file, 'utf8')) as { version: string }
+        expect(locked, file).toContain(installed.version)
+      }
+    },
+  )
+
+  it.each(guardedDependencies)(
+    'rejects $name@$previous even alongside a fixed copy',
+    ({ name, floor, previous }) => {
+      const fixed = `packages:\n  ${name}@${floor.join('.')}:\n`
+      expect(unreviewedVersions(fixed, name)).toEqual([])
+      expect(unreviewedVersions(fixed + `  ${name}@${previous}:\n`, name)).toEqual([previous])
+    },
+  )
+
+  it('requires review for a new major or a prerelease alongside a stable version', () => {
+    const lock = (v: string) => `packages:\n  undici@8.14.1:\n  'undici@${v}':\n`
+    expect(unreviewedVersions(lock('9.0.0'), 'undici')).toEqual(['9.0.0'])
+    expect(() => unreviewedVersions(lock('8.14.1-rc.1'), 'undici')).toThrow(/8\.14\.1-rc\.1/)
   })
 })
 
@@ -210,7 +274,8 @@ const TOOLING_MARKERS = [
 ]
 
 const DEEPMERGE_MARKER = 'isMergeableObject'
-const BUILD_ONLY_MODULE = /[/\\]node_modules[/\\](?:braces|deepmerge|glob|minimatch)[/\\]/
+const BUILD_ONLY_MODULE =
+  /[/\\]node_modules[/\\](?:braces|deepmerge|glob|minimatch|undici|ws|js-yaml)[/\\]/
 
 function shippedTooling(modules: string[], files: Record<string, string>): string[] {
   return [
@@ -341,12 +406,14 @@ describe('the fixed glob and minimatch tooling', () => {
     }
   })
 
-  it('keeps glob and minimatch out of every production dependency chain', () => {
+  it('keeps guarded test tooling out of every production dependency chain', () => {
     const pkg = manifest()
     for (const group of [pkg.dependencies, pkg.optionalDependencies, pkg.peerDependencies]) {
       for (const root of Object.keys(group ?? {})) {
         expect(
-          reachesPackage(snapshots(lockfile()), root, (name) => /^(glob|minimatch)@/.test(name)),
+          reachesPackage(snapshots(lockfile()), root, (name) =>
+            /^(glob|minimatch|undici|ws|js-yaml)@/.test(name),
+          ),
           root,
         ).toBe(false)
       }
