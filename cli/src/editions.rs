@@ -5,7 +5,6 @@ use crate::job::{Job, Phase};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -515,13 +514,12 @@ fn newest_known(cache: Option<&Path>, installed: Option<&Edition>) -> Result<Edi
                 editions.extend(entries.flatten().filter_map(|entry| {
                     let name = entry.file_name();
                     let record: u64 = name.to_str()?.strip_suffix(".json")?.parse().ok()?;
-                    let metadata = fs::symlink_metadata(entry.path()).ok()?;
-                    if !metadata.is_file() || metadata.len() > MAX_RECEIPT {
-                        return None;
-                    }
-                    let file = fs::File::open(entry.path()).ok()?;
-                    let edition: Edition =
-                        serde_json::from_reader(file.take(MAX_RECEIPT + 1)).ok()?;
+                    let path = entry.path();
+                    let metadata = path.symlink_metadata().ok()?;
+                    let mut bytes = Vec::new();
+                    crate::paths::read_regular_into(&path, &metadata, MAX_RECEIPT, &mut bytes)
+                        .ok()?;
+                    let edition: Edition = serde_json::from_slice(&bytes).ok()?;
                     (edition.record == record && edition.valid()).then_some(edition)
                 }));
             }

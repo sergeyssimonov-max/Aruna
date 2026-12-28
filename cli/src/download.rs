@@ -304,12 +304,16 @@ fn attempt_download(
     // Stream into a scratch file and rename only on success: an interrupted
     // download must never leave a truncated archive sitting at `dest` looking
     // like a complete one.
-    let scratch = Scratch::beside(dest);
+    let (path, file) = crate::paths::create_scratch(dest)?;
+    let scratch = Scratch {
+        path,
+        committed: false,
+    };
     let transfer = stream_bounded(
         response.into_body().into_reader(),
         limit,
         announced,
-        scratch.path(),
+        (&scratch.path, file),
         (url, deadline),
         job,
     )?;
@@ -327,14 +331,14 @@ fn stream_bounded(
     reader: impl Read,
     limit: u64,
     announced: Option<u64>,
-    path: &Path,
+    output: (&Path, File),
     from: (&str, Instant),
     job: &Job<'_>,
 ) -> Result<Transfer> {
     stream_to_file(
         &mut reader.take(limit.saturating_add(1)),
         announced,
-        path,
+        output,
         from,
         job,
     )
@@ -702,7 +706,7 @@ impl Transfer {
 fn stream_to_file(
     reader: &mut impl Read,
     announced: Option<u64>,
-    path: &Path,
+    (path, mut file): (&Path, File),
     (url, deadline): (&str, Instant),
     job: &Job<'_>,
 ) -> Result<Transfer> {
@@ -715,7 +719,6 @@ fn stream_to_file(
         source: Box::new(source),
     };
 
-    let mut file = File::create(path).map_err(io)?;
     let mut bytes: u64 = 0;
     let mut digest = Md5::new();
     let mut buf = [0u8; 64 * 1024];
@@ -807,17 +810,6 @@ struct Scratch {
 }
 
 impl Scratch {
-    fn beside(dest: &Path) -> Self {
-        Self {
-            path: crate::paths::scratch_sibling(dest),
-            committed: false,
-        }
-    }
-
-    fn path(&self) -> &Path {
-        &self.path
-    }
-
     /// Move the finished file to `dest`.
     ///
     /// On failure the scratch file is dropped like any other uncommitted one —
@@ -1571,7 +1563,7 @@ mod tests {
             std::io::repeat(b'x'),
             limit,
             None,
-            &scratch,
+            (&scratch, File::create_new(&scratch).unwrap()),
             ("test://", far_deadline()),
             &Job::unattended(),
         )
@@ -1630,7 +1622,7 @@ mod tests {
             std::io::Cursor::new(body.clone()),
             MAX_DOWNLOAD,
             Some(body.len() as u64),
-            &scratch,
+            (&scratch, File::create_new(&scratch).unwrap()),
             ("test://", far_deadline()),
             &job,
         )
@@ -1684,7 +1676,7 @@ mod tests {
             },
             MAX_DOWNLOAD,
             Some(body.len() as u64),
-            &scratch,
+            (&scratch, File::create_new(&scratch).unwrap()),
             ("test://", far_deadline()),
             &Job::unattended(),
         )

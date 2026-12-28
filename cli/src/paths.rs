@@ -41,11 +41,52 @@ pub fn read_regular_into(
     bytes
         .try_reserve_exact(capacity)
         .map_err(|_| io::ErrorKind::OutOfMemory)?;
-    File::open(path)?.take(bound).read_to_end(bytes)?;
-    if bytes.len() as u64 != size {
+    let file = open_regular(path)?;
+    if !same_version(metadata, &file.metadata()?) {
+        return Err(invalid());
+    }
+    let result = (&file)
+        .take(bound)
+        .read_to_end(bytes)
+        .and_then(|_| file.metadata());
+    let after = result.inspect_err(|_| bytes.clear())?;
+    if bytes.len() as u64 != size || !same_version(metadata, &after) {
+        bytes.clear();
         return Err(invalid());
     }
     Ok(())
+}
+
+// Между symlink_metadata и открытием путь может смениться. Не следуем
+// за ссылкой и не блокируем поток, если вместо файла теперь канал.
+#[cfg(unix)]
+fn open_regular(path: &Path) -> io::Result<File> {
+    use rustix::fs::{open, Mode, OFlags};
+    let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+    Ok(File::from(open(path, flags, Mode::empty())?))
+}
+
+#[cfg(not(unix))]
+fn open_regular(path: &Path) -> io::Result<File> {
+    File::open(path)
+}
+
+fn same_version(expected: &std::fs::Metadata, opened: &std::fs::Metadata) -> bool {
+    if !opened.is_file() || expected.len() != opened.len() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        expected.dev() == opened.dev()
+            && expected.ino() == opened.ino()
+            && expected.ctime() == opened.ctime()
+            && expected.ctime_nsec() == opened.ctime_nsec()
+    }
+    #[cfg(not(unix))]
+    {
+        expected.modified().ok() == opened.modified().ok()
+    }
 }
 
 /// Resolve the standalone inventory inside the downloads directory.
@@ -150,6 +191,26 @@ pub(crate) fn run_tag() -> String {
     )
 }
 
+/// Создаем файл до передачи пути коду очистки. После перезапуска
+/// системы PID и счетчик могут совпасть с именем старой копии.
+pub(crate) fn create_scratch(path: &Path) -> Result<(PathBuf, File)> {
+    create_scratch_with(|| scratch_sibling(path))
+}
+
+fn create_scratch_with(mut next: impl FnMut() -> PathBuf) -> Result<(PathBuf, File)> {
+    const ATTEMPTS: usize = 8;
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        let path = next();
+        match File::create_new(&path) {
+            Ok(file) => return Ok((path, file)),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && attempt < ATTEMPTS => continue,
+            Err(source) => return Err(ArunaError::Io { path, source }),
+        }
+    }
+}
+
 /// Replace `path` with `bytes`, atomically.
 ///
 /// Writes a sibling scratch file, forces it to disk, then renames it over the
@@ -158,9 +219,7 @@ pub(crate) fn run_tag() -> String {
 /// inventory in place of the working one from the previous run. Rename makes
 /// the swap all-or-nothing: readers see either the old file or the new one.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    let scratch = scratch_sibling(path);
-
-    let mut file = File::create(&scratch).map_err(ArunaError::io(&scratch))?;
+    let (scratch, mut file) = create_scratch(path)?;
     // Any failure past this point leaves the scratch file behind; drop it so a
     // failed run does not litter the output directory.
     let written = file
@@ -227,8 +286,8 @@ fn replace_with_retries(scratch: &Path, path: &Path) -> Result<()> {
 /// too, and only an attempt reflects them.
 pub(crate) fn check_output_writable(path: &Path) -> Result<()> {
     ensure_output_parent(path)?;
-    let probe = scratch_sibling(path);
-    std::fs::write(&probe, b"").map_err(ArunaError::io(&probe))?;
+    let (probe, file) = create_scratch(path)?;
+    drop(file);
     let _ = std::fs::remove_file(&probe);
     Ok(())
 }
@@ -245,6 +304,51 @@ pub fn ensure_output_parent(path: &std::path::Path) -> Result<()> {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn scratch_collision_preserves_the_other_file() {
+        let dir = tempdir().unwrap();
+        let occupied = dir.path().join("previous.part");
+        let free = dir.path().join("fresh.part");
+        std::fs::write(&occupied, b"keep").unwrap();
+        let mut names = [occupied.clone(), free.clone()].into_iter();
+        let (created, file) = create_scratch_with(|| names.next().unwrap()).unwrap();
+        drop(file);
+        assert_eq!(created, free);
+        assert!(create_scratch_with(|| occupied.clone()).is_err());
+        assert_eq!(std::fs::read(occupied).unwrap(), b"keep");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stale_metadata_rejects_an_equal_size_replacement() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("manifest.json");
+        let next = dir.path().join("replacement");
+        std::fs::write(&file, b"old").unwrap();
+        let meta = file.symlink_metadata().unwrap();
+        std::fs::write(&next, b"new").unwrap();
+        std::fs::rename(next, &file).unwrap();
+        let mut bytes = vec![1];
+        assert!(read_regular_into(&file, &meta, 3, &mut bytes).is_err());
+        assert!(bytes.is_empty());
+        read_regular_into(&file, &file.symlink_metadata().unwrap(), 3, &mut bytes).unwrap();
+        assert_eq!(bytes, b"new");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stale_metadata_rejects_a_link_even_to_the_original() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("doc.xml");
+        let original = dir.path().join("original");
+        std::fs::write(&original, b"xml").unwrap();
+        let meta = original.symlink_metadata().unwrap();
+        std::os::unix::fs::symlink(original, &file).unwrap();
+        let mut bytes = Vec::new();
+        assert!(read_regular_into(&file, &meta, 3, &mut bytes).is_err());
+        assert!(bytes.is_empty());
+    }
 
     #[test]
     fn neighbouring_large_files_reuse_one_allocation_and_keep_their_own_bounds() {
