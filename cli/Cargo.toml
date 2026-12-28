@@ -51,7 +51,7 @@ skrifa = "=0.42.1"
 # Nothing written to the package goes through it.
 unicode-normalization = "=0.1.26"
 # Atomic no-replace rename for crash recovery on macOS and Linux; already in Cargo.lock.
-rustix = { version = "=1.1.6", features = ["fs"] }
+rustix = { version = "=1.1.7", features = ["fs"] }
 
 [features]
 # Opens `parse::fields` for measurement. Off by default and never enabled by the
