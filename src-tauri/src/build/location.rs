@@ -55,11 +55,8 @@ fn save_library(config: &std::path::Path, parent: &std::path::Path) -> aruna::er
 
 pub(crate) fn last_library(config: &std::path::Path) -> Option<std::path::PathBuf> {
     let file = config.join("last-library.json");
-    let metadata = std::fs::symlink_metadata(&file).ok()?;
-    if !metadata.is_file() || metadata.len() > 16 * 1024 {
-        return None;
-    }
-    let path: std::path::PathBuf = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+    let bytes = crate::read::read_regular(&file, 16 * 1024)?;
+    let path: std::path::PathBuf = serde_json::from_slice(&bytes).ok()?;
     if !path.is_absolute() || !path.is_dir() {
         return None;
     }
@@ -69,6 +66,30 @@ pub(crate) fn last_library(config: &std::path::Path) -> Option<std::path::PathBu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn invalid_location_can_be_replaced_without_following_links() {
+        let tmp = tempfile::tempdir().unwrap();
+        let setting = tmp.path().join("last-library.json");
+        let mut oversized = serde_json::to_vec(tmp.path()).unwrap();
+        oversized.resize(16 * 1024 + 1, b' ');
+        std::fs::write(&setting, oversized).unwrap();
+        assert_eq!(last_library(tmp.path()), None);
+        #[cfg(unix)]
+        {
+            let other = tmp.path().join("other");
+            let original = serde_json::to_vec(tmp.path()).unwrap();
+            std::fs::write(&other, &original).unwrap();
+            std::fs::remove_file(&setting).unwrap();
+            std::os::unix::fs::symlink(&other, &setting).unwrap();
+            assert_eq!(last_library(tmp.path()), None);
+            save_library(tmp.path(), &other).unwrap();
+            assert_eq!(std::fs::read(other).unwrap(), original);
+        }
+        save_library(tmp.path(), tmp.path()).unwrap();
+        assert_eq!(last_library(tmp.path()).as_deref(), Some(tmp.path()));
+    }
+
     #[test]
     fn location_write_failure_preserves_the_previous_setting() {
         let tmp = tempfile::tempdir().unwrap();
