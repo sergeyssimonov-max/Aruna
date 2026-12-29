@@ -915,7 +915,7 @@ BY THE REPOSITORY’S FILES     639 of 645      ← expected on a correct machin
 
 ### Тесты с локальными адресами
 
-В обычном наборе 44 теста открывают сокет на 127.0.0.1. Они используют
+В обычном наборе 45 тестов открывают сокет на 127.0.0.1. Они используют
 локальный HTTP-сервер, прокси или закрытый порт, чтобы проверить сбой
 соединения. Все запускаются в крейте `aruna`. На коммите `7f0ae50`
 15.10.2026 их было 43 из 727 обычных тестов.
@@ -933,7 +933,7 @@ BY THE REPOSITORY’S FILES     639 of 645      ← expected on a correct machin
 без сокета и перечислены во второй. Правильность распределения таких
 тестов между таблицами нужно проверять при ревью.
 
-**Тестов с сокетом на локальном интерфейсе – 44.**
+**Тестов с сокетом на локальном интерфейсе – 45.**
 
 | Исполняемый файл | Тест | Файл | Действие | Где реализовано |
 |---|---|---|---|---|
@@ -942,8 +942,9 @@ BY THE REPOSITORY’S FILES     639 of 645      ← expected on a correct machin
 | `aruna` | `download::tests::truncated_body_is_rejected` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
 | `aruna` | `download::tests::transient_failure_is_retried` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
 | `aruna` | `download::tests::checksum_mismatch_is_reported_without_downloading_again` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
-| `aruna` | `download::tests::a_question_behind_a_silent_proxy_ends_by_its_deadline` | `cli/src/download.rs` | Клиент отправляет запрос через тестовый прокси | тело теста |
-| `aruna` | `download::tests::a_proxy_named_in_the_environment_carries_the_request` | `cli/src/download.rs` | Клиент отправляет запрос через тестовый прокси | тело теста |
+| `aruna` | `download::tests::a_question_behind_a_silent_proxy_ends_by_its_deadline` | `cli/src/download.rs` | После CONNECT и ClientHello прокси молчит, клиент соблюдает срок ожидания | тело теста |
+| `aruna` | `download::tests::a_proxy_named_in_the_environment_carries_the_request` | `cli/src/download.rs` | Прокси получает HTTP GET с абсолютным URL и возвращает ответ | `FakeServer` |
+| `aruna` | `download::tests::https_requires_a_proxy_tunnel_and_respects_its_refusal` | `cli/src/download.rs` | Для HTTPS клиент запрашивает CONNECT на порт 443 и обрабатывает отказ прокси | `FakeServer` |
 | `aruna` | `download::tests::server_unavailable_is_retried` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
 | `aruna` | `download::tests::not_found_is_reported_once_and_as_a_status` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |
 | `aruna` | `download::tests::matching_checksum_is_accepted` | `cli/src/download.rs` | Тестовый сервер слушает порт, проверяемый код подключается к нему | `FakeServer`, `cli/src/download.rs` |

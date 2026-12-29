@@ -535,7 +535,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | tiny-skia-path | 0.12.0 | crate | BSD-3-Clause | T137 |
 | tinystr | 0.8.4 | crate | Unicode-3.0 | T8 |
 | tinyvec | 1.13.3 | crate | Zlib OR Apache-2.0 OR MIT | T20, T642, T87 |
-| tokio | 1.55.0 | crate | MIT | T117 |
+| tokio | 1.55.1 | crate | MIT | T117 |
 | tokio-macros | 2.7.2 | crate | MIT | T214 |
 | tokio-util | 0.7.19 | crate | MIT | T117 |
 | toml | 0.8.2 | crate | MIT OR Apache-2.0 | T12, T25 |
@@ -592,8 +592,8 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | unsafe-libyaml | 0.2.11 | crate | MIT | T2 |
 | unscanny | 0.1.0 | crate | MIT OR Apache-2.0 | T5, T24 |
 | untrusted | 0.9.0 | crate | ISC | T416 |
-| ureq | 3.6.0 | crate | MIT OR Apache-2.0 | T9, T425 |
-| ureq-proto | 0.7.2 | crate | MIT OR Apache-2.0 | T20, T654 |
+| ureq | 3.6.1 | crate | MIT OR Apache-2.0 | T9, T425 |
+| ureq-proto | 0.7.3 | crate | MIT OR Apache-2.0 | T20, T654 |
 | url | 2.5.9 | crate | MIT OR Apache-2.0 | T1, T67 |
 | urlpattern | 0.6.0 | crate | MIT | T361 |
 | usvg | 0.47.0 | crate | Apache-2.0 OR MIT | T27, T191 |
@@ -2300,7 +2300,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ### T9
 
-SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`. Used by: ciborium 0.2.2 (LICENSE), ciborium-io 0.2.2 (LICENSE), ciborium-ll 0.2.2 (LICENSE), serialize-to-javascript 0.1.2 (LICENSE-APACHE), serialize-to-javascript-impl 0.1.2 (LICENSE-APACHE), unarray 0.1.4 (LICENSE-APACHE), ureq 3.6.0 (LICENSE-APACHE), zune-core 0.5.3 (LICENSE-APACHE), zune-jpeg 0.5.15 (LICENSE-APACHE), @eslint/config-array 0.23.7 (LICENSE), @eslint/config-helpers 0.7.0 (LICENSE), @eslint/core 1.2.1 (LICENSE), @eslint/object-schema 3.0.5 (LICENSE), @eslint/plugin-kit 0.7.3 (LICENSE), @humanfs/core 0.19.2 (LICENSE), @humanfs/node 0.16.8 (LICENSE), @humanwhocodes/module-importer 1.0.1 (LICENSE), @humanwhocodes/retry 0.4.3 (LICENSE), b4a 1.8.1 (LICENSE), bare-events 2.9.1 (LICENSE), bare-fs 4.8.0 (LICENSE), bare-path 3.1.1 (LICENSE), bare-stream 2.13.3 (LICENSE), bare-url 2.5.2 (LICENSE), events-universal 1.0.1 (LICENSE), text-decoder 1.2.7 (LICENSE).
+SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`. Used by: ciborium 0.2.2 (LICENSE), ciborium-io 0.2.2 (LICENSE), ciborium-ll 0.2.2 (LICENSE), serialize-to-javascript 0.1.2 (LICENSE-APACHE), serialize-to-javascript-impl 0.1.2 (LICENSE-APACHE), unarray 0.1.4 (LICENSE-APACHE), ureq 3.6.1 (LICENSE-APACHE), zune-core 0.5.3 (LICENSE-APACHE), zune-jpeg 0.5.15 (LICENSE-APACHE), @eslint/config-array 0.23.7 (LICENSE), @eslint/config-helpers 0.7.0 (LICENSE), @eslint/core 1.2.1 (LICENSE), @eslint/object-schema 3.0.5 (LICENSE), @eslint/plugin-kit 0.7.3 (LICENSE), @humanfs/core 0.19.2 (LICENSE), @humanfs/node 0.16.8 (LICENSE), @humanwhocodes/module-importer 1.0.1 (LICENSE), @humanwhocodes/retry 0.4.3 (LICENSE), b4a 1.8.1 (LICENSE), bare-events 2.9.1 (LICENSE), bare-fs 4.8.0 (LICENSE), bare-path 3.1.1 (LICENSE), bare-stream 2.13.3 (LICENSE), bare-url 2.5.2 (LICENSE), events-universal 1.0.1 (LICENSE), text-decoder 1.2.7 (LICENSE).
 
 ```text
                                  Apache License
@@ -3457,7 +3457,7 @@ SOFTWARE.
 
 ### T20
 
-SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`. Used by: embed_plist 1.2.2 (LICENSE-APACHE), encoding_rs 0.8.44 (LICENSE-APACHE), kurbo 0.13.1 (LICENSE-APACHE), multiversion_no_op 1.0.0 (LICENSE-APACHE), polycool 0.4.0 (LICENSE-APACHE), siphasher 1.0.4 (LICENSE-APACHE), tinyvec 1.13.3 (LICENSE-APACHE.md), ureq-proto 0.7.2 (LICENSE-APACHE.txt), utf16_iter 1.0.5 (LICENSE-APACHE), utf8_iter 1.0.4 (LICENSE-APACHE), write16 1.0.0 (LICENSE-APACHE), zeroize 1.9.2 (LICENSE-APACHE), zeroize_derive 1.5.0 (LICENSE-APACHE), ejs 3.1.10 (LICENSE), spdx-correct 3.2.0 (LICENSE), validate-npm-package-license 3.0.4 (LICENSE).
+SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`. Used by: embed_plist 1.2.2 (LICENSE-APACHE), encoding_rs 0.8.44 (LICENSE-APACHE), kurbo 0.13.1 (LICENSE-APACHE), multiversion_no_op 1.0.0 (LICENSE-APACHE), polycool 0.4.0 (LICENSE-APACHE), siphasher 1.0.4 (LICENSE-APACHE), tinyvec 1.13.3 (LICENSE-APACHE.md), ureq-proto 0.7.3 (LICENSE-APACHE.txt), utf16_iter 1.0.5 (LICENSE-APACHE), utf8_iter 1.0.4 (LICENSE-APACHE), write16 1.0.0 (LICENSE-APACHE), zeroize 1.9.2 (LICENSE-APACHE), zeroize_derive 1.5.0 (LICENSE-APACHE), ejs 3.1.10 (LICENSE), spdx-correct 3.2.0 (LICENSE), validate-npm-package-license 3.0.4 (LICENSE).
 
 ```text
 
@@ -8590,7 +8590,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T117
 
-SHA-256 `253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552`. Used by: tokio 1.55.0 (LICENSE), tokio-util 0.7.19 (LICENSE).
+SHA-256 `253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552`. Used by: tokio 1.55.1 (LICENSE), tokio-util 0.7.19 (LICENSE).
 
 ```text
 MIT License
@@ -25914,7 +25914,7 @@ SOFTWARE.
 
 ### T425
 
-SHA-256 `7e5886959f67f8c75063a9d55cd3cb08c5a8cbea9a944fa1df2d4ae038f53721`. Used by: ureq 3.6.0 (LICENSE-MIT).
+SHA-256 `7e5886959f67f8c75063a9d55cd3cb08c5a8cbea9a944fa1df2d4ae038f53721`. Used by: ureq 3.6.1 (LICENSE-MIT).
 
 ```text
 MIT License
@@ -41407,7 +41407,7 @@ SOFTWARE.
 
 ### T654
 
-SHA-256 `5b460f37be48ac4cf2181596181cc6cae432fc2caae05944873f380730829a4b`. Used by: ureq-proto 0.7.2 (LICENSE-MIT.txt).
+SHA-256 `5b460f37be48ac4cf2181596181cc6cae432fc2caae05944873f380730829a4b`. Used by: ureq-proto 0.7.3 (LICENSE-MIT.txt).
 
 ```text
 Copyright 2022 Martin Algesten

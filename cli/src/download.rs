@@ -1200,58 +1200,37 @@ mod tests {
         );
     }
 
-    /// **A proxy named in the environment carries the request.**
-    ///
-    /// Until 2026-09-24 nothing read the proxy variables: behind a proxy the download
-    /// could not go anywhere, and there was nothing to set. The host here does
-    /// not resolve, so without the proxy the request fails at DNS; with it the
-    /// request travels through a CONNECT tunnel. nextest runs each test
-    /// in its own process, so the variable set here reaches no other test.
+    // nextest isolates environment changes in a separate process per test.
+    fn fetch_via_proxy(proxy: &FakeServer, url: &str) -> Result<String> {
+        let previous = std::env::var_os("HTTPS_PROXY");
+        std::env::set_var("HTTPS_PROXY", format!("http://127.0.0.1:{}", proxy.port));
+        let answer = fetch_text(url, QUESTION_GUARD);
+        match previous {
+            Some(value) => std::env::set_var("HTTPS_PROXY", value),
+            None => std::env::remove_var("HTTPS_PROXY"),
+        }
+        answer
+    }
+
     #[test]
     fn a_proxy_named_in_the_environment_carries_the_request() {
-        use std::io::{Read as _, Write as _};
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().expect("addr").port();
-        let proxy = std::thread::spawn(move || {
-            let (mut conn, _) = listener.accept().expect("accept");
-            let mut buf = [0u8; 4096];
-            let mut n = 0;
-            while !buf[..n].ends_with(b"\r\n\r\n") {
-                conn.read_exact(&mut buf[n..n + 1]).unwrap();
-                n += 1;
-            }
-            assert!(buf[..n].starts_with(b"CONNECT aruna-proxy-test.invalid:80 "));
-            conn.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
-                .unwrap();
-            let mut n = 0;
-            while !buf[..n].ends_with(b"\r\n\r\n") {
-                conn.read_exact(&mut buf[n..n + 1]).unwrap();
-                n += 1;
-            }
-            let line = String::from_utf8_lossy(&buf[..n])
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .to_string();
-            conn.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
-                .expect("reply");
-            line
-        });
-
-        // `HTTPS_PROXY`, the first one asked: a proxy the developer's own
-        // shell names in any other variable cannot take the request instead.
-        std::env::set_var("HTTPS_PROXY", format!("http://127.0.0.1:{port}"));
-        // Test's deadline, not the product's: connecting to 127.0.0.1 took 10,165 s (03.10.2026).
-        let answer = fetch_text("http://aruna-proxy-test.invalid/record", QUESTION_GUARD);
-        std::env::remove_var("HTTPS_PROXY");
-
+        let proxy = FakeServer::start(vec![Reply::Body(b"ok".to_vec())]);
+        let answer = fetch_via_proxy(&proxy, "http://aruna-proxy-test.invalid/record");
         assert_eq!(answer.expect("the answer through the proxy"), "ok");
-        assert!(
-            proxy
-                .join()
-                .expect("proxy")
-                .starts_with("GET /record HTTP/1.1"),
-            "the request did not go through the proxy"
+        assert_eq!(
+            proxy.first_head().lines().next(),
+            Some("GET http://aruna-proxy-test.invalid/record HTTP/1.1")
+        );
+    }
+
+    #[test]
+    fn https_requires_a_proxy_tunnel_and_respects_its_refusal() {
+        let proxy = FakeServer::start(vec![Reply::Status(403, None)]);
+        let answer = fetch_via_proxy(&proxy, "https://aruna-proxy-test.invalid/record");
+        assert!(answer.is_err());
+        assert_eq!(
+            proxy.first_head().lines().next(),
+            Some("CONNECT aruna-proxy-test.invalid:443 HTTP/1.1")
         );
     }
 
