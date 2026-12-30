@@ -848,6 +848,82 @@ describe('ReaderScreen', () => {
     },
   )
 
+  const nextTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+  it('при быстрой смене выбора ждет только последний запрос каждой панели', async () => {
+    const panels = new Panels()
+    const left = panels.active
+    const right = panels.split()
+    const source = api()
+    const started: string[] = []
+    const finish = new Map<string, () => void>()
+    source.fragment = (_, key) =>
+      new Promise((resolve, reject) => {
+        started.push(key.id)
+        finish.set(key.id, () => {
+          if (key.id === 'B') reject(new Error('Ошибка XML'))
+          else resolve({ ...doc(), key })
+        })
+      })
+    const open = (id: string, pane = left) => pane.open(source, '/p', { cth: 1, id }, id)
+    const a = open('A')
+    await nextTurn()
+    const b = open('B')
+    await nextTurn()
+    const c = open('C')
+    await nextTurn()
+    const pending = []
+    for (let i = 0; i < 100; i++) {
+      pending.push(open(String(i)))
+      await nextTurn()
+    }
+    const last = open('last')
+    const other = open('right', right)
+    await nextTurn()
+    expect(started).toEqual(['A', 'B', 'C', 'right'])
+    expect(await Promise.all(pending)).toEqual(Array(100).fill('stale'))
+    finish.get('B')!()
+    expect(await b).toBe('stale')
+    await nextTurn()
+    expect(started).toEqual(['A', 'B', 'C', 'right', 'last'])
+    finish.get('last')!()
+    finish.get('right')!()
+    finish.get('C')!()
+    expect(await c).toBe('stale')
+    finish.get('A')!()
+    expect(await Promise.all([last, other, a])).toEqual(['opened', 'opened', 'stale'])
+    expect(left.doc?.key.id).toBe('last')
+    expect(right.doc?.key.id).toBe('right')
+    expect(left.previous('Back')).toBeUndefined()
+  })
+
+  it('при закрытии панели снимает ожидание до завершения чтения', async () => {
+    const panels = new Panels()
+    const pane = panels.split()
+    const source = api()
+    let finish!: (value: FragmentDoc) => void
+    const reading = new Promise<FragmentDoc>((done) => {
+      finish = done
+    })
+    const fragment = vi.fn(() => reading)
+    source.fragment = fragment
+    const open = () => pane.open(source, '/p', doc().key, 'hash')
+    const a = open()
+    await nextTurn()
+    const b = open()
+    await nextTurn()
+    const c = open()
+    await nextTurn()
+    const d = open()
+    await nextTurn()
+    panels.close(pane)
+    expect(await d).toBe('stale')
+    finish(doc())
+    expect(await c).toBe('stale')
+    expect(await Promise.all([a, b])).toEqual(['stale', 'stale'])
+    expect(fragment).toHaveBeenCalledTimes(3)
+  })
+
   it('пропускает устаревшие запросы одного такта до вызова ядра', async () => {
     const pane = new Panels().active
     const source = api()
