@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1360 – crates 688, npm 672. Distinct licence texts: 661. Requires review: 140.
+Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires review: 140.
 
 ## Packages
 
@@ -929,7 +929,6 @@ Packages: 1360 – crates 688, npm 672. Distinct licence texts: 661. Requires re
 | ast-v8-to-istanbul | 1.0.8 | npm | MIT | T411 |
 | async-exit-hook | 2.0.1 | npm | MIT | T395 |
 | async | 3.2.6 | npm | MIT | T571 |
-| axobject-query | 4.1.0 | npm | Apache-2.0 | T96 |
 | b4a | 1.8.1 | npm | Apache-2.0 | T9 |
 | balanced-match | 1.0.2 | npm | MIT | T493 |
 | balanced-match | 4.0.4 | npm | MIT | T565 |
@@ -966,7 +965,6 @@ Packages: 1360 – crates 688, npm 672. Distinct licence texts: 661. Requires re
 | cliui | 8.0.1 | npm | ISC | T56 |
 | cliui | 9.0.1 | npm | ISC | T56 |
 | clone | 1.0.4 | npm | MIT | T309 |
-| clsx | 2.1.1 | npm | MIT | T152 |
 | color-convert | 2.0.1 | npm | MIT | T382 |
 | color-name | 1.1.4 | npm | MIT | T539 |
 | commander | 14.0.3 | npm | MIT | T100 |
@@ -1296,7 +1294,7 @@ Packages: 1360 – crates 688, npm 672. Distinct licence texts: 661. Requires re
 | supports-color | 8.1.1 | npm | MIT | T4 |
 | svelte-check | 4.8.1 | npm | MIT | T159 |
 | svelte-eslint-parser | 1.10.1 | npm | MIT | T179 |
-| svelte | 5.61.1 | npm | MIT | T660 |
+| svelte | 5.64.0 | npm | MIT | T660 |
 | tar-stream | 3.2.0 | npm | MIT | T310 |
 | teex | 1.0.1 | npm | MIT | T384 |
 | text-decoder | 1.2.7 | npm | Apache-2.0 | T9 |
@@ -7576,7 +7574,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T96
 
-SHA-256 `c8df456c7ccba74b959087dff494d4ac2a12dfb0400c08b46b2494a08a000567`. Used by: aria-query 5.3.0 (LICENSE), aria-query 5.3.1 (LICENSE), axobject-query 4.1.0 (LICENSE).
+SHA-256 `c8df456c7ccba74b959087dff494d4ac2a12dfb0400c08b46b2494a08a000567`. Used by: aria-query 5.3.0 (LICENSE), aria-query 5.3.1 (LICENSE).
 
 ```text
 Apache License
@@ -10901,7 +10899,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T152
 
-SHA-256 `9a9edad7baae52622bddf3c15b2ef8a33d2c89f2d25408ad13e8a7481c6b0c97`. Used by: clsx 2.1.1 (license), escalade 3.2.0 (license).
+SHA-256 `9a9edad7baae52622bddf3c15b2ef8a33d2c89f2d25408ad13e8a7481c6b0c97`. Used by: escalade 3.2.0 (license).
 
 ```text
 MIT License
@@ -42023,7 +42021,7 @@ authorization of the copyright holder.
 
 ### T660
 
-SHA-256 `ed402323cd03e1bd096ad620548e05437207069df96272e2d9a98276aa443533`. Used by: svelte 5.61.1 (LICENSE.md).
+SHA-256 `ed402323cd03e1bd096ad620548e05437207069df96272e2d9a98276aa443533`. Used by: svelte 5.64.0 (LICENSE.md).
 
 ```text
 Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)

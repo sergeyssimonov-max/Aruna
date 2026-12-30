@@ -79,7 +79,7 @@
 
 ### 3.2. Фронтенд
 
-[Svelte 5.61.1, svelte-check 4.8.1, Vite 8.4.6 и TypeScript 6.0.3](../frontend/package.json).
+[Svelte 5.64.0, svelte-check 4.8.1, Vite 8.4.6 и TypeScript 6.0.3](../frontend/package.json).
 У окна порог `safari16`, у описи `safari13`. Установка из корня и во фронтенде
 раздельная. [Корневой lock-файл](../pnpm-lock.yaml) · [Фронтенд](../frontend/pnpm-lock.yaml).
 
@@ -615,6 +615,13 @@ Vitest и coverage-v8 одной версии 5.1.2. Пороги в [vitest.con
 Файлы генератора описи совпали побайтно. Svelte остался на 5.61.1.
 [Заметки Vite 8.4.6](https://github.com/vitejs/vite/releases/tag/v8.4.6),
 [заметки Rolldown 1.6.0](https://github.com/rolldown/rolldown/releases/tag/v1.6.0).
+
+**31.12.2026 – разовое исключение для Svelte 5.64.0.** Версия опубликована
+30.12.2026 в 13:57:52.653 UTC, недельная выдержка заканчивается 06.01.2027
+в 13:57:52.653 UTC. Владелец согласовал переход после проверки обеих Beta
+на macOS 13. Исключение pnpm задано только для этой версии. Компилятор
+предупреждает об устаревших `{@const}` и `class:`.
+[Журнал изменений Svelte](https://github.com/sveltejs/svelte/blob/svelte%405.64.0/packages/svelte/CHANGELOG.md).
 
 Порядок ревизии: `pnpm outdated` в frontend, в корне и с ключом `-g`; `cargo update --dry-run --verbose` в src-tauri; `cargo search` по установленным cargo-инструментам; `claude --version`. Последний шаг порядка – прямой опрос реестра по списку наблюдения 7.2. Он и дает метку, от которой считается выдержка, а сводка пакетного менеджера остается подсказкой, что смотреть, а не основанием.
 
