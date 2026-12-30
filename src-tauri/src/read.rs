@@ -120,10 +120,7 @@ pub(crate) fn regular_size(path: &std::path::Path, limit: u64) -> Option<u64> {
 /// Для XML, PDF и манифеста действуют разные пределы, но одна политика
 /// чтения. Не принимаем укороченную копию или выросший во время чтения файл.
 pub(crate) fn read_regular(path: &std::path::Path, limit: u64) -> Option<Vec<u8>> {
-    let meta = path.symlink_metadata().ok()?;
-    let mut bytes = Vec::new();
-    aruna::paths::read_regular_into(path, &meta, limit, &mut bytes).ok()?;
-    Some(bytes)
+    aruna::paths::read_regular(path, limit).ok()
 }
 
 pub(crate) fn read_manifest(package: &std::path::Path) -> Option<String> {

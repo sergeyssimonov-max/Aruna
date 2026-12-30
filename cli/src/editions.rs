@@ -515,10 +515,7 @@ fn newest_known(cache: Option<&Path>, installed: Option<&Edition>) -> Result<Edi
                     let name = entry.file_name();
                     let record: u64 = name.to_str()?.strip_suffix(".json")?.parse().ok()?;
                     let path = entry.path();
-                    let metadata = path.symlink_metadata().ok()?;
-                    let mut bytes = Vec::new();
-                    crate::paths::read_regular_into(&path, &metadata, MAX_RECEIPT, &mut bytes)
-                        .ok()?;
+                    let bytes = crate::paths::read_regular(&path, MAX_RECEIPT).ok()?;
                     let edition: Edition = serde_json::from_slice(&bytes).ok()?;
                     (edition.record == record && edition.valid()).then_some(edition)
                 }));
