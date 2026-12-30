@@ -786,7 +786,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | @inquirer/search | 3.2.2 | npm | MIT | T15 |
 | @inquirer/select | 4.4.2 | npm | MIT | T15 |
 | @inquirer/type | 3.0.10 | npm | MIT | T15 |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | npm | BlueOak-1.0.0 | T60 |
+| @isaacs/nonrecursive-glob-match | 1.1.14 | npm | BlueOak-1.0.0 | T60 |
 | @jest/diff-sequences | 30.4.0 | npm | MIT | T19 |
 | @jest/expect-utils | 30.4.1 | npm | MIT | T19 |
 | @jest/get-type | 30.1.0 | npm | MIT | T19 |
@@ -944,7 +944,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | boolbase | 1.0.0 | npm | ISC | requires review |
 | brace-expansion | 1.1.21 | npm | MIT | T135 |
 | brace-expansion | 2.1.7 | npm | MIT | T135 |
-| brace-expansion | 5.0.12 | npm | MIT | T480 |
+| brace-expansion | 5.1.6 | npm | MIT | T480 |
 | braces | 3.0.3 | npm | MIT | T77 |
 | browser-stdout | 1.3.1 | npm | ISC | T641 |
 | buffer-crc32 | 0.2.13 | npm | MIT | T221 |
@@ -1175,7 +1175,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | magicast | 0.5.5 | npm | MIT | T413 |
 | mdn-data | 2.27.1 | npm | CC0-1.0 | T295 |
 | min-indent | 1.0.1 | npm | MIT | T469 |
-| minimatch | 11.0.10 | npm | BlueOak-1.0.0 | T121 |
+| minimatch | 11.0.25 | npm | BlueOak-1.0.0 | T121 |
 | minimatch | 3.1.5 | npm | ISC | T34 |
 | minimatch | 5.1.9 | npm | ISC | T169 |
 | minipass | 7.1.3 | npm | BlueOak-1.0.0 | T60 |
@@ -5798,7 +5798,7 @@ SOFTWARE.
 
 ### T60
 
-SHA-256 `8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004`. Used by: @isaacs/nonrecursive-glob-match 1.1.0 (LICENSE.md), isexe 4.0.0 (LICENSE.md), lru-cache 11.5.3 (LICENSE.md), minipass 7.1.3 (LICENSE.md), path-scurry 3.0.0 (LICENSE.md).
+SHA-256 `8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004`. Used by: @isaacs/nonrecursive-glob-match 1.1.14 (LICENSE.md), isexe 4.0.0 (LICENSE.md), lru-cache 11.5.3 (LICENSE.md), minipass 7.1.3 (LICENSE.md), path-scurry 3.0.0 (LICENSE.md).
 
 ```text
 # Blue Oak Model License
@@ -8706,7 +8706,7 @@ SOFTWARE.
 
 ### T121
 
-SHA-256 `2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901`. Used by: minimatch 11.0.10 (LICENSE.md).
+SHA-256 `2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901`. Used by: minimatch 11.0.25 (LICENSE.md).
 
 ```text
 # Blue Oak Model License
@@ -30564,7 +30564,7 @@ SOFTWARE.
 
 ### T480
 
-SHA-256 `9c63a23124d68cd30cd316a94a1a0bca34f032786df6df69fc4b5f136bac8d2e`. Used by: brace-expansion 5.0.12 (LICENSE).
+SHA-256 `9c63a23124d68cd30cd316a94a1a0bca34f032786df6df69fc4b5f136bac8d2e`. Used by: brace-expansion 5.1.6 (LICENSE).
 
 ```text
 MIT License

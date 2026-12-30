@@ -4,6 +4,7 @@ allowBuilds:
   geckodriver: false
 
 minimumReleaseAgeExclude:
+  - minimatch@11.0.25
   - vite@8.4.2
   - serialize-javascript@7.1.5
   - '@wdio/native-core@2.0.0'
@@ -33,7 +34,7 @@ overrides:
   deepmerge-ts: '8.0.2'
   serialize-javascript: '7.1.5'
   '@wdio/config@9.33.1>glob': '14.0.6'
-  'readdir-glob@3.0.0>minimatch': '11.0.10'
+  'readdir-glob@3.0.0>minimatch': '11.0.25'
   'mocha@10.8.2>glob': '14.0.6'
 
 patchedDependencies:

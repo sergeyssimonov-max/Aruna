@@ -238,11 +238,8 @@ function vulnerableTooling(lock: string): string[] {
       .filter((v) => !atOrPast(v, [14, 0, 6]))
       .map((v) => 'glob@' + v.join('.')),
     ...resolved(lock, 'minimatch')
-      .filter(
-        (v) =>
-          (atOrPast(v, [7, 0, 0]) && !atOrPast(v, [11, 0, 1])) ||
-          (atOrPast(v, [11, 0, 6]) && !atOrPast(v, [11, 0, 10])),
-      )
+      // GHSA-p9q2-3w37-w9wr распространяется на всю линию 11 до 11.0.25.
+      .filter((v) => atOrPast(v, [7, 0, 0]) && !atOrPast(v, [11, 0, 25]))
       .map((v) => 'minimatch@' + v.join('.')),
   ]
 }
@@ -267,7 +264,7 @@ const TOOLING_MARKERS = [
   { pkg: 'glob', version: '14.0.6', file: 'dist/esm/glob.js', marker: 'windowsPathsNoEscape' },
   {
     pkg: 'minimatch',
-    version: '11.0.10',
+    version: '11.0.25',
     file: 'dist/commonjs/index.js',
     marker: 'firstPhasePreProcess',
   },
@@ -382,14 +379,17 @@ describe('the fixed glob and minimatch tooling', () => {
     expect(vulnerableTooling(lockfile())).toEqual([])
     for (const [name, versions] of [
       ['glob', ['8.1.0', '9.0.0', '10.5.0', '13.0.6', '14.0.5']],
-      ['minimatch', ['7.0.0', '9.0.9', '10.2.6', '11.0.0', '11.0.6', '11.0.9']],
+      [
+        'minimatch',
+        ['7.0.0', '9.0.9', '10.2.6', '11.0.0', '11.0.6', '11.0.9', '11.0.10', '11.0.24'],
+      ],
     ] as const) {
       for (const version of versions) {
         const changed = lockfile().replace('packages:\n', `packages:\n  ${name}@${version}:\n`)
         expect(vulnerableTooling(changed)).toContain(`${name}@${version}`)
       }
     }
-    expect(vulnerableTooling('packages:\n  glob@14.0.6:\n  minimatch@11.0.10:\n')).toEqual([])
+    expect(vulnerableTooling('packages:\n  glob@14.0.6:\n  minimatch@11.0.25:\n')).toEqual([])
   })
 
   it('resolves the fixed chain from both exact installed glob parents', () => {
@@ -401,7 +401,7 @@ describe('the fixed glob and minimatch tooling', () => {
         const caller = createRequire(join(dir, 'package.json'))
         const glob = createRequire(caller.resolve('glob'))
         expect(caller('glob/package.json').version).toBe('14.0.6')
-        expect(glob('minimatch/package.json').version).toBe('11.0.10')
+        expect(glob('minimatch/package.json').version).toBe('11.0.25')
       }
     }
   })
@@ -447,7 +447,7 @@ describe('the fixed glob and minimatch tooling', () => {
       for (const dir of packageCopies('archiver', '8.0.0')) {
         const caller = createRequire(join(dir, 'package.json'))
         const read = createRequire(caller.resolve('readdir-glob'))
-        expect(read('minimatch/package.json').version).toBe('11.0.10')
+        expect(read('minimatch/package.json').version).toBe('11.0.25')
         const expand = (pattern: string, dot = false, ignore: string[] = []) =>
           new Promise<string[]>((resolve, reject) => {
             const files: string[] = []
@@ -563,7 +563,7 @@ describe('the fixed glob and minimatch tooling', () => {
     const eslint = createRequire(project.resolve('eslint'))
     const ts = createRequire(project.resolve('typescript-eslint'))
     const fixed = resolved(lockfile(), 'minimatch')
-      .filter((v) => atOrPast(v, [11, 0, 10]))
+      .filter((v) => atOrPast(v, [11, 0, 25]))
       .map((v) => v.join('.'))
     for (const caller of [
       eslint,
