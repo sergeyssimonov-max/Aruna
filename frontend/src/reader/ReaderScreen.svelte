@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
-  import { theme, watchSystemTheme } from '../theme.svelte'
+  import { watchSystemTheme } from '../theme.svelte'
   import Reader from './Reader.svelte'
   import { subscribeUntilClosed } from '../subscription'
   import ThemeToggle from './ThemeToggle.svelte'
@@ -17,7 +17,10 @@
     type TreeState,
     type Session,
   } from './session'
-  import { legacyPlaces, loadSession, sessionWriter } from './session-storage'
+  import { ReaderNotices } from './reader-notices.svelte'
+  import { planRestore } from './reader-startup'
+  import { applyDisplay, PdfDialog } from './reader-actions.svelte'
+  import { loadSession, sessionWriter } from './session-storage'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
@@ -36,8 +39,9 @@
   }
   let tree = $state.raw<CthNode[]>([])
   const lookup = $derived(new CatalogIndex(tree))
-  let savingPdf = $state(false)
-  let notice = $state('')
+  const pdfDialog = new PdfDialog()
+  const notices = new ReaderNotices()
+  const { say } = notices
   let collapsed = $state(saved.collapsed)
   let drawer = $state(false)
   let width = $state(window.innerWidth)
@@ -56,15 +60,6 @@
   const stacked = $derived(width <= 1200 || (treeShown && width - treeWidth < 2 * minPaneWidth))
   let disposed = false
   let writer: ReturnType<typeof sessionWriter> | undefined
-  let noticeTimer: ReturnType<typeof setTimeout> | undefined
-
-  function say(text: string) {
-    if (disposed) return
-    notice = text
-    clearTimeout(noticeTimer)
-    noticeTimer = setTimeout(() => (notice = ''), 3200)
-  }
-
   let lastPlace = saved.last
 
   function snapshot(): Session {
@@ -152,27 +147,10 @@
 
   async function action(cmd: ReaderAction) {
     if (disposed || treeStatus !== 'ready' || dialog.open) return
+    if (applyDisplay(cmd, active)) return schedule()
     switch (cmd) {
-      case 'Both':
-        active.mode = 'both'
-        break
-      case 'Text':
-        active.mode = 'text'
-        break
-      case 'Signs':
-        active.mode = 'signs'
-        break
       case 'Numbers':
         numbers = !numbers
-        break
-      case 'System':
-        theme.set(null)
-        break
-      case 'Light':
-        theme.set('light')
-        break
-      case 'Dark':
-        theme.set('dark')
         break
       case 'Compare':
         await compare()
@@ -234,20 +212,13 @@
     writer = sessionWriter(pkg, snapshot, () =>
       say('Не удалось сохранить место чтения и закладки.'),
     )
-    const legacy = source.legacy && legacyPlaces(source.legacy, lookup)
-    if (legacy) {
-      lastPlace = legacy.last
-      bookmarks = legacy.bookmarks
-      save()
+    const plan = planRestore(source, lookup)
+    bookmarks = plan.bookmarks
+    lastPlace = plan.target?.place
+    if (plan.persist && save() && plan.forgotten) {
+      say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
     }
-    if (!lastPlace) return
-    const key = resolvePlace(lookup, lastPlace)
-    if (key) return select(key, { place: lastPlace, source: 'startup' })
-
-    // Не повторяем предупреждение. При временной ошибке чтения в select
-    // место, напротив, остается доступным при следующем запуске.
-    lastPlace = undefined
-    if (save()) say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
+    if (plan.target) return select(plan.target.key, { place: plan.target.place, source: 'startup' })
   }
 
   function openTree() {
@@ -277,23 +248,14 @@
       disposed = true
       stop?.()
       panes.cancel()
-      clearTimeout(noticeTimer)
+      notices.close()
     }
   })
 
-  async function pdf(pane: Pane) {
-    if (!pane.doc || savingPdf) return
-    savingPdf = true
-    const revision = pane.revision
-    try {
-      await api.savePdf(pkg, pane.doc.key)
-    } catch (e) {
-      if (!panels.includes(pane) || pane.revision !== revision) return
-      say(e instanceof Error ? e.message : String(e))
-    } finally {
-      if (!disposed) savingPdf = false
-    }
+  function pdf(pane: Pane) {
+    return pdfDialog.save(api, pkg, panes, pane, say)
   }
+
   function onkeydown(e: KeyboardEvent) {
     if (dialog.open) return
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'b') {
@@ -358,7 +320,7 @@
           {treeShown}
           ontree={toggleTree}
           onpdf={() => void pdf(pane)}
-          {savingPdf}
+          savingPdf={pdfDialog.busy}
           {windowApi}
           onfail={say}
           active={active === pane}
@@ -402,7 +364,7 @@
       <p>Чтобы сохранить место чтения, нажмите ⌘D.</p>
     {/each}
   </dialog>
-  {#if notice}<div class="toast" role="status">{notice}</div>{/if}
+  {#if notices.text}<div class="toast" role="status">{notices.text}</div>{/if}
 </div>
 
 <style>
