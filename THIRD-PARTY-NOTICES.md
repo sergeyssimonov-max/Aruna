@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires review: 141.
+Packages: 1360 – crates 688, npm 672. Distinct licence texts: 661. Requires review: 140.
 
 ## Packages
 
@@ -186,7 +186,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | foreign-types-macros | 0.2.4 | crate | MIT/Apache-2.0 | T12, T76 |
 | foreign-types-shared | 0.3.1 | crate | MIT/Apache-2.0 | T12, T76 |
 | form_urlencoded | 1.2.3 | crate | MIT OR Apache-2.0 | T1, T245 |
-| fs_extra | 1.3.0 | crate | MIT | T653 |
+| fs_extra | 1.3.0 | crate | MIT | T652 |
 | futures-channel | 0.3.34 | crate | MIT OR Apache-2.0 | T31, T35 |
 | futures-core | 0.3.34 | crate | MIT OR Apache-2.0 | T31, T35 |
 | futures-executor | 0.3.34 | crate | MIT OR Apache-2.0 | T31, T35 |
@@ -800,25 +800,25 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | @jridgewell/trace-mapping | 0.3.31 | npm | MIT | T59 |
 | @keyv/bigmap | 1.3.1 | npm | MIT | T616 |
 | @keyv/serialize | 1.1.1 | npm | MIT | T115 |
-| @oxc-project/types | 0.161.0 | npm | MIT | T468 |
+| @oxc-project/types | 0.164.0 | npm | MIT | T468 |
 | @promptbook/utils | 0.69.5 | npm | CC-BY-4.0 | requires review |
 | @puppeteer/browsers | 3.2.1 | npm | Apache-2.0 | requires review |
-| @rolldown/binding-android-arm-eabi | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-android-arm64 | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-darwin-arm64 | 1.4.0 | npm | MIT | requires review |
-| @rolldown/binding-darwin-x64 | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-freebsd-x64 | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-arm-gnueabihf | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-arm64-gnu | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-arm64-musl | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-ppc64-gnu | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-s390x-gnu | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-x64-gnu | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-linux-x64-musl | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-openharmony-arm64 | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-wasm32-wasi | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-win32-arm64-msvc | 1.4.0 | npm | not declared | requires review |
-| @rolldown/binding-win32-x64-msvc | 1.4.0 | npm | not declared | requires review |
+| @rolldown/binding-android-arm-eabi | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-android-arm64 | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-darwin-arm64 | 1.6.0 | npm | MIT | T258 |
+| @rolldown/binding-darwin-x64 | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-freebsd-x64 | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-arm-gnueabihf | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-arm64-gnu | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-arm64-musl | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-ppc64-gnu | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-s390x-gnu | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-x64-gnu | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-linux-x64-musl | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-openharmony-arm64 | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-wasm32-wasi | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-win32-arm64-msvc | 1.6.0 | npm | not declared | requires review |
+| @rolldown/binding-win32-x64-msvc | 1.6.0 | npm | not declared | requires review |
 | @rolldown/pluginutils | 1.0.1 | npm | MIT | T590 |
 | @sec-ant/readable-stream | 0.4.1 | npm | MIT | T424 |
 | @sinclair/typebox | 0.34.52 | npm | MIT | T495 |
@@ -1222,6 +1222,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | postcss-scss | 4.0.9 | npm | MIT | T163 |
 | postcss-selector-parser | 7.2.1 | npm | MIT | T268 |
 | postcss | 8.5.34 | npm | MIT | T131 |
+| postcss | 8.5.35 | npm | MIT | T131 |
 | prelude-ls | 1.2.1 | npm | MIT | T68 |
 | prettier-plugin-svelte | 4.1.1 | npm | MIT | T414 |
 | prettier | 3.9.10 | npm | MIT | T513 |
@@ -1250,7 +1251,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | resq | 1.11.0 | npm | MIT | T209 |
 | ret | 0.5.0 | npm | MIT | T538 |
 | rgb2hex | 0.2.5 | npm | MIT | T343 |
-| rolldown | 1.4.0 | npm | MIT | T258 |
+| rolldown | 1.6.0 | npm | MIT | T258 |
 | run-async | 4.0.6 | npm | MIT | T595 |
 | rxjs | 7.8.2 | npm | Apache-2.0 | T433 |
 | sade | 1.8.1 | npm | MIT | T532 |
@@ -1270,6 +1271,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | slash | 3.0.0 | npm | MIT | T13 |
 | smol-toml | 1.9.1 | npm | BSD-3-Clause | T635 |
 | source-map-js | 1.2.4 | npm | BSD-3-Clause | T391 |
+| source-map-js | 1.3.0 | npm | BSD-3-Clause | T391 |
 | spacetrim | 0.11.59 | npm | Apache-2.0 | T488 |
 | spdx-correct | 3.2.0 | npm | Apache-2.0 | T20 |
 | spdx-exceptions | 2.5.0 | npm | CC-BY-3.0 | requires review |
@@ -1328,7 +1330,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | userhome | 1.0.1 | npm | MIT | T481 |
 | util-deprecate | 1.0.2 | npm | MIT | T199 |
 | validate-npm-package-license | 3.0.4 | npm | Apache-2.0 | T20 |
-| vite | 8.4.2 | npm | MIT | T652 |
+| vite | 8.4.6 | npm | MIT | T653 |
 | vitefu | 1.1.3 | npm | MIT | T607 |
 | vitest | 5.1.2 | npm | MIT | T412 |
 | w3c-xmlserializer | 6.0.0 | npm | MIT | T508 |
@@ -1479,22 +1481,21 @@ downloaded) or it ships no licence file. The declared licence, where known, is i
 - @humanfs/types 0.15.0 (npm, node_modules): Apache-2.0
 - @promptbook/utils 0.69.5 (npm, node_modules): CC-BY-4.0
 - @puppeteer/browsers 3.2.1 (npm, node_modules): Apache-2.0
-- @rolldown/binding-android-arm-eabi 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-android-arm64 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-darwin-arm64 1.4.0 (npm, node_modules): MIT
-- @rolldown/binding-darwin-x64 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-freebsd-x64 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-arm-gnueabihf 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-arm64-gnu 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-arm64-musl 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-ppc64-gnu 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-s390x-gnu 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-x64-gnu 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-linux-x64-musl 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-openharmony-arm64 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-wasm32-wasi 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-win32-arm64-msvc 1.4.0 (npm, not on this machine): not declared
-- @rolldown/binding-win32-x64-msvc 1.4.0 (npm, not on this machine): not declared
+- @rolldown/binding-android-arm-eabi 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-android-arm64 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-darwin-x64 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-freebsd-x64 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-arm-gnueabihf 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-arm64-gnu 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-arm64-musl 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-ppc64-gnu 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-s390x-gnu 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-x64-gnu 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-linux-x64-musl 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-openharmony-arm64 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-wasm32-wasi 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-win32-arm64-msvc 1.6.0 (npm, not on this machine): not declared
+- @rolldown/binding-win32-x64-msvc 1.6.0 (npm, not on this machine): not declared
 - @tauri-apps/cli-darwin-arm64 2.13.1 (npm, node_modules): Apache-2.0 OR MIT
 - @tauri-apps/cli-darwin-x64 2.13.1 (npm, not on this machine): not declared
 - @tauri-apps/cli-linux-arm-gnueabihf 2.13.1 (npm, not on this machine): not declared
@@ -9358,7 +9359,7 @@ SOFTWARE.
 
 ### T131
 
-SHA-256 `5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8`. Used by: postcss 8.5.34 (LICENSE).
+SHA-256 `5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8`. Used by: postcss 8.5.34 (LICENSE), postcss 8.5.35 (LICENSE).
 
 ```text
 The MIT License (MIT)
@@ -15766,7 +15767,7 @@ SOFTWARE.
 
 ### T258
 
-SHA-256 `23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734`. Used by: rolldown 1.4.0 (LICENSE).
+SHA-256 `23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734`. Used by: @rolldown/binding-darwin-arm64 1.6.0 (LICENSE), rolldown 1.6.0 (LICENSE).
 
 ```text
 MIT License
@@ -22774,7 +22775,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ### T391
 
-SHA-256 `6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd`. Used by: source-map-js 1.2.4 (LICENSE).
+SHA-256 `6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd`. Used by: source-map-js 1.2.4 (LICENSE), source-map-js 1.3.0 (LICENSE).
 
 ```text
 
@@ -29901,7 +29902,7 @@ END OF TERMS AND CONDITIONS
 
 ### T468
 
-SHA-256 `95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3`. Used by: @oxc-project/types 0.161.0 (LICENSE).
+SHA-256 `95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3`. Used by: @oxc-project/types 0.164.0 (LICENSE).
 
 ```text
 MIT License
@@ -39052,7 +39053,35 @@ SOFTWARE.
 
 ### T652
 
-SHA-256 `08e33b877348f46a921426e3defcc97d010e720a20e21ebf008ce5d655d1e7aa`. Used by: vite 8.4.2 (LICENSE.md).
+SHA-256 `251ea8ccb1205ce5fa847d6e264d6b6753af62de2cecf2fd9abc0eb02c7c83fc`. Used by: fs_extra 1.3.0 (LICENSE).
+
+```text
+MIT License
+
+Copyright (c) 2017 Denis Kurilenko
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### T653
+
+SHA-256 `32176de26c02f99a2f1b3e0a7f4c2bdc48b267ca54d08c3c4f95ab8a1376d56d`. Used by: vite 8.4.6 (LICENSE.md).
 
 ```text
 # Vite core license
@@ -39750,36 +39779,6 @@ Repository: https://github.com/Rich-Harris/estree-walker
 
 ---------------------------------------
 
-## etag
-License: MIT
-By: Douglas Christopher Wilson, David Björklund
-Repository: https://github.com/jshttp/etag
-
-> (The MIT License)
-> 
-> Copyright (c) 2014-2016 Douglas Christopher Wilson
-> 
-> Permission is hereby granted, free of charge, to any person obtaining
-> a copy of this software and associated documentation files (the
-> 'Software'), to deal in the Software without restriction, including
-> without limitation the rights to use, copy, modify, merge, publish,
-> distribute, sublicense, and/or sell copies of the Software, and to
-> permit persons to whom the Software is furnished to do so, subject to
-> the following conditions:
-> 
-> The above copyright notice and this permission notice shall be
-> included in all copies or substantial portions of the Software.
-> 
-> THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-> EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-> MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-> IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-> CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-> TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-> SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
----------------------------------------
-
 ## finalhandler
 License: MIT
 By: Douglas Christopher Wilson
@@ -40245,7 +40244,7 @@ Repository: https://github.com/lodash/lodash
 ## magic-string
 License: MIT
 By: Rich Harris
-Repository: https://github.com/Rich-Harris/magic-string
+Repository: https://github.com/made-in-common/magic-string
 
 > Copyright 2018 Rich Harris
 > 
@@ -41375,34 +41374,6 @@ Repository: https://github.com/sveltejs/zimmerframe
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
-```
-
-### T653
-
-SHA-256 `251ea8ccb1205ce5fa847d6e264d6b6753af62de2cecf2fd9abc0eb02c7c83fc`. Used by: fs_extra 1.3.0 (LICENSE).
-
-```text
-MIT License
-
-Copyright (c) 2017 Denis Kurilenko
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 ### T654

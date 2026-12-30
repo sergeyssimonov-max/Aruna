@@ -40,7 +40,7 @@ function sectionMap(): unknown {
 
 describe('the source-map-js used by PostCSS', () => {
   it('resolves the reviewed version through the actual build dependency', () => {
-    expect(postcss('source-map-js/package.json').version).toBe('1.2.4')
+    expect(postcss('source-map-js/package.json').version).toBe('1.3.0')
   })
 
   it('round-trips Unicode source paths and ordinary mappings', () => {

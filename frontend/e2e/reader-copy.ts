@@ -5,13 +5,18 @@ async function referencePages() {
   return (await browser.tauri.execute(async ({ core }) => {
     const { package: pkg } = (await core.invoke('corpus_location')) as CorpusLocation
     const tree = (await core.invoke('corpus_tree', { pkg })) as CthNode[]
-    async function read(cth: number, label: string, index: number) {
+    const cases = [
+      { cth: 1, label: 'KBo 3.22', index: 0 },
+      { cth: 4, label: 'KUB 23.41+', index: 2 },
+    ]
+    const pages = []
+    for (const { cth, label, index } of cases) {
       const row = tree.find((node) => node.cth === cth)?.fragments.find((f) => f.label === label)
       if (!row) throw new Error('В дереве нет ' + label)
       const doc = (await core.invoke('corpus_fragment', { pkg, cth, id: row.id })) as FragmentDoc
-      return { label, index, page: doc.pages[index] }
+      pages.push({ label, index, page: doc.pages[index] })
     }
-    return Promise.all([read(1, 'KBo 3.22', 0), read(4, 'KUB 23.41+', 2)])
+    return pages
   })) as { label: string; index: number; page: Page }[]
 }
 
