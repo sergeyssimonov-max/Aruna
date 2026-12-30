@@ -108,6 +108,9 @@ impl Package {
     fn read(root: &Path) -> ReaderResult<Self> {
         let json = read_manifest(root).ok_or(ReaderError::Package)?;
         let manifest: Manifest = serde_json::from_str(&json).map_err(|_| ReaderError::Package)?;
+        // Все строки манифеста уже принадлежат записям. Освобождаем исходный
+        // JSON до выделения индекса и подписей одинаковых сигл.
+        drop(json);
         if root.file_name().and_then(|n| n.to_str()) != Some(&manifest.package)
             || manifest.run.id.is_empty()
         {
@@ -141,9 +144,12 @@ impl Package {
     }
 
     pub fn tree(&self) -> ReaderResult<Vec<CthNode>> {
+        // Один рабочий буфер на построение дерева. Не хранится в снимке
+        // и не разделяется между параллельными запросами окна.
+        let mut fields = Vec::new();
         self.groups
             .iter()
-            .map(|group| group.node(&self.run_id))
+            .map(|group| group.node(&self.run_id, &mut fields))
             .collect()
     }
 
@@ -159,11 +165,11 @@ impl Group {
         format!("{run_id}:{}:", self.cth)
     }
 
-    fn node(&self, run_id: &str) -> ReaderResult<CthNode> {
+    fn node(&self, run_id: &str, fields: &mut Vec<u8>) -> ReaderResult<CthNode> {
         let prefix = self.key_prefix(run_id);
         let mut fragments = Vec::with_capacity(self.documents.len());
         for (i, doc) in self.documents.iter().enumerate() {
-            let id = format!("{prefix}{i}@{}", doc.identity()?);
+            let id = format!("{prefix}{i}@{}", doc.identity(fields)?);
             fragments.push(doc.tree_item(id));
         }
         Ok(CthNode {
@@ -180,7 +186,7 @@ impl Group {
             .ok_or(ReaderError::NotFound)?;
         let index = index.parse::<usize>().map_err(|_| ReaderError::NotFound)?;
         let entry = self.documents.get(index).ok_or(ReaderError::NotFound)?;
-        if entry.identity()? != identity {
+        if entry.identity(&mut Vec::new())? != identity {
             return Err(ReaderError::StaleKey);
         }
         if entry.file.parent() != Some(self.directory.as_path())
@@ -214,10 +220,11 @@ impl Entry {
     // Между выдачей дерева и следующим запросом пакет могут заменить
     // с тем же run.id. Совпадения позиции или одного XML недостаточно:
     // разные записи могут содержать одинаковый текст и вести к разным PDF.
-    fn identity(&self) -> ReaderResult<String> {
-        let fields = serde_json::to_vec(&(&self.siglum, &self.file, &self.sha256))
+    fn identity(&self, fields: &mut Vec<u8>) -> ReaderResult<String> {
+        fields.clear();
+        serde_json::to_writer(&mut *fields, &(&self.siglum, &self.file, &self.sha256))
             .map_err(|_| ReaderError::Package)?;
-        Ok(aruna::sha256::sha256_hex(&fields))
+        Ok(aruna::sha256::sha256_hex(fields))
     }
 
     fn tree_item(&self, id: String) -> FragmentRef {

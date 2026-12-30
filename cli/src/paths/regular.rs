@@ -47,14 +47,25 @@ pub fn read_regular_into(
     if !same_version(metadata, &file.metadata()?) {
         return Err(invalid());
     }
-    let result = (&file)
+    read_opened(&file, metadata, bound, bytes)
+}
+
+// После открытия проверяем именно прочитанный дескриптор, даже если
+// по исходному пути уже опубликовано другое издание.
+fn read_opened(
+    file: &File,
+    metadata: &std::fs::Metadata,
+    bound: u64,
+    bytes: &mut Vec<u8>,
+) -> io::Result<()> {
+    let result = file
         .take(bound)
         .read_to_end(bytes)
         .and_then(|_| file.metadata());
     let after = result.inspect_err(|_| bytes.clear())?;
-    if bytes.len() as u64 != size || !same_version(metadata, &after) {
+    if bytes.len() as u64 != metadata.len() || !same_version(metadata, &after) {
         bytes.clear();
-        return Err(invalid());
+        return Err(io::ErrorKind::InvalidData.into());
     }
     Ok(())
 }
@@ -94,6 +105,8 @@ fn same_version(expected: &std::fs::Metadata, opened: &std::fs::Metadata) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
+
     #[test]
     fn owned_read_preserves_missing_and_invalid_errors() {
         let dir = tempfile::tempdir().unwrap();
@@ -108,5 +121,59 @@ mod tests {
             io::ErrorKind::InvalidData
         );
         assert_eq!(read_regular(&path, 4).unwrap(), b"abcd");
+    }
+
+    #[test]
+    fn failed_reopen_never_returns_bytes_from_the_previous_edition() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("manifest.json");
+        fs::write(&file, b"{}").unwrap();
+        let meta = file.symlink_metadata().unwrap();
+        let mut bytes = read_regular(&file, 2).unwrap();
+
+        fs::remove_file(&file).unwrap();
+        let err = read_regular_into(&file, &meta, 2, &mut bytes).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::NotFound);
+        assert!(bytes.is_empty());
+
+        fs::write(&file, b"").unwrap();
+        assert!(read_regular_into(&file, &meta, 2, &mut bytes).is_err());
+        assert!(bytes.is_empty());
+        assert!(read_regular(&file, 0).unwrap().is_empty());
+
+        fs::remove_file(&file).unwrap();
+        fs::create_dir(&file).unwrap();
+        assert_eq!(
+            read_regular(&file, 2).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert!(crate::editions::installed_named(dir.path(), "TLHdig_Beta_0.4").is_err());
+        fs::remove_dir(&file).unwrap();
+        assert!(
+            crate::editions::installed_named(dir.path(), "TLHdig_Beta_0.4")
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn changed_during_read_discards_partial_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("manifest.json");
+        fs::write(&path, b"abcd").unwrap();
+        let file = open_regular(&path).unwrap();
+        let meta = file.metadata().unwrap();
+        let mut bytes = Vec::new();
+        for changed in [b"abc".as_slice(), b"abcdef"] {
+            fs::write(&path, changed).unwrap();
+            let err = read_opened(&file, &meta, 5, &mut bytes).unwrap_err();
+            assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+            assert!(bytes.is_empty());
+            std::io::Seek::rewind(&mut &file).unwrap();
+        }
+        let write_only = File::options().write(true).open(&path).unwrap();
+        let err = read_opened(&write_only, &meta, 5, &mut bytes).unwrap_err();
+        assert_ne!(err.kind(), io::ErrorKind::InvalidData);
+        assert!(bytes.is_empty());
     }
 }
