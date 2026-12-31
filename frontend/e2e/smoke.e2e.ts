@@ -39,6 +39,51 @@ describe('Aruna window', () => {
   if (upgrading) return
   it('opens and shows the interface', async () => {
     if (process.env.ARUNA_E2E_CRASH_STATE) {
+      it('keeps keyboard navigation in the tree after the focused row is virtualized away', async () => {
+        await expectReader()
+        const result = await browser.executeAsync((done) => {
+          const tree = document.querySelector<HTMLElement>('[role="tree"]')!
+          const row = tree.querySelectorAll<HTMLElement>('.row')[8]!
+          row.focus()
+          const initiallyFocused = document.activeElement === row
+          const requested = tree.scrollTop + 3200
+          tree.scrollTop = requested
+          tree.dispatchEvent(new Event('scroll'))
+          setTimeout(() => {
+            const detached = !row.isConnected
+            const inside = tree.contains(document.activeElement)
+            const scroll = tree.scrollTop
+            document.activeElement?.dispatchEvent(
+              new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+            )
+            setTimeout(
+              () =>
+                done({
+                  initiallyFocused,
+                  detached,
+                  inside,
+                  requested,
+                  scroll,
+                  nextRowFocused: document.activeElement?.matches('[role="treeitem"]') ?? false,
+                }),
+              0,
+            )
+          }, 0)
+        })
+        expect(result).toEqual({
+          initiallyFocused: true,
+          detached: true,
+          inside: true,
+          requested: expect.any(Number),
+          scroll: expect.any(Number),
+          nextRowFocused: true,
+        })
+        const { requested, scroll } = result as { requested: number; scroll: number }
+        expect(scroll).toBe(requested)
+      })
+    }
+
+    if (process.env.ARUNA_E2E_CRASH_STATE) {
       // The dedicated recovery test below waits for the package verification.
       await expect($('main')).toExist()
       return

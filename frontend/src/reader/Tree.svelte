@@ -137,6 +137,24 @@
     onchange?.()
   }
 
+  function onScroll(e: Event & { currentTarget: HTMLDivElement }) {
+    const tree = e.currentTarget
+    const focused = document.activeElement
+    scrollTop = tree.scrollTop
+    if (
+      focused instanceof HTMLElement &&
+      tree.contains(focused) &&
+      focused.matches('[data-index]')
+    ) {
+      const index = Number(focused.dataset.index)
+      if ((index < first || index >= last) && index !== pinned) {
+        cursor = topRow
+        tree.focus({ preventScroll: true })
+      }
+    }
+    onchange?.()
+  }
+
   async function move(to: number) {
     if (!viewport || rows.length === 0) return
     cursor = Math.min(rows.length - 1, Math.max(0, to))
@@ -248,10 +266,7 @@
       tabindex="-1"
       bind:this={viewport}
       bind:clientHeight={height}
-      onscroll={(e) => {
-        scrollTop = e.currentTarget.scrollTop
-        onchange?.()
-      }}
+      onscroll={onScroll}
       {onkeydown}
     >
       <div class="spacer" style:height="{rows.length * ROW}px">
