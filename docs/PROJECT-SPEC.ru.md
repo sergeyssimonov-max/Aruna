@@ -93,7 +93,11 @@ Vitest и coverage-v8 одной версии 5.1.2. Пороги в [vitest.con
 
 [Проверки перед коммитом](../AGENTS.md#правки-и-проверки), [профили nextest](../.config/nextest.toml),
 [политика cargo-deny](../deny.toml), [проверки фронтенда](../frontend/README.md).
-Параметры CI закреплены в [workflow](../.github/workflows/release-dmg.yml).
+Локально и в трех заданиях CI используется cargo-nextest 0.9.155.
+В [workflow](../.github/workflows/release-dmg.yml) версия задана через
+`NEXTEST_VERSION`. Установщик `taiki-e/install-action` v2.91.14 закреплен
+полным SHA. Во всех четырех шагах установки, включая cargo-deny, сохранен
+`fallback: none`.
 
 ### 3.5. Оболочка интерфейса – крейт `aruna-desktop`
 
@@ -569,6 +573,19 @@ Vitest и coverage-v8 одной версии 5.1.2. Пороги в [vitest.con
 ## 5. Правила работы
 
 ### 5.1. Версии и обновления
+
+31 декабря 2026 года владелец разрешил разовое исключение для трех выпусков.
+
+| Компонент | Причина перехода | Окончание выдержки в январе 2027 года (UTC / МСК, до минуты вверх) |
+|---|---|---|
+| [plist 1.11.1](https://docs.rs/crate/plist/1.11.1/source/CHANGELOG.md) | Поддержка CDATA, ограничение глубины при чтении и переход на общую с ядром версию quick-xml | 5 января, 10:55 / 13:55 |
+| [cargo-nextest 0.9.155](https://github.com/nextest-rs/nextest/releases/tag/cargo-nextest-0.9.155) | Исправления обработки конфигурации Cargo и запуска тестов из архива | 6 января, 00:55 / 03:55 |
+| [taiki-e/install-action v2.91.14](https://github.com/taiki-e/install-action/releases/tag/v2.91.14) | В манифесте есть проверенные SHA-256 nextest 0.9.155 для macOS universal и Linux x86_64 GNU | 7 января, 06:33 / 09:33 |
+
+После `cargo update -p plist@1.10.4 --precise 1.11.1` Cargo удалил
+`quick-xml` 0.42.0. Ядро и `plist` используют 0.43.0. Для `citationberg`
+в цепочке Typst остается 0.38.4. Резолвер также выбрал для `cssparser-macros`
+уже присутствующую в графе версию `syn` 2.0.119 вместо 3.0.10.
 
 31 декабря 2026 года владелец разрешил разовое исключение для
 [pnpm 11.29.2](https://github.com/pnpm/pnpm/releases/tag/v11.29.2).
