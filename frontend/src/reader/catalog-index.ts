@@ -44,8 +44,7 @@ export function catalogRows(groups: CatalogGroup[], expanded: (cth: Cth) => bool
     length += 1 + (open ? fragments.length : 0)
     return { start, node, fragments, open }
   })
-  function at(i: number): Row | undefined {
-    if (i < 0 || i >= length) return
+  function sectionAt(i: number) {
     let lo = 0,
       hi = sections.length
     while (lo + 1 < hi) {
@@ -53,10 +52,16 @@ export function catalogRows(groups: CatalogGroup[], expanded: (cth: Cth) => bool
       if (sections[mid].start <= i) lo = mid
       else hi = mid
     }
-    const { start, node, fragments, open } = sections[lo]
+    return lo
+  }
+  function rowAt(section: number, i: number): Row {
+    const { start, node, fragments, open } = sections[section]
     return start === i
       ? { kind: 'cth', node, open, shown: fragments.length }
       : { kind: 'frag', node, frag: fragments[i - start - 1], parent: start }
+  }
+  function at(i: number): Row | undefined {
+    if (i >= 0 && i < length) return rowAt(sectionAt(i), i)
   }
   function position(key: FragmentKey | null) {
     if (!key) return -1
@@ -67,12 +72,19 @@ export function catalogRows(groups: CatalogGroup[], expanded: (cth: Cth) => bool
   }
   function visible(first: number, last: number, pinned: number) {
     const out: { row: Row; index: number }[] = []
-    function add(index: number) {
-      const row = at(index)
-      if (row) out.push({ row, index })
+    if (pinned >= 0 && pinned < first) {
+      const row = at(pinned)
+      if (row) out.push({ row, index: pinned })
     }
-    if (pinned >= 0 && pinned < first) add(pinned)
-    for (let i = first; i < last; i++) add(i)
+    // Соседние строки обычно принадлежат одной группе. Находим начало
+    // окна один раз и переходим в следующую группу только на границе.
+    const start = Math.max(0, first)
+    const end = Math.min(last, length)
+    let section = sectionAt(start)
+    for (let index = start; index < end; index++) {
+      if (sections[section + 1]?.start === index) section++
+      out.push({ row: rowAt(section, index), index })
+    }
     return out
   }
   return { length, at, position, visible, hasOpen: sections.some((s) => s.open) }

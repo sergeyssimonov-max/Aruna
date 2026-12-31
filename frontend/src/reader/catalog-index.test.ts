@@ -134,3 +134,17 @@ it('сохраняет свертку и границы полей за пред
   }
   expect(lookup('hassu+шар')).toEqual([])
 })
+
+it('перечисляет подряд строки через границы раскрытых и свернутых групп', () => {
+  const groups = catalogSearch([...tree, { ...tree[0], cth: '547.1' }])('')
+  const rows = catalogRows(groups, (cth) => cth !== 2)
+  for (let first = 0; first <= rows.length; first++) {
+    for (let last = first; last <= rows.length; last++) {
+      const expected = Array.from({ length: last - first }, (_, i) => first + i)
+      if (first > 0) expected.unshift(0)
+      expect(rows.visible(first, last, 0)).toEqual(
+        expected.map((index) => ({ index, row: rows.at(index) })),
+      )
+    }
+  }
+})

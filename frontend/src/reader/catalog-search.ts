@@ -70,6 +70,7 @@ export function catalogSearch(tree: CthNode[]) {
       hattic ??= select(all, hasHattic)
       return hattic
     }
+    if (previous?.query === query) return previous.groups
     const pool = previous && query.includes(previous.query) ? previous.groups : all
     const groups = select(pool, fragmentMatcher(query), query)
     previous = { query, groups }
