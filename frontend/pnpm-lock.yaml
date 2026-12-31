@@ -110,8 +110,8 @@ importers:
         specifier: 5.64.0
         version: 5.64.0(@typescript-eslint/types@8.73.0)
       svelte-check:
-        specifier: 4.8.1
-        version: 4.8.1(picomatch@4.0.7(patch_hash=7578969f1aa97cbc2ad20da4385805c021829e8aa39ef082946658160e61f3a2))(svelte@5.64.0(@typescript-eslint/types@8.73.0))(typescript@6.0.3)
+        specifier: 4.8.2
+        version: 4.8.2(picomatch@4.0.7(patch_hash=7578969f1aa97cbc2ad20da4385805c021829e8aa39ef082946658160e61f3a2))(svelte@5.64.0(@typescript-eslint/types@8.73.0))(typescript@6.0.3)
       svelte-eslint-parser:
         specifier: 1.10.1
         version: 1.10.1(svelte@5.64.0(@typescript-eslint/types@8.73.0))
@@ -2726,8 +2726,8 @@ packages:
     resolution: {integrity: sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==}
     engines: {node: '>=10'}
 
-  svelte-check@4.8.1:
-    resolution: {integrity: sha512-+EYF9/vsTxIbJypB+1mFz1BU7hCPWphsk+Nl9Ox/x98I6lHvwIdeK6D0mNCUXl2U42BKIpycqvgLWVaMS7zOOg==}
+  svelte-check@4.8.2:
+    resolution: {integrity: sha512-4r+Oc1KGMGNdlZxOADANFc53Mlqp0mMqo4JCpgAN512EQQ/5HeCZYJLKpFFOc+lBTkBWSJ/zTJ/PhdciMXM2ZQ==}
     engines: {node: '>= 18.0.0'}
     hasBin: true
     peerDependencies:
@@ -5703,7 +5703,7 @@ snapshots:
     dependencies:
       has-flag: 4.0.0
 
-  svelte-check@4.8.1(picomatch@4.0.7(patch_hash=7578969f1aa97cbc2ad20da4385805c021829e8aa39ef082946658160e61f3a2))(svelte@5.64.0(@typescript-eslint/types@8.73.0))(typescript@6.0.3):
+  svelte-check@4.8.2(picomatch@4.0.7(patch_hash=7578969f1aa97cbc2ad20da4385805c021829e8aa39ef082946658160e61f3a2))(svelte@5.64.0(@typescript-eslint/types@8.73.0))(typescript@6.0.3):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@sveltejs/load-config': 0.2.4

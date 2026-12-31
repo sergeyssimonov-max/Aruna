@@ -1292,7 +1292,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | strip-json-comments | 3.1.1 | npm | MIT | T4 |
 | supports-color | 7.2.0 | npm | MIT | T13 |
 | supports-color | 8.1.1 | npm | MIT | T4 |
-| svelte-check | 4.8.1 | npm | MIT | T159 |
+| svelte-check | 4.8.2 | npm | MIT | T159 |
 | svelte-eslint-parser | 1.10.1 | npm | MIT | T179 |
 | svelte | 5.64.0 | npm | MIT | T660 |
 | tar-stream | 3.2.0 | npm | MIT | T310 |
@@ -11346,7 +11346,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### T159
 
-SHA-256 `ada595bb2ec8d71616dde1b956edb8fbad63eadab32b8d9ab9310a1aef08e5c5`. Used by: @sveltejs/load-config 0.2.4 (LICENSE), svelte-check 4.8.1 (LICENSE).
+SHA-256 `ada595bb2ec8d71616dde1b956edb8fbad63eadab32b8d9ab9310a1aef08e5c5`. Used by: @sveltejs/load-config 0.2.4 (LICENSE), svelte-check 4.8.2 (LICENSE).
 
 ```text
 Copyright (c) 2020-Present [these people](https://github.com/sveltejs/language-tools/graphs/contributors) 
