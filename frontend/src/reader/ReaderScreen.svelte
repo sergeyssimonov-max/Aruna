@@ -92,6 +92,10 @@
     focusRevision++
   }
 
+  function canFocus(revision: number, pane: Pane) {
+    return !disposed && revision === focusRevision && active === pane && !dialog.open
+  }
+
   function toggleTree() {
     cancelFocus()
     if (narrow) drawer = !drawer
@@ -120,7 +124,7 @@
     }
     await tick()
     if (disposed || pane !== active || pane.selected !== key) return
-    if (revision === focusRevision && !dialog.open && navigation?.source !== 'startup') {
+    if (canFocus(revision, pane) && navigation?.source !== 'startup') {
       pane.reader?.focusText()
       if (navigation) await catalog.revealSelected()
     }
@@ -139,8 +143,7 @@
     const revision = ++focusRevision
     schedule()
     await tick()
-    if (!disposed && revision === focusRevision && active === remaining)
-      remaining.reader?.focusText()
+    if (canFocus(revision, remaining)) remaining.reader?.focusText()
   }
 
   async function compare() {
@@ -149,7 +152,7 @@
     if (!treeShown) toggleTree()
     const revision = ++focusRevision
     await tick()
-    if (!disposed && revision === focusRevision && active === next) catalog.focusSearch()
+    if (canFocus(revision, next)) catalog.focusSearch()
   }
 
   function bookmark() {
@@ -200,6 +203,37 @@
     schedule()
   }
 
+  // При первом отказе хранилища повторяем чтение после загрузки дерева.
+  // До окончания восстановления никакая прокрутка не должна вызвать запись.
+  async function restoreTree() {
+    const source = stored.status === 'unavailable' ? loadSession(pkg) : stored
+    if (source !== stored) {
+      collapsed = source.session.collapsed
+      sidebar = source.session.width
+      numbers = source.session.numbers
+    }
+    if (source.session.tree) await catalog.restore(source.session.tree)
+    return source
+  }
+
+  function enableSession(source: ReturnType<typeof loadSession>) {
+    if (source.status === 'unavailable') {
+      say('Хранилище недоступно. Место чтения и закладки не будут сохранены.')
+      return
+    }
+    if (source.status === 'damaged') say('Не удалось восстановить поврежденный сеанс.')
+    const plan = planRestore(source, lookup)
+    bookmarks = plan.bookmarks
+    lastPlace = plan.target?.place
+    writer = sessionWriter(pkg, snapshot, () =>
+      say('Не удалось сохранить место чтения и закладки.'),
+    )
+    if (plan.persist && save() && plan.forgotten) {
+      say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
+    }
+    return plan.target
+  }
+
   async function loadTree() {
     const data = await api.tree(pkg)
     if (disposed) return
@@ -207,37 +241,11 @@
     panes.active.message = 'Выберите фрагмент слева.'
     await tick()
     if (disposed) return
-    // За время загрузки дерева хранилище могло снова стать доступным.
-    const source = stored.status === 'unavailable' ? loadSession(pkg) : stored
-    if (source !== stored) {
-      const restored = source.session
-      collapsed = restored.collapsed
-      sidebar = restored.width
-      numbers = restored.numbers
-      bookmarks = restored.bookmarks
-      lastPlace = restored.last
-    }
-    if (source.session.tree) await catalog.restore(source.session.tree)
+    const source = await restoreTree()
     if (disposed) return
-
-    // Чтение и меню доступны и при отказе хранилища. Запись разрешаем
-    // только после восстановления дерева и успешного обращения к хранилищу.
+    const target = enableSession(source)
     treeStatus = 'ready'
-    if (source.status === 'unavailable') {
-      say('Хранилище недоступно. Место чтения и закладки не будут сохранены.')
-      return
-    }
-    if (source.status === 'damaged') say('Не удалось восстановить поврежденный сеанс.')
-    writer = sessionWriter(pkg, snapshot, () =>
-      say('Не удалось сохранить место чтения и закладки.'),
-    )
-    const plan = planRestore(source, lookup)
-    bookmarks = plan.bookmarks
-    lastPlace = plan.target?.place
-    if (plan.persist && save() && plan.forgotten) {
-      say('Прежнюю рукопись не удалось однозначно определить в этом издании.')
-    }
-    if (plan.target) return select(plan.target.key, { place: plan.target.place, source: 'startup' })
+    if (target) return select(target.key, { place: target.place, source: 'startup' })
   }
 
   function openTree() {

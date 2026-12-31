@@ -536,6 +536,35 @@ describe('ReaderScreen', () => {
     expect(readSession(pkg).bookmarks).toEqual([last])
   })
 
+  it('после отказа дерева и хранилища повторно читает сеанс до первой записи', async () => {
+    const pkg = '/library/recovered'
+    const key = sessionKey(pkg)
+    const saved = JSON.stringify({ last, bookmarks: [last], width: 420 })
+    localStorage.setItem(key, saved)
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => {
+      throw new DOMException('SecurityError')
+    })
+    const entry = frag('new', { label: last.label, fingerprint: last.fingerprint })
+    const tree = vi
+      .fn<ReaderApi['tree']>()
+      .mockRejectedValueOnce(new Error('Ошибка чтения.'))
+      .mockResolvedValue([{ ...cths[0], fragments: [entry] }])
+    const fragment = vi.fn().mockRejectedValue(new Error('Нет доступа к XML.'))
+    try {
+      const view = render(ReaderScreen, { pkg, api: { ...api(), tree, fragment } })
+      const retry = await screen.findByText('Повторить загрузку дерева')
+      window.dispatchEvent(new Event('blur'))
+      expect(localStorage.getItem(key)).toBe(saved)
+      await fireEvent.click(retry)
+      await screen.findByText('Нет доступа к XML.')
+      view.unmount()
+      expect(fragment).toHaveBeenCalledOnce()
+      expect(readSession(pkg)).toMatchObject({ last, bookmarks: [last], width: 420 })
+    } finally {
+      read.mockRestore()
+    }
+  })
+
   it('игнорирует ответ повторной загрузки после закрытия читалки', async () => {
     let finish!: (data: CthNode[]) => void
     const tree = vi

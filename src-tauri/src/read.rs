@@ -384,7 +384,14 @@ fn wire_stats(manifest: StatsManifest) -> CorpusStats {
             not_in_nfc: counted(fonts.documents_not_in_nfc),
             with_private_use: counted(fonts.documents_with_private_use),
             private_use_points: counted(fonts.private_use_points.len()),
-            anomalies: counted(fonts.anomalies.values().sum::<usize>()),
+            // Манифест мог быть поврежден. Насыщаем сумму до
+            // преобразования в u32, пока еще нельзя потерять старшие биты.
+            anomalies: counted(
+                fonts
+                    .anomalies
+                    .into_values()
+                    .fold(0usize, usize::saturating_add),
+            ),
         }),
     }
 }

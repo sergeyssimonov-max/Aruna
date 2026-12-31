@@ -163,3 +163,22 @@ fn invalid_groups_keep_the_xml_summary_and_fall_back_to_the_directory() {
         assert_eq!(data["xml"]["documents"], 7);
     }
 }
+
+#[test]
+fn damaged_anomaly_counts_saturate_before_conversion_to_the_wire_type() {
+    let dir = tempfile::tempdir().unwrap();
+    let package = dir.path().join(aruna::export::PACKAGE);
+    fs::create_dir(&package).unwrap();
+    let huge = serde_json::json!({
+        "counts": {"documents": 7, "groups": 2},
+        "fonts": {"documents_not_in_nfc": 0, "documents_with_private_use": 0,
+            "anomalies": {"one": usize::MAX, "two": 1}}
+    });
+    fs::write(package.join(aruna::export::MANIFEST), huge.to_string()).unwrap();
+    let path = package.display().to_string();
+    let overview = block_on(corpus_overview(path.clone())).unwrap();
+    let stats = block_on(corpus_stats(path)).unwrap();
+    let data = serde_json::to_value(overview).unwrap();
+    assert_eq!(data["stats"]["data"], serde_json::to_value(stats).unwrap());
+    assert_eq!(data["stats"]["data"]["fonts"]["anomalies"], u32::MAX);
+}
