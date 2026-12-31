@@ -19,9 +19,13 @@ pub(super) struct Content {
 }
 
 impl Content {
-    fn parse(bytes: &[u8]) -> ReaderResult<Self> {
-        let doc = Document::read(bytes).map_err(|_| ReaderError::Xml)?;
+    fn parse(bytes: Vec<u8>) -> ReaderResult<Self> {
+        let doc = Document::read(&bytes).map_err(|_| ReaderError::Xml)?;
         let manuscript = reading::manuscript(&doc);
+        // Модель уже владеет текстом. Освобождаем разбор и исходный XML
+        // до построения страниц и учета их размера в кеше.
+        drop(doc);
+        drop(bytes);
         let pages = dto::pages(manuscript.lines);
         if pages.is_empty() {
             return Err(ReaderError::Xml);
@@ -48,7 +52,7 @@ pub(super) struct Fragments {
 }
 
 impl Fragments {
-    pub fn read(&self, digest: &str, bytes: &[u8]) -> ReaderResult<Arc<Content>> {
+    pub fn read(&self, digest: &str, bytes: Vec<u8>) -> ReaderResult<Arc<Content>> {
         let value = self
             .slots
             .lock()
@@ -160,9 +164,9 @@ mod tests {
         let xml = format!("<AOxml><text>{lines}</text></AOxml>");
         assert!(xml.len() < MAX_BYTES);
         let cache = Fragments::default();
-        let first = cache.read("large", xml.as_bytes()).unwrap();
+        let first = cache.read("large", xml.as_bytes().to_vec()).unwrap();
         assert!(first.heap_bytes() > MAX_BYTES);
-        let second = cache.read("large", xml.as_bytes()).unwrap();
+        let second = cache.read("large", xml.as_bytes().to_vec()).unwrap();
         assert!(!Arc::ptr_eq(&first, &second));
     }
 
@@ -170,8 +174,8 @@ mod tests {
     fn concurrent_reads_share_one_result() {
         let cache = Fragments::default();
         std::thread::scope(|scope| {
-            let other = scope.spawn(|| cache.read("a", XML).unwrap());
-            let first = cache.read("a", XML).unwrap();
+            let other = scope.spawn(|| cache.read("a", XML.to_vec()).unwrap());
+            let first = cache.read("a", XML.to_vec()).unwrap();
             assert!(Arc::ptr_eq(&first, &other.join().unwrap()));
         });
     }
@@ -179,30 +183,33 @@ mod tests {
     #[test]
     fn failed_reads_are_retried_and_least_recent_entry_expires() {
         let cache = Fragments::default();
-        assert!(cache.read("a", b"").is_err());
-        let a = cache.read("a", XML).unwrap();
-        let b = cache.read("b", XML).unwrap();
+        assert!(cache.read("a", Vec::new()).is_err());
+        let a = cache.read("a", XML.to_vec()).unwrap();
+        let b = cache.read("b", XML.to_vec()).unwrap();
         for key in ["c", "d", "e", "f", "a", "g"] {
-            cache.read(key, XML).unwrap();
+            cache.read(key, XML.to_vec()).unwrap();
         }
-        assert!(Arc::ptr_eq(&a, &cache.read("a", XML).unwrap()));
-        assert!(!Arc::ptr_eq(&b, &cache.read("b", XML).unwrap()));
+        assert!(Arc::ptr_eq(&a, &cache.read("a", XML.to_vec()).unwrap()));
+        assert!(!Arc::ptr_eq(&b, &cache.read("b", XML.to_vec()).unwrap()));
     }
 
     #[test]
     fn two_panels_reuse_three_positions_each() {
         let cache = Fragments::default();
         let keys = ["a", "b", "c", "d", "e", "f"];
-        let initial = keys.map(|key| cache.read(key, XML).unwrap());
-        assert!(cache.read("bad", b"").is_err());
+        let initial = keys.map(|key| cache.read(key, XML.to_vec()).unwrap());
+        assert!(cache.read("bad", Vec::new()).is_err());
         for i in [3, 2, 1, 0, 2, 3, 4, 5] {
-            assert!(Arc::ptr_eq(&initial[i], &cache.read(keys[i], XML).unwrap()));
+            assert!(Arc::ptr_eq(
+                &initial[i],
+                &cache.read(keys[i], XML.to_vec()).unwrap()
+            ));
         }
     }
 
     #[test]
     fn spare_capacity_is_released_before_admission() {
-        let mut content = Content::parse(XML).unwrap();
+        let mut content = Content::parse(XML.to_vec()).unwrap();
         let pages = Arc::get_mut(&mut content.pages).unwrap();
         pages.reserve(MAX_BYTES / std::mem::size_of::<Page>() + 1);
         assert!(content.heap_bytes() > MAX_BYTES);
@@ -251,7 +258,7 @@ mod tests {
 
     #[test]
     fn compaction_preserves_nested_note_text() {
-        let mut content = Content::parse(XML).unwrap();
+        let mut content = Content::parse(XML.to_vec()).unwrap();
         let mut text = String::with_capacity(MAX_BYTES + 1);
         text.push_str("Ḫattuša");
         let note = Part {

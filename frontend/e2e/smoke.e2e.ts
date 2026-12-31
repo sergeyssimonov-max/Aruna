@@ -4,6 +4,7 @@ import type { CorpusLocation } from '../src/bindings'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { editionUpgrade } from './edition-upgrade'
+import { checkTreeFocus } from './tree-focus'
 import { checkReaderCopy } from './reader-copy'
 import {
   corpusLifecycle,
@@ -169,52 +170,16 @@ if (upgrading) editionUpgrade()
 else if (process.env.ARUNA_E2E_CORPUS_CACHE) corpusLifecycle()
 
 if (process.env.ARUNA_E2E_CRASH_STATE) {
+  let focusChecked = false
   it('keeps keyboard navigation in the tree after the focused row is virtualized away', async () => {
-    await expectReader()
-    const result = await browser.executeAsync((done) => {
-      const tree = document.querySelector<HTMLElement>('[role="tree"]')!
-      const row = tree.querySelectorAll<HTMLElement>('.row')[8]!
-      row.focus()
-      const initiallyFocused = document.activeElement === row
-      const requested = tree.scrollTop + 3200
-      tree.scrollTop = requested
-      tree.dispatchEvent(new Event('scroll'))
-      setTimeout(() => {
-        const detached = !row.isConnected
-        const inside = tree.contains(document.activeElement)
-        const scroll = tree.scrollTop
-        document.activeElement?.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
-        )
-        setTimeout(
-          () =>
-            done({
-              initiallyFocused,
-              detached,
-              inside,
-              requested,
-              scroll,
-              nextRowFocused: document.activeElement?.matches('[role="treeitem"]') ?? false,
-            }),
-          0,
-        )
-      }, 0)
-    })
-    expect(result).toEqual({
-      initiallyFocused: true,
-      detached: true,
-      inside: true,
-      requested: expect.any(Number),
-      scroll: expect.any(Number),
-      nextRowFocused: true,
-    })
-    const { requested, scroll } = result as { requested: number; scroll: number }
-    expect(scroll).toBe(requested)
-    console.info('Tree focus regression: passed')
+    await checkTreeFocus()
+    focusChecked = true
   })
-}
 
-if (process.env.ARUNA_E2E_CRASH_STATE) {
+  after(() => {
+    if (!focusChecked) throw new Error('Восстановление не подтверждено проверкой фокуса дерева')
+  })
+
   it('launches the reader from the rebuild screen in the native window', async () => {
     await expectReader()
     // Прежний адрес пересборки не должен превращать читалку в окно сборки.

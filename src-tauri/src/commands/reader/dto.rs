@@ -141,11 +141,13 @@ impl Part {
             Piece::Tab => (style.into(), " ".into()),
             Piece::Note(paragraphs) => {
                 let parts: Vec<Vec<Part>> = paragraphs.into_iter().map(parts).collect();
-                let t = parts
-                    .iter()
-                    .map(|p| plain(p))
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                let mut t = String::new();
+                for (i, paragraph) in parts.iter().enumerate() {
+                    if i > 0 {
+                        t.push('\n');
+                    }
+                    t.extend(paragraph.iter().map(|part| part.t.as_str()));
+                }
                 return Self {
                     k: PartKind::Note,
                     t,
@@ -174,7 +176,9 @@ fn words(runs: Vec<(Style, Piece)>) -> Vec<Vec<Part>> {
     let mut word = Vec::new();
     for (kind, piece) in runs {
         let part = Part::from_piece(kind, piece);
-        if part.note.is_some() {
+        // Обычный фрагмент без пробелов уже владеет нужной строкой.
+        // Сноска остается целой, даже когда в ней несколько абзацев.
+        if part.note.is_some() || (!part.t.is_empty() && !part.t.contains(char::is_whitespace)) {
             word.push(part);
             continue;
         }
@@ -243,4 +247,32 @@ pub(super) fn pages(lines: Vec<ReadingLine>) -> Vec<Page> {
         }
     }
     pages
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn words_keep_notes_styles_and_unicode_boundaries() {
+        let series = words(vec![
+            (Style::Syllable, Piece::Text(String::new())),
+            (Style::Syllable, Piece::Text("an".into())),
+            (Style::Logogram, Piece::Text("TA\u{2003}  DU".into())),
+            (
+                Style::Syllable,
+                Piece::Note(vec![
+                    vec![Piece::Text("a b".into())],
+                    vec![],
+                    vec![Piece::Text("c".into())],
+                ]),
+            ),
+            (Style::Syllable, Piece::Tab),
+        ]);
+        assert_eq!(series.len(), 2);
+        assert_eq!(plain(&series[0]), "anTA");
+        assert!(series[0][1].k == PartKind::Sum);
+        assert_eq!(plain(&series[1]), "DUa b\n\nc");
+        assert_eq!(series[1][1].note.as_ref().unwrap().len(), 3);
+    }
 }

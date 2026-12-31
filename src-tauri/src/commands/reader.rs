@@ -77,7 +77,7 @@ fn read_fragment(
     id: String,
 ) -> ReaderResult<FragmentDoc> {
     let bytes = entry.verified_xml(root)?;
-    let content = cache.read(&entry.sha256, &bytes)?;
+    let content = cache.read(&entry.sha256, bytes)?;
     Ok(FragmentDoc {
         key: FragmentKey {
             cth: cth.clone(),
