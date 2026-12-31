@@ -9,7 +9,7 @@ import {
   type Session,
   type TreeState,
 } from './session'
-import type { Cth } from './types'
+import type { Cth, CthNode, FragmentRef } from './types'
 
 export function sessionKey(pkg: string) {
   return 'aruna.reader.v2:' + pkg
@@ -20,7 +20,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function nonnegativeInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
 function validCth(value: unknown): value is Cth {
@@ -34,9 +34,11 @@ function validPlace(p: unknown): p is Place {
     record(p.key) &&
     validCth(p.key.cth) &&
     typeof p.key.id === 'string' &&
+    p.key.id.length > 0 &&
     typeof p.label === 'string' &&
     typeof p.caption === 'string' &&
     typeof p.fingerprint === 'string' &&
+    p.fingerprint.length > 0 &&
     (p.mode === 'both' || p.mode === 'signs' || p.mode === 'text') &&
     nonnegativeInteger(p.page) &&
     nonnegativeInteger(p.line) &&
@@ -112,8 +114,29 @@ export function readSession(pkg: string): Session {
 // В v1 соседние издания делили один ключ. Одинаковый XML бывает в обеих Beta.
 // Ширину и другие настройки общей записи не переносим.
 export function legacyPlaces(old: Session, index: CatalogIndex) {
+  // Индекс нужен только при массовом переносе старых ключей одной группы.
+  // Одиночные переходы и сеансы v2 обходятся без него.
+  const scans = new Map<CthNode, number>()
+  const byLabel = new Map<CthNode, Map<string, FragmentRef[]>>()
+  function candidates(group: CthNode, label: string) {
+    let labels = byLabel.get(group)
+    if (!labels) {
+      const visits = (scans.get(group) ?? 0) + 1
+      scans.set(group, visits)
+      if (visits < 16) return group.fragments
+      labels = new Map<string, FragmentRef[]>()
+      for (const ref of group.fragments) {
+        const bucket = labels.get(ref.label)
+        if (bucket) bucket.push(ref)
+        else labels.set(ref.label, [ref])
+      }
+      byLabel.set(group, labels)
+    }
+    return labels.get(label) ?? []
+  }
+
   function migrate(place: Place): Place | undefined {
-    const key = resolvePlace(index, place)
+    const key = resolvePlace(index, place, candidates)
     if (!key) return
     // Только при переносе v1 сравниваем старый ключ без отпечатка записи.
     // Одного совпадения XML недостаточно: сборка и позиция тоже должны совпасть.

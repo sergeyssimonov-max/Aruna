@@ -768,6 +768,19 @@ describe('ReaderScreen', () => {
     },
   )
 
+  it('поздний ответ открывает лист, не прерывая новый поиск в той же панели', async () => {
+    const run = loadSequence()
+    await fireEvent.click(await screen.findByText('CTH 1'))
+    await run.choose('A')
+    const input = screen.getByRole('searchbox')
+    input.focus()
+    await fireEvent.input(input, { target: { value: 'B' } })
+    await run.finish(0, 'A')
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('B')
+    expect(screen.getByText('Текст A')).toBeInTheDocument()
+  })
+
   it('при позднем ответе оставляет фокус в другой панели', async () => {
     const run = loadSequence()
     await fireEvent.click(await screen.findByText('CTH 1'))

@@ -1,5 +1,5 @@
 import { CatalogIndex } from './catalog-index'
-import type { Cth, CthNode, FragmentKey, Page } from './types'
+import type { Cth, CthNode, FragmentKey, FragmentRef, Page } from './types'
 
 export const DEFAULT_TREE_WIDTH = 300
 export const MAX_TREE_WIDTH = 620
@@ -52,6 +52,7 @@ export function initialPosition(pages: Page[], saved?: Position, currentZoom = 1
 export function resolvePlace(
   tree: CthNode[] | CatalogIndex,
   place: Place,
+  candidates?: (group: CthNode, label: string) => FragmentRef[],
 ): FragmentKey | undefined {
   if (!place.fingerprint) return
   const index = Array.isArray(tree) ? new CatalogIndex(tree) : tree
@@ -62,7 +63,7 @@ export function resolvePlace(
   const group = index.group(cth)
   if (!group) return
   let candidate: FragmentKey | undefined
-  for (const ref of group.fragments) {
+  for (const ref of candidates?.(group, place.label) ?? group.fragments) {
     if (ref.label !== place.label || ref.fingerprint !== place.fingerprint) continue
     if (candidate) return
     candidate = { cth, id: ref.id }

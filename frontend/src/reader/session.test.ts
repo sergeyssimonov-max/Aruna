@@ -486,3 +486,38 @@ it('сохраняет вторую панель и общую тему при �
   expect(container.querySelector('.reader')).toBe(kept)
   expect(screen.queryByLabelText('Закрыть первую панель')).toBeNull()
 })
+
+it('при массовом переносе не принимает неоднозначную запись и сохраняет порядок', () => {
+  const id = 'run:1:0'
+  const first = { ...place, key: { cth: 1, id } }
+  const last = { ...place, label: 'Two', fingerprint: 'hash-Two', key: { cth: 1, id: 'run:1:1' } }
+  const suffix = '@' + 'a'.repeat(64)
+  const [one, two] = tree[0].fragments
+  const group = {
+    ...tree[0],
+    fragments: [
+      { ...one, id: id + suffix },
+      { ...two, id: last.key.id + suffix },
+      { ...two, id: 'run:1:2' + suffix },
+    ],
+  }
+  const marks = Array.from({ length: 64 }, (_, line) => ({ ...first, line }))
+  const migrated = legacyPlaces(
+    { ...readSession(pkg), bookmarks: [...marks, last] },
+    new CatalogIndex([group]),
+  )
+  expect(migrated?.bookmarks).toEqual(
+    marks.map((mark) => ({ ...mark, key: { cth: 1, id: id + suffix } })),
+  )
+})
+
+it('пропускает поврежденные ключи и небезопасные координаты отдельно от целых закладок', () => {
+  const bookmarks = [
+    place,
+    { ...place, line: 2 ** 54 },
+    { ...place, fingerprint: '' },
+    { ...place, key: { cth: 1, id: '' } },
+  ]
+  localStorage.setItem(sessionKey(pkg), JSON.stringify({ bookmarks }))
+  expect(readSession(pkg).bookmarks).toEqual([place])
+})

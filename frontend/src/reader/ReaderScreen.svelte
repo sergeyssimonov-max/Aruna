@@ -84,18 +84,31 @@
     writer?.schedule()
   }
 
+  // Отмена намерения перевести фокус не отменяет открытие документа.
+  // Например, пока ядро читает XML, можно начать следующий поиск.
+  let focusRevision = 0
+
+  function cancelFocus() {
+    focusRevision++
+  }
+
   function toggleTree() {
+    cancelFocus()
     if (narrow) drawer = !drawer
     else collapsed = !collapsed
     schedule()
   }
 
   function activate(pane: Pane) {
-    if (panes.activate(pane)) schedule()
+    if (panes.activate(pane)) {
+      cancelFocus()
+      schedule()
+    }
   }
 
   async function select(key: FragmentKey, navigation?: Navigation) {
     const pane = active
+    const revision = ++focusRevision
     pane.reader?.flushPosition()
     const ref = lookup.find(key)
     drawer = false
@@ -107,7 +120,7 @@
     }
     await tick()
     if (disposed || pane !== active || pane.selected !== key) return
-    if (navigation?.source !== 'startup') {
+    if (revision === focusRevision && !dialog.open && navigation?.source !== 'startup') {
       pane.reader?.focusText()
       if (navigation) await catalog.revealSelected()
     }
@@ -123,17 +136,20 @@
   async function closePane(pane: Pane) {
     const remaining = panes.close(pane)
     if (!remaining) return
+    const revision = ++focusRevision
     schedule()
     await tick()
-    if (!disposed && active === remaining) remaining.reader?.focusText()
+    if (!disposed && revision === focusRevision && active === remaining)
+      remaining.reader?.focusText()
   }
 
   async function compare() {
     if (panels[1]) return closePane(panels[1])
     const next = panes.split()
     if (!treeShown) toggleTree()
+    const revision = ++focusRevision
     await tick()
-    if (!disposed && active === next) catalog.focusSearch()
+    if (!disposed && revision === focusRevision && active === next) catalog.focusSearch()
   }
 
   function bookmark() {
@@ -157,14 +173,16 @@
         break
       case 'SearchTree':
       case 'Reveal':
-      case 'Collapse':
+      case 'Collapse': {
         if (!treeShown) toggleTree()
+        const revision = ++focusRevision
         await tick()
-        if (disposed) return
+        if (disposed || revision !== focusRevision) return
         if (cmd === 'SearchTree') catalog.focusSearch()
         else if (cmd === 'Reveal') await catalog.revealSelected()
         else catalog.collapseAll()
         break
+      }
       case 'Back':
       case 'Forward': {
         const target = active.previous(cmd)
@@ -175,6 +193,7 @@
       case 'Bookmark':
         return bookmark()
       case 'Bookmarks':
+        cancelFocus()
         dialog.showModal()
         break
     }
@@ -272,7 +291,7 @@
 <svelte:window {onkeydown} bind:innerWidth={width} onpagehide={save} onblur={save} />
 
 <div class={['screen', { collapsed, open: drawer }]} style:--sidebar="{treeWidth}px">
-  <aside inert={!treeShown}>
+  <aside inert={!treeShown} oninput={cancelFocus} onfocusin={cancelFocus}>
     <Tree
       bind:this={catalog}
       {tree}
