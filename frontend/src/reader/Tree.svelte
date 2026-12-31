@@ -7,6 +7,7 @@
 
   import { catalogRows, type Row } from './catalog-index'
   import { catalogSearch } from './catalog-search'
+  import { ROW, treeWindow, pinnedHeader, inWindow } from './tree-window'
 
   interface Props {
     tree: CthNode[]
@@ -16,10 +17,6 @@
   }
 
   const { tree, selected, onselect, onchange }: Props = $props()
-
-  // В корпусе десятки тысяч фрагментов. В DOM живет только видимое окно строк.
-  const ROW = 32
-  const OVERSCAN = 6
 
   let query = $state('')
   const open = new SvelteSet<Cth>()
@@ -41,23 +38,17 @@
     catalogRows(matches, (cth) => (searching ? !folded.has(cth) : open.has(cth))),
   )
 
-  const moreBelow = $derived(height > 0 && rows.length * ROW > scrollTop + height + 0.5)
-  const topRow = $derived(Math.max(0, Math.floor(scrollTop / ROW)))
-  const first = $derived(Math.max(0, topRow - OVERSCAN))
-  const last = $derived(Math.min(rows.length, Math.ceil((scrollTop + height) / ROW) + OVERSCAN))
-  // Оставляем в DOM один настоящий заголовок группы даже за границей окна.
-  // Последняя рукопись вытесняет его при переходе к следующей группе.
-  const pinned = $derived.by(() => {
-    const row = rows.at(topRow)
-    if (row?.kind === 'frag') return row.parent
-    return row?.open ? topRow : -1
-  })
+  const bounds = $derived(treeWindow(rows.length, scrollTop, height))
+  const topRow = $derived(bounds.top)
+  const first = $derived(bounds.first)
+  const last = $derived(bounds.last)
+  const pinned = $derived(pinnedHeader(topRow, rows.at(topRow)))
   const visible = $derived(rows.visible(first, last, pinned))
   const active = $derived(Math.min(cursor, Math.max(0, rows.length - 1)))
 
   // При прокрутке колесом прежний курсор может выйти из виртуального
   // окна. В дереве всегда должна оставаться точка входа для Tab.
-  const tabStop = $derived(active >= first && active < last ? active : Math.min(topRow, last - 1))
+  const tabStop = $derived(inWindow(active, first, last) ? active : Math.min(topRow, last - 1))
 
   function toggle(index: number) {
     const row = rows.at(index)
@@ -141,13 +132,16 @@
     const tree = e.currentTarget
     const focused = document.activeElement
     scrollTop = tree.scrollTop
-    if (
+    if (focused === tree) {
+      // После ухода строки из DOM колесо продолжает двигать и курсор.
+      cursor = topRow
+    } else if (
       focused instanceof HTMLElement &&
       tree.contains(focused) &&
       focused.matches('[data-index]')
     ) {
       const index = Number(focused.dataset.index)
-      if ((index < first || index >= last) && index !== pinned) {
+      if (!inWindow(index, first, last) && index !== pinned) {
         cursor = topRow
         tree.focus({ preventScroll: true })
       }
@@ -157,12 +151,20 @@
 
   async function move(to: number) {
     if (!viewport || rows.length === 0) return
-    cursor = Math.min(rows.length - 1, Math.max(0, to))
+    const origin = document.activeElement
+    const list = rows
+    const destination = Math.min(rows.length - 1, Math.max(0, to))
+    cursor = destination
     const top = cursor * ROW
     const reserve = rows.at(cursor)?.kind === 'frag' ? ROW : 0
     if (top < viewport.scrollTop + reserve) setScroll(top - reserve)
     else if (top + ROW > viewport.scrollTop + height) setScroll(top + ROW - height)
     await tick()
+    // Home и End могут убрать исходную строку из DOM. Возвращаем фокус
+    // только при таком сбросе, не перехватывая его у поля поиска.
+    const detached = origin && !origin.isConnected && document.activeElement === document.body
+    if ((!detached && origin !== document.activeElement) || list !== rows || cursor !== destination)
+      return
     viewport?.querySelector<HTMLElement>(`[data-index="${cursor}"]`)?.focus({ preventScroll: true })
   }
 
@@ -259,8 +261,7 @@
     <p class="none">Ничего не найдено.</p>
   {:else}
     <div
-      class="viewport"
-      class:fade={moreBelow}
+      class={['viewport', { fade: bounds.moreBelow }]}
       role="tree"
       aria-label="Корпус"
       tabindex="-1"
@@ -279,10 +280,7 @@
           <button
             type="button"
             role="treeitem"
-            class="row"
-            class:stuck
-            class:cth={row.kind === 'cth'}
-            class:frag={row.kind === 'frag'}
+            class={['row', { stuck, cth: row.kind === 'cth', frag: row.kind === 'frag' }]}
             aria-level={row.kind === 'cth' ? 1 : 2}
             aria-expanded={row.kind === 'cth' ? row.open : undefined}
             aria-selected={row.kind === 'frag' ? isSelected(row) : undefined}
@@ -297,7 +295,7 @@
               row.kind === 'cth' ? toggle(index) : onselect({ cth: row.node.cth, id: row.frag.id })}
           >
             {#if row.kind === 'cth'}
-              <i class:down={row.open}></i>
+              <i class={{ down: row.open }}></i>
               <span class="label">CTH {row.node.cth}</span>
               <small>{row.shown}</small>
             {:else}
@@ -308,7 +306,7 @@
         {/each}
       </div>
     </div>
-    {#if moreBelow}
+    {#if bounds.moreBelow}
       <svg class="more" aria-hidden="true" width="22" height="10" viewBox="0 0 22 10">
         <path
           d="M3 2.5 11 7.5 19 2.5"

@@ -123,3 +123,37 @@ describe('Навигация по дереву', () => {
     expect(header).toHaveAttribute('aria-expanded', 'false')
   })
 })
+
+it('после нескольких прокруток стрелка идет от последнего окна, не возвращая старую строку', async () => {
+  render(Tree, { tree, selected: null, onselect: vi.fn() })
+  await userEvent.click(screen.getByText('CTH 832'))
+  const viewport = screen.getByRole('tree')
+  screen.getByText('Fragment 0').closest('button')!.focus()
+  for (const y of [3200, 6400]) {
+    viewport.scrollTop = y
+    await fireEvent.scroll(viewport)
+    expect(viewport).toHaveFocus()
+  }
+  await fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+  expect(screen.getByText('Fragment 199').closest('button')).toHaveFocus()
+})
+
+it('не отбирает фокус у поиска при отложенной навигации', async () => {
+  render(Tree, { tree, selected: null, onselect: vi.fn() })
+  const item = screen.getAllByRole('treeitem')[0]
+  item.focus()
+  const pending = fireEvent.keyDown(item, { key: 'ArrowDown' })
+  const input = screen.getByRole('searchbox')
+  input.focus()
+  await pending
+  expect(input).toHaveFocus()
+})
+
+it('переносит фокус через границу виртуального окна по End и Home', async () => {
+  render(Tree, { tree, selected: null, onselect: vi.fn() })
+  await userEvent.click(screen.getByText('CTH 832'))
+  await userEvent.keyboard('{End}')
+  expect(screen.getByText('Fragment 399').closest('button')).toHaveFocus()
+  await userEvent.keyboard('{Home}')
+  expect(screen.getByText('CTH 76').closest('button')).toHaveFocus()
+})
