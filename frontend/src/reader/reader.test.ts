@@ -910,6 +910,41 @@ describe('ReaderScreen', () => {
     expect(left.previous('Back')).toBeUndefined()
   })
 
+  it('учитывает незавершенные чтения закрытых панелей до ответа ядра', async () => {
+    const panels = new Panels()
+    const source = api()
+    const finish: (() => void)[] = []
+    const requests: Promise<string>[] = []
+    source.fragment = (_, key) =>
+      new Promise((resolve, reject) => {
+        finish.push(() => {
+          if (key.id === '1') reject(new Error('Ошибка XML'))
+          else resolve({ ...doc(), key })
+        })
+      })
+    async function choose() {
+      const id = String(requests.length)
+      requests.push(panels.active.open(source, '/p', { cth: 1, id }, id))
+      await nextTurn()
+    }
+    for (let i = 0; i < 3; i++) await choose()
+    for (let cycle = 0; cycle < 4; cycle++) {
+      const right = panels.split()
+      for (let i = 0; i < 3; i++) await choose()
+      if (cycle < 3) panels.close(right)
+    }
+    expect(finish).toHaveLength(6)
+    finish[1]()
+    await nextTurn()
+    expect(finish).toHaveLength(7)
+    finish.forEach((done, i) => {
+      if (i !== 1) done()
+    })
+    const results = await Promise.all(requests)
+    expect(results.filter((r) => r === 'stale')).toHaveLength(13)
+    expect(panels.items.map((p) => p.doc?.key.id)).toEqual(['2', '14'])
+  })
+
   it('при закрытии панели снимает ожидание до завершения чтения', async () => {
     const panels = new Panels()
     const pane = panels.split()

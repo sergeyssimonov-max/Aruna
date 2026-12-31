@@ -1,12 +1,11 @@
 import { tick } from 'svelte'
+import type { ReadQueue } from './read-queue'
 import type { FragmentDoc, FragmentKey, ReaderApi, ReaderHandle } from './types'
 import { initialPosition, type Mode, type Place, type Position } from './session'
 
 type Direction = 'Back' | 'Forward'
 export type Navigation = { place: Place; source: Direction | 'startup' | 'bookmark' }
 const HISTORY_LIMIT = 100
-// Серия A → B → A проходит без ожидания. Две панели вместе занимают до шести чтений.
-const MAX_ACTIVE_READS = 3
 
 export class Pane {
   doc = $state.raw<FragmentDoc | null>(null)
@@ -21,10 +20,13 @@ export class Pane {
   fingerprint = ''
   revision = $state(0)
   private ticket = 0
-  private reading = 0
-  private resume?: () => void
+  private readonly reads: ReadQueue
   private back: Place[] = []
   private forward: Place[] = []
+
+  constructor(reads: ReadQueue) {
+    this.reads = reads
+  }
 
   get mode() {
     return this.layer
@@ -61,15 +63,9 @@ export class Pane {
     }
   }
 
-  private wakeWaiting() {
-    const resume = this.resume
-    this.resume = undefined
-    resume?.()
-  }
-
   cancel() {
     this.ticket++
-    this.wakeWaiting()
+    this.reads.cancel(this)
   }
 
   updatePosition(next: Position) {
@@ -105,7 +101,7 @@ export class Pane {
     navigation?: Navigation,
   ): Promise<'opened' | 'stale' | 'failed'> {
     const request = ++this.ticket
-    this.wakeWaiting()
+    this.reads.cancel(this)
     const modeRevision = this.modeRevision
     this.selected = key
     if (!this.doc) this.message = 'Открываю…'
@@ -114,21 +110,12 @@ export class Pane {
       // Уже переданный ядру запрос завершается независимо от панели.
       await tick()
       if (request !== this.ticket) return 'stale'
-      if (this.reading >= MAX_ACTIVE_READS) {
-        await new Promise<void>((resume) => {
-          this.resume = resume
-        })
-        if (request !== this.ticket) return 'stale'
-      }
-      this.reading++
-      let doc: FragmentDoc
-      try {
-        doc = await api.fragment(pkg, key)
-      } finally {
-        this.reading--
-        this.wakeWaiting()
-      }
-      if (request !== this.ticket) return 'stale'
+      const doc = await this.reads.read(
+        this,
+        () => request === this.ticket,
+        () => api.fragment(pkg, key),
+      )
+      if (!doc || request !== this.ticket) return 'stale'
       if (doc.key.cth !== key.cth || doc.key.id !== key.id || doc.cth !== key.cth) {
         throw new Error('Из библиотеки получена другая рукопись.')
       }
