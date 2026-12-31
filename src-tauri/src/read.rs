@@ -395,10 +395,10 @@ use serde_json::value::RawValue;
 struct OverviewManifest<'a> {
     #[serde(borrow)]
     counts: Option<&'a RawValue>,
-    // A missing groups field defaults to an empty list. An explicit null
-    // retains the old statistics reader's fallback to the directory walk.
-    #[serde(borrow, default, deserialize_with = "present_raw")]
-    groups: Option<&'a RawValue>,
+    // Самая большая секция. Считаем документы при первом проходе.
+    // Отсутствие groups допустимо, явный null требует обхода каталога.
+    #[serde(default)]
+    groups: Vec<Group>,
     #[serde(borrow)]
     fonts: Option<&'a RawValue>,
     #[serde(borrow)]
@@ -407,22 +407,11 @@ struct OverviewManifest<'a> {
     source: Option<&'a RawValue>,
 }
 
-fn present_raw<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<&'de RawValue>, D::Error> {
-    serde::Deserialize::deserialize(deserializer).map(Some)
-}
-
 impl OverviewManifest<'_> {
-    fn stats(&self) -> Option<CorpusStats> {
+    fn stats(self) -> Option<CorpusStats> {
         Some(wire_stats(StatsManifest {
             counts: serde_json::from_str(self.counts?.get()).ok()?,
-            groups: self
-                .groups
-                .map(|value| serde_json::from_str(value.get()))
-                .transpose()
-                .ok()?
-                .unwrap_or_default(),
+            groups: self.groups,
             fonts: self
                 .fonts
                 .map(|value| serde_json::from_str(value.get()))
@@ -457,7 +446,6 @@ pub(crate) fn read_overview(package: &std::path::Path) -> CorpusOverview {
             edition: aruna::editions::installed_caption(package).ok().flatten(),
         };
     };
-    let stats = manifest.stats().map_or_else(|| walk_stats(package), Ok);
     let xml = manifest
         .xml
         .and_then(|value| serde_json::from_str(value.get()).ok())
@@ -470,6 +458,9 @@ pub(crate) fn read_overview(package: &std::path::Path) -> CorpusOverview {
         .ok()
         .flatten()
     });
+    let stats = manifest.stats();
+    drop(text);
+    let stats = stats.map_or_else(|| walk_stats(package), Ok);
     CorpusOverview {
         stats: overview_stats(stats),
         xml,

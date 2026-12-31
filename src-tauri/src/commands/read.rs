@@ -7,55 +7,86 @@ use crate::dto::{CorpusOverview, CorpusStats, XmlSummary};
 use crate::read::{named_package, read_overview, read_stats, read_xml_summary};
 use std::path::Path;
 
+// Передаем в пул владеющую строку пути. Проверка каталога, чтение,
+// разбор и возможный обход десятков тысяч файлов выполняются вместе.
+async fn read_package<T: Send + 'static>(
+    path: String,
+    read: impl FnOnce(&Path) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = Path::new(&path);
+        named_package(root).map_err(said)?;
+        let before = crate::read::PackageStamp::read(root);
+        let result = read(root);
+        if before != crate::read::PackageStamp::read(root) {
+            return Err("Библиотека изменилась. Откройте ее заново.".into());
+        }
+        result
+    })
+    .await
+    .map_err(|_| "Не удалось прочитать сведения о пакете.".to_owned())?
+}
+
 /// Числа о пакете, который лежит по этому пути.
 ///
 /// Путь приходит от окна, а окно берет его из [`corpus_location`] – своей
 /// второй догадки о том, где лежит пакет, здесь нет.
-// **`async` здесь не про ожидание, а про поток.** Без него команда исполняется
-// на главном потоке – правило Tauri: синхронная команда остается на главном,
-// помеченная `async` уходит в `async_runtime::spawn`. Работа тут не мгновенная:
-// манифест занимает десятки мегабайт, а запасной путь требует обхода
-// десятков тысяч файлов; и то и другое на главном потоке подвешивает окно ровно
-// на свою длительность, что запрещает 4.9.7.
-//
-// Комментарий намеренно обычный, а не доксрока: доксроки команд specta
-// переносит в `bindings.ts`, и объяснение про поток уехало бы в продукт,
-// которому оно не адресовано.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub(super) fn corpus_stats(path: String) -> Result<CorpusStats, String> {
-    let package = Path::new(&path);
-    named_package(package).map_err(said)?;
-    read_stats(package).map_err(said)
+pub(super) async fn corpus_stats(path: String) -> Result<CorpusStats, String> {
+    read_package(path, |package| read_stats(package).map_err(said)).await
 }
 
 /// Что разборщик сказал о документах пакета, лежащего по этому пути.
 ///
 /// Путь приходит от окна из [`corpus_location`], как и у [`corpus_stats`].
-// `async` по той же причине, что у `corpus_stats`: манифест – без малого
-// девять мегабайт разбора, и на главном потоке это подвешивает окно ровно на
-// свою длительность.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub(super) fn corpus_xml(path: String) -> Result<XmlSummary, String> {
-    let package = Path::new(&path);
-    named_package(package).map_err(said)?;
-    read_xml_summary(package).map_err(said)
+pub(super) async fn corpus_xml(path: String) -> Result<XmlSummary, String> {
+    read_package(path, |package| read_xml_summary(package).map_err(said)).await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub(super) fn corpus_overview(path: String) -> Result<CorpusOverview, String> {
-    let package = Path::new(&path);
-    named_package(package).map_err(said)?;
-    Ok(read_overview(package))
+pub(super) async fn corpus_overview(path: String) -> Result<CorpusOverview, String> {
+    read_package(path, |package| Ok(read_overview(package))).await
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
-pub(super) fn corpus_edition(path: String) -> Result<Option<String>, String> {
-    let path = Path::new(&path);
-    named_package(path).map_err(said)?;
-    aruna::editions::installed_caption(path)
-        .map_err(|_| "Не удалось прочитать сведения об издании.".to_owned())
+pub(super) async fn corpus_edition(path: String) -> Result<Option<String>, String> {
+    read_package(path, |package| {
+        aruna::editions::installed_caption(package)
+            .map_err(|_| "Не удалось прочитать сведения об издании.".to_owned())
+    })
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn overview_rejects_replacement_during_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let package = dir.path().join("TLHdig_Beta_0.4");
+        fs::create_dir(&package).unwrap();
+        let manifest = package.join(aruna::export::MANIFEST);
+        fs::write(&manifest, "{}").unwrap();
+        let result = tauri::async_runtime::block_on(read_package(
+            package.display().to_string(),
+            move |root| {
+                let info = read_overview(root);
+                let next = root.join("next");
+                fs::write(&next, "{}").unwrap();
+                fs::rename(next, manifest).unwrap();
+                Ok(info)
+            },
+        ));
+        assert_eq!(
+            result.err().as_deref(),
+            Some("Библиотека изменилась. Откройте ее заново.")
+        );
+    }
 }
