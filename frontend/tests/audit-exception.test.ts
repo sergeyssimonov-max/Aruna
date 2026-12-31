@@ -235,7 +235,7 @@ function reachesPackage(
 function vulnerableTooling(lock: string): string[] {
   return [
     ...resolved(lock, 'glob')
-      .filter((v) => !atOrPast(v, [14, 0, 6]))
+      .filter((v) => !atOrPast(v, [15, 0, 14]))
       .map((v) => 'glob@' + v.join('.')),
     ...resolved(lock, 'minimatch')
       // GHSA-p9q2-3w37-w9wr распространяется на всю линию 11 до 11.0.25.
@@ -261,7 +261,7 @@ function callerSources(name: string, version: string, file: string): string[] {
 }
 
 const TOOLING_MARKERS = [
-  { pkg: 'glob', version: '14.0.6', file: 'dist/esm/glob.js', marker: 'windowsPathsNoEscape' },
+  { pkg: 'glob', version: '15.0.14', file: 'dist/esm/glob.js', marker: 'windowsPathsNoEscape' },
   {
     pkg: 'minimatch',
     version: '11.0.25',
@@ -378,7 +378,7 @@ describe('the fixed glob and minimatch tooling', () => {
   it('rejects every affected version in the lockfile without an expiry', () => {
     expect(vulnerableTooling(lockfile())).toEqual([])
     for (const [name, versions] of [
-      ['glob', ['8.1.0', '9.0.0', '10.5.0', '13.0.6', '14.0.5']],
+      ['glob', ['8.1.0', '9.0.0', '10.5.0', '13.0.6', '14.0.6', '14.0.9', '15.0.5', '15.0.13']],
       [
         'minimatch',
         ['7.0.0', '9.0.9', '10.2.6', '11.0.0', '11.0.6', '11.0.9', '11.0.10', '11.0.24'],
@@ -389,7 +389,7 @@ describe('the fixed glob and minimatch tooling', () => {
         expect(vulnerableTooling(changed)).toContain(`${name}@${version}`)
       }
     }
-    expect(vulnerableTooling('packages:\n  glob@14.0.6:\n  minimatch@11.0.25:\n')).toEqual([])
+    expect(vulnerableTooling('packages:\n  glob@15.0.14:\n  minimatch@11.0.25:\n')).toEqual([])
   })
 
   it('resolves the fixed chain from both exact installed glob parents', () => {
@@ -400,8 +400,8 @@ describe('the fixed glob and minimatch tooling', () => {
       for (const dir of packageCopies(name, version)) {
         const caller = createRequire(join(dir, 'package.json'))
         const glob = createRequire(caller.resolve('glob'))
-        expect(caller('glob/package.json').version).toBe('14.0.6')
-        expect(glob('minimatch/package.json').version).toBe('11.0.25')
+        expect(caller('glob/package.json').version).toBe('15.0.14')
+        expect(glob('minimatch/package.json').version).toBe('11.0.26')
       }
     }
   })

@@ -1073,7 +1073,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | get-stream | 9.0.1 | npm | MIT | T4 |
 | glob-parent | 5.1.2 | npm | ISC | T275 |
 | glob-parent | 6.0.2 | npm | ISC | T638 |
-| glob | 14.0.6 | npm | BlueOak-1.0.0 | T494 |
+| glob | 15.0.14 | npm | BlueOak-1.0.0 | T494 |
 | globals | 16.5.0 | npm | MIT | T4 |
 | graceful-fs | 4.2.11 | npm | ISC | T626 |
 | grapheme-splitter | 1.0.4 | npm | MIT | T428 |
@@ -1174,9 +1174,9 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | mdn-data | 2.27.1 | npm | CC0-1.0 | T295 |
 | min-indent | 1.0.1 | npm | MIT | T469 |
 | minimatch | 11.0.25 | npm | BlueOak-1.0.0 | T121 |
+| minimatch | 11.0.26 | npm | BlueOak-1.0.0 | T121 |
 | minimatch | 3.1.5 | npm | ISC | T34 |
 | minimatch | 5.1.9 | npm | ISC | T169 |
-| minipass | 7.1.3 | npm | BlueOak-1.0.0 | T60 |
 | mitt | 3.0.1 | npm | MIT | T237 |
 | mocha | 10.8.2 | npm | MIT | T524 |
 | modern-tar | 0.7.7 | npm | MIT | T174 |
@@ -1209,7 +1209,7 @@ Packages: 1358 – crates 688, npm 670. Distinct licence texts: 661. Requires re
 | path-exists | 5.0.0 | npm | MIT | T4 |
 | path-key | 3.1.1 | npm | MIT | T13 |
 | path-key | 4.0.0 | npm | MIT | T4 |
-| path-scurry | 3.0.0 | npm | BlueOak-1.0.0 | T60 |
+| path-scurry | 4.1.5 | npm | BlueOak-1.0.0 | T60 |
 | pathe | 2.0.3 | npm | MIT | T342 |
 | pend | 1.2.0 | npm | MIT | T426 |
 | picocolors | 1.1.1 | npm | ISC | T376 |
@@ -5797,7 +5797,7 @@ SOFTWARE.
 
 ### T60
 
-SHA-256 `8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004`. Used by: @isaacs/nonrecursive-glob-match 1.1.14 (LICENSE.md), isexe 4.0.0 (LICENSE.md), lru-cache 11.5.3 (LICENSE.md), minipass 7.1.3 (LICENSE.md), path-scurry 3.0.0 (LICENSE.md).
+SHA-256 `8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004`. Used by: @isaacs/nonrecursive-glob-match 1.1.14 (LICENSE.md), isexe 4.0.0 (LICENSE.md), lru-cache 11.5.3 (LICENSE.md), path-scurry 4.1.5 (LICENSE.md).
 
 ```text
 # Blue Oak Model License
@@ -8705,7 +8705,7 @@ SOFTWARE.
 
 ### T121
 
-SHA-256 `2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901`. Used by: minimatch 11.0.25 (LICENSE.md).
+SHA-256 `2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901`. Used by: minimatch 11.0.25 (LICENSE.md), minimatch 11.0.26 (LICENSE.md).
 
 ```text
 # Blue Oak Model License
@@ -31184,7 +31184,7 @@ SOFTWARE.
 
 ### T494
 
-SHA-256 `a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09`. Used by: glob 14.0.6 (LICENSE.md).
+SHA-256 `a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09`. Used by: glob 15.0.14 (LICENSE.md).
 
 ```text
 All packages under `src/` are licensed according to the terms in

@@ -34,9 +34,13 @@ overrides:
   '@puppeteer/browsers': '3.2.1'
   deepmerge-ts: '8.0.2'
   serialize-javascript: '7.1.5'
-  '@wdio/config@9.33.1>glob': '14.0.6'
+  # Исправления всех четырех предупреждений glob доступны с 15.0.14.
   'readdir-glob@3.0.0>minimatch': '11.0.25'
-  'mocha@10.8.2>glob': '14.0.6'
+  '@wdio/config@9.33.1>glob': '15.0.14'
+  'mocha@10.8.2>glob': '15.0.14'
+  # Минимальные совместимые версии glob. Более свежие версии еще на выдержке.
+  'glob@15.0.14>minimatch': '11.0.26'
+  'glob@15.0.14>path-scurry': '4.1.5'
 
 patchedDependencies:
   picomatch@2.3.2: patches/picomatch@2.3.2.patch
