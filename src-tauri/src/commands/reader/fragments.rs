@@ -53,27 +53,55 @@ pub(super) struct Fragments {
 
 impl Fragments {
     pub fn read(&self, digest: &str, bytes: Vec<u8>) -> ReaderResult<Arc<Content>> {
-        let value = self
+        let (value, first) = self
             .slots
             .lock()
             .map_err(|_| ReaderError::Xml)?
             .acquire(digest);
-        // Ждем чужой результат или разбираем XML сами, не удерживая блокировку.
-        value
-            .get_or_init(|| {
-                let mut result = Content::parse(bytes);
-                let size = result.as_mut().ok().map(Content::cache_bytes);
-                let retired = self
-                    .slots
-                    .lock()
-                    .map_err(|_| ReaderError::Xml)?
-                    .finish(&value, size);
-                // Последняя ссылка на большой документ может исчезнуть здесь,
-                // когда остальные запросы уже могут обращаться к кешу.
-                drop(retired);
-                result.map(Arc::new)
-            })
-            .clone()
+        if !first {
+            // SHA-256 уже проверен и для этого запроса. Пока другой поток
+            // разбирает рукопись, вторая копия XML больше не нужна.
+            drop(bytes);
+            return value.wait().clone();
+        }
+
+        let pending = Pending { cache: self, value };
+        let mut result = Content::parse(bytes);
+        let size = result.as_mut().ok().map(Content::cache_bytes);
+        pending.finish(size)?;
+        let result = result.map(Arc::new);
+        let _ = pending.value.set(result.clone());
+        result
+    }
+}
+
+// Только создатель слота публикует результат. При раскрутке стека
+// освобождаем ожидающих и разрешаем следующий запрос с тем же SHA-256.
+struct Pending<'a> {
+    cache: &'a Fragments,
+    value: Shared,
+}
+
+impl Pending<'_> {
+    fn finish(&self, size: Option<usize>) -> ReaderResult<()> {
+        let retired = self
+            .cache
+            .slots
+            .lock()
+            .map_err(|_| ReaderError::Xml)?
+            .finish(&self.value, size);
+        // Последнюю ссылку на большую рукопись отпускаем вне блокировки.
+        drop(retired);
+        Ok(())
+    }
+}
+
+impl Drop for Pending<'_> {
+    fn drop(&mut self) {
+        if self.value.get().is_none() {
+            let _ = self.finish(None);
+            let _ = self.value.set(Err(ReaderError::Xml));
+        }
     }
 }
 
@@ -85,8 +113,9 @@ struct Slots {
 }
 
 impl Slots {
-    fn acquire(&mut self, digest: &str) -> Shared {
-        let slot = match self.entries.iter().position(|s| s.digest == digest) {
+    fn acquire(&mut self, digest: &str) -> (Shared, bool) {
+        let existing = self.entries.iter().position(|s| s.digest == digest);
+        let slot = match existing {
             Some(i) => self.entries.remove(i),
             None => {
                 self.make_room_for_pending();
@@ -99,7 +128,7 @@ impl Slots {
         };
         let value = Arc::clone(&slot.value);
         self.entries.push(slot);
-        value
+        (value, existing.is_none())
     }
 
     // Всплеск запросов не должен вытеснять уже открытые рукописи.
@@ -181,6 +210,22 @@ mod tests {
     }
 
     #[test]
+    fn abandoned_parser_releases_waiters_and_allows_retry() {
+        let cache = Fragments::default();
+        let (value, first) = cache.slots.lock().unwrap().acquire("a");
+        assert!(first);
+        let pending = Pending {
+            cache: &cache,
+            value,
+        };
+        let (waiting, first) = cache.slots.lock().unwrap().acquire("a");
+        assert!(!first);
+        drop(pending);
+        assert!(matches!(waiting.get(), Some(Err(ReaderError::Xml))));
+        assert!(cache.read("a", XML.to_vec()).is_ok());
+    }
+
+    #[test]
     fn failed_reads_are_retried_and_least_recent_entry_expires() {
         let cache = Fragments::default();
         assert!(cache.read("a", Vec::new()).is_err());
@@ -222,10 +267,10 @@ mod tests {
     fn budget_expires_oldest_ready_entry_only_when_exceeded() {
         let mut slots = Slots::default();
         for key in ["a", "b", "c", "d"] {
-            let value = slots.acquire(key);
+            let (value, _) = slots.acquire(key);
             assert!(slots.finish(&value, Some(MAX_BYTES)).is_empty());
         }
-        let extra = slots.acquire("e");
+        let (extra, _) = slots.acquire("e");
         let retired = slots.finish(&extra, Some(1));
         assert_eq!(retired.len(), 1);
         assert_eq!(retired[0].digest, "a");
@@ -242,17 +287,17 @@ mod tests {
     #[test]
     fn late_completion_cannot_replace_a_new_request_for_the_same_digest() {
         let mut slots = Slots::default();
-        let ready = slots.acquire("ready");
+        let (ready, _) = slots.acquire("ready");
         slots.finish(&ready, Some(1));
-        let old = slots.acquire("slow");
+        let (old, _) = slots.acquire("slow");
         for i in 0..SLOTS {
             slots.acquire(&i.to_string());
         }
-        let new = slots.acquire("slow");
+        let (new, _) = slots.acquire("slow");
         assert!(!Arc::ptr_eq(&old, &new));
         slots.finish(&old, None);
-        assert!(Arc::ptr_eq(&new, &slots.acquire("slow")));
-        assert!(Arc::ptr_eq(&ready, &slots.acquire("ready")));
+        assert!(Arc::ptr_eq(&new, &slots.acquire("slow").0));
+        assert!(Arc::ptr_eq(&ready, &slots.acquire("ready").0));
         assert_eq!(slots.entries.len(), SLOTS + 1);
     }
 
