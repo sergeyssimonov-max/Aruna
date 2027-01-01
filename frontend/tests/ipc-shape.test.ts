@@ -1,38 +1,37 @@
 /**
- * Одно объявление формы данных, и образец, который держит его на настоящих
- * числах.
+ * Rust сверяет результат генерации Specta с bindings.ts побайтно
+ * (the_bindings_are_what_these_commands_produce). Здесь проверяем таблицу
+ * команд в документации и данные, с которыми работают компонентные тесты.
  *
- * До 02.09.2026 объявлений было два – типы Rust в `src-tauri/src/lib.rs` и типы
- * TypeScript в `src/stats.ts`, – и этот файл существовал, чтобы они не
- * разошлись молча. Дублирования больше нет: `src/bindings.ts` порождается
- * tauri-specta из тех же структур Rust, а его свежесть держит тест оболочки
- * `the_bindings_are_what_these_commands_produce`. Форма теперь не может
- * разойтись – она одна.
- *
- * Проверка осталась, потому что держит она уже не форму, а два обещания,
- * которых порожденный тип не дает:
- *
- *   1. `src-tauri/stats-sample.json` – это то, что Rust действительно
- *      сериализует (`the_wire_shape_is_the_one_the_window_declares` в
- *      оболочке), и здесь тот же файл сверяется с литералом, от которого
- *      отталкиваются компонентные тесты. Фикстура окна и запись Rust – одно и
- *      то же, а не два похожих набора чисел;
- *   2. пустые места приходят как `null`, а не как отсутствующие поля.
- *
- * Цепь: Rust ≡ порожденный тип, Rust ≡ файл, файл ≡ литерал, литерал ≡ тип
- * (через `satisfies` в `src/stats.ts`). Правка одной стороны без остальных
- * роняет одну из проверок, и все они входят в набор 6.1.
- *
- * Проверка живет в node-наборе, а не рядом с компонентом: она читает файл
- * репозитория, как это делают `spec-guard`, `readme-links` и
- * `release-version`, а в jsdom `import.meta.url` – не файловый адрес.
+ * Образец stats-sample.json проверяет также тест оболочки
+ * the_wire_shape_is_the_one_the_window_declares. Читаем файлы с диска
+ * в проекте node, где import.meta.url указывает на файл репозитория.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { commands } from '../src/bindings.ts'
 import { STATS_SAMPLE } from '../src/stats.ts'
 
 const SAMPLE = fileURLToPath(new URL('../../src-tauri/stats-sample.json', import.meta.url))
+const CONTRACT = new URL('../../docs/FRONTEND-CONTRACT.md', import.meta.url)
+
+const invoke = vi.hoisted(() =>
+  vi.fn<(name: string, args?: object) => Promise<void>>().mockResolvedValue(undefined),
+)
+vi.mock('@tauri-apps/api/core', () => ({ invoke }))
+
+it('таблица команд IPC совпадает с именами и аргументами вызовов окна', async () => {
+  // Specta собирает объект аргументов даже без значений. Перехватываем
+  // только имена на границе invoke, не обращаясь к приложению.
+  for (const command of Object.values(commands)) await Reflect.apply(command, undefined, [])
+  const actual = invoke.mock.calls.map(
+    ([name, args]) => `${name}(${Object.keys(args ?? {}).join(', ')})`,
+  )
+  const rows = readFileSync(CONTRACT, 'utf8').matchAll(/^\|[^|\n]+\|\s*`(\w+\([^)]*\))`\s*\|/gm)
+  const documented = Array.from(rows, (row) => row[1])
+  expect(documented.sort()).toEqual(actual.sort())
+})
 
 describe('образец ответа corpus_stats', () => {
   /**

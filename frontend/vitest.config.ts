@@ -16,9 +16,8 @@ export default defineConfig({
   // in its own words was a second description of one table.
   server: { fs: { allow: ['..'] } },
   test: {
-    // On by default since 5.0.4, the pinned 5.0.5 included, and the on-disk
-    // module cache serves stale transforms (vitest #11575, open on 2026-10-23).
-    // A release gate must not depend on what a previous run left on disk.
+    // Keep tests independent of previous runs. Vitest 5.0.5 could reuse
+    // stale transforms from disk (vitest #11575, observed in October 2026).
     fsModuleCache: false,
     projects: [
       {

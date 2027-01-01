@@ -4,15 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The documentation's local links resolve.
+ * Check local file targets in project documentation. Heading anchors and
+ * external URLs need separate checks.
  *
- * This replaces `scripts/readme-links.test.mjs`, which checked the same three
- * files and was deleted on 2026-08-23 with the `scripts/` directory it lived in
- * — it had never been about the React site, it merely shared a home with it.
- *
- * It earns its place: that removal rewrote every one of these documents, and a
- * link into `src/`, `wasm/search/` or `desktop/` now points at nothing. A dead
- * link in a README is the kind of fault nobody reports and everybody hits.
+ * This check moved from scripts/readme-links.test.mjs on 2026-08-23 when
+ * the React site was removed. Keep paths relative to each document.
  */
 
 const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), '..', '..'))

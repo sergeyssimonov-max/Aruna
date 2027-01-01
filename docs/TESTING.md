@@ -611,11 +611,16 @@ cargo run --locked --release --example determinism -- fixtures/TLHbasisONLINE25_
 
 ### Проверка зависимостей
 
+Выполняйте проверки из корня репозитория. У ядра и оболочки общие
+[Cargo.lock](../Cargo.lock), [настройки аудита](../.cargo/audit.toml)
+и [политика cargo-deny](../deny.toml). Перед выпуском проверяйте и фронтенд
+в строгом режиме по [§ 6.2 спецификации](PROJECT-SPEC.ru.md#62-перед-релизом).
+
 ```sh
-cd cli
 cargo audit
 cargo deny check
 cargo machete
+pnpm --dir frontend run audit:strict
 ```
 
 <a id="the-compiler-version"></a>
@@ -649,40 +654,54 @@ cargo +1.88 check --locked --manifest-path src-tauri/Cargo.toml
 
 <a id="frontend--about-2-s-needs-pnpm"></a>
 
-### Фронтенд – около 2 с, нужен `pnpm`
+<a id="фронтенд--около-2-с-нужен-pnpm"></a>
 
-Набор проверяет окно и, с 23.08.2026, клиентский скрипт экспортируемой описи.
+### Фронтенд
+
+После [установки зависимостей](../CONTRIBUTING.md#окно-на-macos) выполните
+из корня проверки окна и автономной описи.
 
 ```sh
-cd frontend
-pnpm check          # svelte-check для приложения, tsc для конфигураций, тестов Node и E2E
-pnpm lint
-pnpm format:check
-pnpm test:unit      # 278
+pnpm --dir frontend check
+pnpm --dir frontend lint
+pnpm --dir frontend format:check
+pnpm --dir frontend test:unit
 ```
 
-На дату сверки Vitest запускал два проекта в 18 файлах.
+`check` запускает svelte-check для приложения и tsc для конфигураций,
+тестов Node.js и E2E. В [конфигурации Vitest](../frontend/vitest.config.ts)
+два проекта.
 
-- **`component`** работает в jsdom. В `src/inventory/filter.test.ts` 45
-  тестов проверяют поиск и сворачивание групп по документу, собранному из
-  `document.html` и шаблонов строк рядом с ним. Тест использует те же
-  встраиваемые артефакты и заполняет их так же, как `html.rs`, поэтому
-  фикстура соответствует странице. В `src/App.test.ts` 80 тестов рисуют окно
-  с подменой `invoke` и проверяют оба счетчика, путь запроса, сообщение об
-  ошибке вместо счетчиков при отказе команды и счетчик нажатий.
-  Файл появился 2026-08-30 вместе с этим экраном, после замены прототипа.
-  `e2e/smoke.e2e.ts` проверяет ту же кнопку в настоящем WKWebView.
-- **`node`** проверяет файлы репозитория без DOM. 2026-10-25 в `6ff7dfb`
-  было 153 теста в 16 файлах. В `0ae213c` их было 142, до пяти проверок
+- `component` выполняет тесты из `frontend/src/` в jsdom. Здесь проверяют
+  окно, дерево, лист читалки и фильтр экспортируемой описи.
+- `node` выполняет тесты из `frontend/tests/` без DOM. Они проверяют
+  файлы репозитория, инструменты сборки и воспроизводимость артефактов.
+
+Для проверки в WKWebView запустите отдельно [сценарии на macOS](#окно-на-macos).
+
+**История замеров.** На [ревизии `6ff7dfb`](#baseline-at-6ff7dfb)
+Vitest запускал 278 тестов в 18 файлах примерно за 2 с. Клиентский скрипт
+описи входит в набор с 23.08.2026.
+
+- **`component`** включал 45 тестов поиска и сворачивания групп
+  в `src/inventory/filter.test.ts`. Документ собирали из `document.html`
+  и шаблонов строк по тем же правилам, что и в `html.rs`.
+  В `src/App.test.ts` 80 тестов с подменой `invoke` проверяли счетчики,
+  путь запроса, сообщение при отказе команды и счетчик нажатий.
+  Файл появился 30.08.2026 после замены прототипа. Ту же кнопку
+  проверяли в настоящем WKWebView через `e2e/smoke.e2e.ts`.
+- **`node`** на 25.10.2026 включал 153 теста в 16 файлах. В `0ae213c` их было 142, до пяти проверок
   сохраненных ссылок и шести проверок страницы и бейджа v3.0.0 (`05f8431`).
   До шести проверок защиты от GHSA-m5mm было 136 тестов. До трех проверок
   русской документации README было 82 теста в 15 файлах.
 
+**Какая проверка за что отвечает.** Пути в таблице указаны от `frontend/`.
+
 | Проверка | Назначение |
 |---|---|
 | `tests/font-stack.test.ts` | Состав и порядок гарнитур в `src/inventory/canonical.css` и `src/app.css` |
-| `tests/readme-links.test.ts` | Ссылки в девяти документах. На 20.10.2026 проверялось семь до добавления `cli/releases/README.md` и `frontend/README.md` |
-| `tests/release-version.test.ts` | Текущая версия в README совпадает с `cli/Cargo.toml`. С 20.10.2026 абзац находят по ссылке `/releases/latest` |
+| [`tests/readme-links.test.ts`](../frontend/tests/readme-links.test.ts) | Наличие локальных файлов по ссылкам в документах из списка `DOCUMENTS`. Переходы к заголовкам проверяют отдельно. На 20.10.2026 в списке было семь документов, после добавления `cli/releases/README.md` и `frontend/README.md` – девять |
+| [`tests/release-version.test.ts`](../frontend/tests/release-version.test.ts) | Версия вида `vX.Y.Z` в абзаце README со ссылкой `/releases/latest` совпадает с `cli/Cargo.toml`. Такой поиск абзаца применяется с 20.10.2026. Содержимое страницы выпуска тест не запрашивает |
 | `tests/docs-typography.test.ts` | Русская типографика вне кода в четырех README и `.github/release-notes/vX.Y.Z.md`: среднее тире, е вместо ё, отсутствие запятой перед тире, неразрывные пробелы перед `%` и после `№`. У каждой ссылки на выпуск есть файл описания |
 | `tests/one-frontend-stack.test.ts` | Отсутствие React и SvelteKit в манифестах, файлах блокировки, исходниках и артефактах |
 | `tsconfig.e2e.json` | Проверка `e2e/*.e2e.ts` и `wdio.conf.ts` с 25.08.2026. Обнаружила неверный `Options.Testrunner` без ключа `capabilities` и необъявленный импорт типов `@wdio/types` |
@@ -690,7 +709,7 @@ pnpm test:unit      # 278
 | `tests/cth-title-style.test.ts` | Название CTH в одну строку, полный текст при наведении, перенос в узком окне и полный заголовок при печати |
 | `tests/inventory-artifact.test.ts` | Побайтная сверка артефактов в `cli/src/generated/`, повторяемость двух сборок и отсутствие служебных файлов сборщика |
 | `tests/failure-texts.test.ts` | Русские формулировки и типографика для кодов `app::Failure::of` и ошибок оболочки |
-| `tests/ipc-shape.test.ts` | `src-tauri/stats-sample.json` соответствует сериализации Rust. Необязательные значения приходят как `null` |
+| [`tests/ipc-shape.test.ts`](../frontend/tests/ipc-shape.test.ts) | Имена и аргументы в [таблице команд](FRONTEND-CONTRACT.md#3-команды-и-события-ipc) совпадают с вызовами Specta. Образец `src-tauri/stats-sample.json` совпадает с данными тестов окна, отсутствующие значения передаются как `null` |
 | `tests/column-order.test.ts` | Номер скрываемого в `screen.css` столбца соответствует столбцу редактора в `COLUMNS` |
 | `tests/audit-exception.test.ts` | Нет исключений pnpm для предупреждений. Проверяются затронутые версии glob/minimatch, ограниченное переопределение glob 15 у WebdriverIO и Mocha, отмена, сложные шаблоны, распаковка, сценарии E2E, оба релизных бандла и порог serialize-javascript. Для undici 6, 7 и 8, ws и js-yaml проверяются все версии в lock-файле и разрешение зависимостей у установленных потребителей. Тест выявляет и старую копию рядом с исправленной |
 | `tests/picomatch-security.test.ts` | Девять проверок версий 2.3.2 и 4.0.7, сумм установленных файлов, активного графа зависимостей, обычного подбора и регрессий |
@@ -722,6 +741,10 @@ PDF пакета по критериям `PDF-ACCEPTANCE.md` (§ 6.8
 <a id="what-the-tests-are-grouped-into"></a>
 
 ## Группы тестов
+
+Числа в таблице относятся к [историческому прогону](#baseline-at-6ff7dfb).
+Состав текущего набора можно посмотреть из корня без запуска тестов
+командой `cargo nextest list --locked --workspace --run-ignored all`.
 
 | Набор | Тестов | Что проверяет |
 |---|---:|---|
