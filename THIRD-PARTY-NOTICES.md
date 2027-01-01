@@ -838,7 +838,7 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | @testing-library/jest-dom | 8.0.0 | npm | MIT | T160 |
 | @testing-library/svelte-core | 1.1.3 | npm | MIT | T110 |
 | @testing-library/svelte | 5.4.2 | npm | MIT | T110 |
-| @testing-library/user-event | 14.6.14 | npm | MIT | T522 |
+| @testing-library/user-event | 14.6.15 | npm | MIT | T522 |
 | @tsconfig/svelte | 5.0.8 | npm | MIT | T374 |
 | @types/aria-query | 5.0.4 | npm | MIT | T3 |
 | @types/chai | 5.2.3 | npm | MIT | T3 |
@@ -32744,7 +32744,7 @@ SOFTWARE.
 
 ### T522
 
-SHA-256 `b5a4028c49c48f820831421de69c8ea83d621a062914bf16739fd0703c7c9fba`. Used by: @testing-library/user-event 14.6.14 (LICENSE).
+SHA-256 `b5a4028c49c48f820831421de69c8ea83d621a062914bf16739fd0703c7c9fba`. Used by: @testing-library/user-event 14.6.15 (LICENSE).
 
 ```text
 The MIT License (MIT)
