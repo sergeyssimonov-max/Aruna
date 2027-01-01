@@ -17,7 +17,7 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1352 – crates 682, npm 670. Distinct licence texts: 659. Requires review: 141.
+Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires review: 141.
 
 ## Packages
 
@@ -843,7 +843,6 @@ Packages: 1352 – crates 682, npm 670. Distinct licence texts: 659. Requires re
 | @types/aria-query | 5.0.4 | npm | MIT | T3 |
 | @types/chai | 5.2.3 | npm | MIT | T3 |
 | @types/deep-eql | 4.0.2 | npm | MIT | T3 |
-| @types/esrecurse | 4.3.1 | npm | MIT | T3 |
 | @types/estree | 1.0.9 | npm | MIT | T3 |
 | @types/istanbul-lib-coverage | 2.0.6 | npm | MIT | T3 |
 | @types/istanbul-lib-report | 3.0.3 | npm | MIT | T3 |
@@ -1020,11 +1019,11 @@ Packages: 1352 – crates 682, npm 670. Distinct licence texts: 659. Requires re
 | eslint-config-prettier | 10.1.8 | npm | MIT | T364 |
 | eslint-plugin-svelte | 3.24.1 | npm | MIT | T178 |
 | eslint-scope | 8.4.0 | npm | BSD-2-Clause | T171 |
-| eslint-scope | 9.1.2 | npm | BSD-2-Clause | T171 |
+| eslint-scope | 9.1.3 | npm | BSD-2-Clause | T171 |
 | eslint-visitor-keys | 3.4.3 | npm | Apache-2.0 | T97 |
 | eslint-visitor-keys | 4.2.1 | npm | Apache-2.0 | T97 |
 | eslint-visitor-keys | 5.0.1 | npm | Apache-2.0 | T97 |
-| eslint | 10.16.0 | npm | MIT | T124 |
+| eslint | 10.17.0 | npm | MIT | T124 |
 | esm-env | 1.2.2 | npm | MIT | T392 |
 | espree | 10.4.0 | npm | BSD-2-Clause | T117 |
 | espree | 11.2.0 | npm | BSD-2-Clause | T117 |
@@ -1781,7 +1780,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T3
 
-SHA-256 `c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383`. Used by: windows 0.62.2 (license-mit), windows-collections 0.3.2 (license-mit), windows-core 0.62.2 (license-mit), windows-future 0.3.2 (license-mit), windows-implement 0.60.2 (license-mit), windows-interface 0.59.3 (license-mit), windows-link 0.2.1 (license-mit), windows-link 0.101.0 (license-mit), windows-numerics 0.3.1 (license-mit), windows-result 0.4.1 (license-mit), windows-strings 0.5.1 (license-mit), windows-sys 0.45.0 (license-mit), windows-sys 0.48.0 (license-mit), windows-sys 0.52.0 (license-mit), windows-sys 0.59.0 (license-mit), windows-sys 0.61.2 (license-mit), windows-targets 0.42.2 (license-mit), windows-targets 0.48.5 (license-mit), windows-targets 0.52.6 (license-mit), windows-threading 0.2.1 (license-mit), windows-version 0.1.7 (license-mit), windows_aarch64_gnullvm 0.42.2 (license-mit), windows_aarch64_gnullvm 0.48.5 (license-mit), windows_aarch64_gnullvm 0.52.6 (license-mit), windows_aarch64_msvc 0.42.2 (license-mit), windows_aarch64_msvc 0.48.5 (license-mit), windows_aarch64_msvc 0.52.6 (license-mit), windows_i686_gnu 0.42.2 (license-mit), windows_i686_gnu 0.48.5 (license-mit), windows_i686_gnu 0.52.6 (license-mit), windows_i686_gnullvm 0.52.6 (license-mit), windows_i686_msvc 0.42.2 (license-mit), windows_i686_msvc 0.48.5 (license-mit), windows_i686_msvc 0.52.6 (license-mit), windows_x86_64_gnu 0.42.2 (license-mit), windows_x86_64_gnu 0.48.5 (license-mit), windows_x86_64_gnu 0.52.6 (license-mit), windows_x86_64_gnullvm 0.42.2 (license-mit), windows_x86_64_gnullvm 0.48.5 (license-mit), windows_x86_64_gnullvm 0.52.6 (license-mit), windows_x86_64_msvc 0.42.2 (license-mit), windows_x86_64_msvc 0.48.5 (license-mit), windows_x86_64_msvc 0.52.6 (license-mit), @types/aria-query 5.0.4 (LICENSE), @types/chai 5.2.3 (LICENSE), @types/deep-eql 4.0.2 (LICENSE), @types/esrecurse 4.3.1 (LICENSE), @types/estree 1.0.9 (LICENSE), @types/istanbul-lib-coverage 2.0.6 (LICENSE), @types/istanbul-lib-report 3.0.3 (LICENSE), @types/istanbul-reports 3.0.4 (LICENSE), @types/json-schema 7.0.15 (LICENSE), @types/mocha 10.0.10 (LICENSE), @types/node 20.19.43 (LICENSE), @types/node 22.20.5 (LICENSE), @types/node 22.20.7 (LICENSE), @types/normalize-package-data 2.4.4 (LICENSE), @types/sinonjs__fake-timers 8.1.5 (LICENSE), @types/stack-utils 2.0.3 (LICENSE), @types/which 2.0.2 (LICENSE), @types/ws 8.18.1 (LICENSE), @types/yargs-parser 21.0.3 (LICENSE), @types/yargs 17.0.35 (LICENSE).
+SHA-256 `c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383`. Used by: windows 0.62.2 (license-mit), windows-collections 0.3.2 (license-mit), windows-core 0.62.2 (license-mit), windows-future 0.3.2 (license-mit), windows-implement 0.60.2 (license-mit), windows-interface 0.59.3 (license-mit), windows-link 0.2.1 (license-mit), windows-link 0.101.0 (license-mit), windows-numerics 0.3.1 (license-mit), windows-result 0.4.1 (license-mit), windows-strings 0.5.1 (license-mit), windows-sys 0.45.0 (license-mit), windows-sys 0.48.0 (license-mit), windows-sys 0.52.0 (license-mit), windows-sys 0.59.0 (license-mit), windows-sys 0.61.2 (license-mit), windows-targets 0.42.2 (license-mit), windows-targets 0.48.5 (license-mit), windows-targets 0.52.6 (license-mit), windows-threading 0.2.1 (license-mit), windows-version 0.1.7 (license-mit), windows_aarch64_gnullvm 0.42.2 (license-mit), windows_aarch64_gnullvm 0.48.5 (license-mit), windows_aarch64_gnullvm 0.52.6 (license-mit), windows_aarch64_msvc 0.42.2 (license-mit), windows_aarch64_msvc 0.48.5 (license-mit), windows_aarch64_msvc 0.52.6 (license-mit), windows_i686_gnu 0.42.2 (license-mit), windows_i686_gnu 0.48.5 (license-mit), windows_i686_gnu 0.52.6 (license-mit), windows_i686_gnullvm 0.52.6 (license-mit), windows_i686_msvc 0.42.2 (license-mit), windows_i686_msvc 0.48.5 (license-mit), windows_i686_msvc 0.52.6 (license-mit), windows_x86_64_gnu 0.42.2 (license-mit), windows_x86_64_gnu 0.48.5 (license-mit), windows_x86_64_gnu 0.52.6 (license-mit), windows_x86_64_gnullvm 0.42.2 (license-mit), windows_x86_64_gnullvm 0.48.5 (license-mit), windows_x86_64_gnullvm 0.52.6 (license-mit), windows_x86_64_msvc 0.42.2 (license-mit), windows_x86_64_msvc 0.48.5 (license-mit), windows_x86_64_msvc 0.52.6 (license-mit), @types/aria-query 5.0.4 (LICENSE), @types/chai 5.2.3 (LICENSE), @types/deep-eql 4.0.2 (LICENSE), @types/estree 1.0.9 (LICENSE), @types/istanbul-lib-coverage 2.0.6 (LICENSE), @types/istanbul-lib-report 3.0.3 (LICENSE), @types/istanbul-reports 3.0.4 (LICENSE), @types/json-schema 7.0.15 (LICENSE), @types/mocha 10.0.10 (LICENSE), @types/node 20.19.43 (LICENSE), @types/node 22.20.5 (LICENSE), @types/node 22.20.7 (LICENSE), @types/normalize-package-data 2.4.4 (LICENSE), @types/sinonjs__fake-timers 8.1.5 (LICENSE), @types/stack-utils 2.0.3 (LICENSE), @types/which 2.0.2 (LICENSE), @types/ws 8.18.1 (LICENSE), @types/yargs-parser 21.0.3 (LICENSE), @types/yargs 17.0.35 (LICENSE).
 
 ```text
     MIT License
@@ -8977,7 +8976,7 @@ END OF TERMS AND CONDITIONS
 
 ### T124
 
-SHA-256 `3b6be04f862a077a4b97929dbf247299360824d9365f8603c263769303ace18c`. Used by: @eslint/js 10.0.1 (LICENSE), eslint 10.16.0 (LICENSE).
+SHA-256 `3b6be04f862a077a4b97929dbf247299360824d9365f8603c263769303ace18c`. Used by: @eslint/js 10.0.1 (LICENSE), eslint 10.17.0 (LICENSE).
 
 ```text
 Copyright OpenJS Foundation and other contributors, <www.openjsf.org>
@@ -11637,7 +11636,7 @@ SOFTWARE.
 
 ### T171
 
-SHA-256 `d3a724e2ed749f172ff70b62a1d0631b7d4b0ea273782365a3464d4e2d6b6dbd`. Used by: eslint-scope 8.4.0 (LICENSE), eslint-scope 9.1.2 (LICENSE).
+SHA-256 `d3a724e2ed749f172ff70b62a1d0631b7d4b0ea273782365a3464d4e2d6b6dbd`. Used by: eslint-scope 8.4.0 (LICENSE), eslint-scope 9.1.3 (LICENSE).
 
 ```text
 Copyright JS Foundation and other contributors, https://js.foundation
