@@ -4,13 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ReaderScreen from './ReaderScreen.svelte'
 import { CatalogIndex } from './catalog-index'
 import { DEFAULT_TREE_WIDTH, initialPosition, resolvePlace, type Place } from './session'
-import {
-  legacyPlaces,
-  loadSession,
-  readSession,
-  sessionKey,
-  sessionWriter,
-} from './session-storage'
+import { legacyPlaces } from './reader-startup'
+import { loadSession, readSession, sessionKey, sessionWriter } from './session-storage'
 import type { CthNode, ReaderAction, ReaderApi } from './types'
 
 const pkg = '/test/TLHdig_Beta_0.4'

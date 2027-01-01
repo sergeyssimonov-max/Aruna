@@ -38,6 +38,12 @@ export function clampZoom(value: number) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
 }
 
+// Сохраненную ширину ограничивает только формат сеанса. В открытом окне
+// верхняя граница может быть ниже, чтобы оставить место для рукописи.
+export function clampTreeWidth(value: number, maximum = MAX_TREE_WIDTH) {
+  return Math.max(DEFAULT_TREE_WIDTH, Math.min(maximum, value))
+}
+
 // Сначала ограничиваем номер страницы, затем номер строки именно на этой странице.
 // При обычном переходе сохраняем масштаб панели, при возврате берем его из истории.
 export function initialPosition(pages: Page[], saved?: Position, currentZoom = 1): Position {
@@ -47,8 +53,8 @@ export function initialPosition(pages: Page[], saved?: Position, currentZoom = 1
   return { page, line, zoom: clampZoom(saved?.zoom ?? currentZoom) }
 }
 
-// Номер записи в группе действителен только внутри одной сборки.
-// После пересборки допускаем только однозначное совпадение по содержимому.
+// Даже точный ключ сверяем с сиглой и SHA-256 XML из пакета. Если ключ
+// изменился, принимаем только одно совпадение внутри той же группы CTH.
 export function resolvePlace(
   tree: CthNode[] | CatalogIndex,
   place: Place,

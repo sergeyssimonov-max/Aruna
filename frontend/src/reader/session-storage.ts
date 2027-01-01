@@ -1,15 +1,13 @@
-import type { CatalogIndex } from './catalog-index'
 import {
+  clampTreeWidth,
   DEFAULT_TREE_WIDTH,
-  MAX_TREE_WIDTH,
   MIN_ZOOM,
   MAX_ZOOM,
-  resolvePlace,
   type Place,
   type Session,
   type TreeState,
 } from './session'
-import type { Cth, CthNode, FragmentRef } from './types'
+import type { Cth } from './types'
 
 export function sessionKey(pkg: string) {
   return 'aruna.reader.v2:' + pkg
@@ -76,14 +74,14 @@ function decode(raw: string): Session | undefined {
     tree: validTree(saved.tree) ? saved.tree : undefined,
     width:
       typeof width === 'number' && Number.isFinite(width)
-        ? Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, width))
+        ? clampTreeWidth(width)
         : DEFAULT_TREE_WIDTH,
     collapsed: saved.collapsed === true,
     numbers: saved.numbers === true,
   }
 }
 
-interface StoredSession {
+export interface StoredSession {
   status: 'saved' | 'missing' | 'damaged' | 'unavailable'
   session: Session
   legacy?: Session
@@ -109,43 +107,6 @@ export function loadSession(pkg: string): StoredSession {
 
 export function readSession(pkg: string): Session {
   return loadSession(pkg).session
-}
-
-// В v1 соседние издания делили один ключ. Одинаковый XML бывает в обеих Beta.
-// Ширину и другие настройки общей записи не переносим.
-export function legacyPlaces(old: Session, index: CatalogIndex) {
-  // Индекс нужен только при массовом переносе старых ключей одной группы.
-  // Одиночные переходы и сеансы v2 обходятся без него.
-  const scans = new Map<CthNode, number>()
-  const byLabel = new Map<CthNode, Map<string, FragmentRef[]>>()
-  function candidates(group: CthNode, label: string) {
-    let labels = byLabel.get(group)
-    if (!labels) {
-      const visits = (scans.get(group) ?? 0) + 1
-      scans.set(group, visits)
-      if (visits < 16) return group.fragments
-      labels = new Map<string, FragmentRef[]>()
-      for (const ref of group.fragments) {
-        const bucket = labels.get(ref.label)
-        if (bucket) bucket.push(ref)
-        else labels.set(ref.label, [ref])
-      }
-      byLabel.set(group, labels)
-    }
-    return labels.get(label) ?? []
-  }
-
-  function migrate(place: Place): Place | undefined {
-    const key = resolvePlace(index, place, candidates)
-    if (!key) return
-    // Только при переносе v1 сравниваем старый ключ без отпечатка записи.
-    // Одного совпадения XML недостаточно: сборка и позиция тоже должны совпасть.
-    if (key.id !== place.key.id && key.id.replace(/@[a-f0-9]{64}$/, '') !== place.key.id) return
-    return { ...place, key }
-  }
-  const last = old.last && migrate(old.last)
-  const bookmarks = old.bookmarks.map(migrate).filter((mark) => mark !== undefined)
-  if (last || bookmarks.length) return { last, bookmarks }
 }
 
 // Снимок берем один раз после серии прокруток. После ошибки тот же

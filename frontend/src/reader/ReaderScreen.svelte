@@ -10,8 +10,8 @@
   import { Panels } from './panels.svelte'
   import {
     addBookmark,
+    clampTreeWidth,
     DEFAULT_TREE_WIDTH,
-    MAX_TREE_WIDTH,
     resolvePlace,
     type Place,
     type TreeState,
@@ -20,7 +20,7 @@
   import { ReaderNotices } from './reader-notices.svelte'
   import { planRestore } from './reader-startup'
   import { applyDisplay, PdfDialog } from './reader-actions.svelte'
-  import { loadSession, sessionWriter } from './session-storage'
+  import { loadSession, sessionWriter, type StoredSession } from './session-storage'
   import type { CthNode, FragmentKey, ReaderApi, WindowApi, ReaderAction } from './types'
 
   const { pkg, api, windowApi }: { pkg: string; api: ReaderApi; windowApi?: WindowApi } = $props()
@@ -52,10 +52,8 @@
   const narrow = $derived(width <= 760)
   const treeShown = $derived(narrow ? drawer : !collapsed)
   const minPaneWidth = 440
-  const maxWidth = $derived(
-    Math.max(DEFAULT_TREE_WIDTH, Math.min(MAX_TREE_WIDTH, width - minPaneWidth)),
-  )
-  const treeWidth = $derived(narrow ? DEFAULT_TREE_WIDTH : Math.min(sidebar, maxWidth))
+  const maxTreeWidth = $derived(clampTreeWidth(width - minPaneWidth))
+  const treeWidth = $derived(narrow ? DEFAULT_TREE_WIDTH : Math.min(sidebar, maxTreeWidth))
   // При широком дереве две панели могут оказаться тесными даже на большом экране.
   const stacked = $derived(width <= 1200 || (treeShown && width - treeWidth < 2 * minPaneWidth))
   let disposed = false
@@ -216,7 +214,7 @@
     return source
   }
 
-  function enableSession(source: ReturnType<typeof loadSession>) {
+  function enableSession(source: StoredSession) {
     if (source.status === 'unavailable') {
       say('Хранилище недоступно. Место чтения и закладки не будут сохранены.')
       return
@@ -290,8 +288,9 @@
       toggleTree()
     } else if (e.key === 'Escape' && drawer) drawer = false
   }
+
   function resize(value: number) {
-    sidebar = Math.min(maxWidth, Math.max(DEFAULT_TREE_WIDTH, value))
+    sidebar = clampTreeWidth(value, maxTreeWidth)
     schedule()
   }
 </script>
