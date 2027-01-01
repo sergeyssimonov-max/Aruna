@@ -272,11 +272,14 @@
     >
       <div class="spacer" style:height="{rows.length * ROW}px">
         {#each visible as { row, index } (row.kind === 'cth' ? `c${row.node.cth}` : `f${row.node.cth}/${row.frag.id}`)}
-          {@const stuck = row.kind === 'cth' && index === pinned && scrollTop > index * ROW}
-          {@const y =
+          {const stuck = $derived(
+            row.kind === 'cth' && index === pinned && scrollTop > index * ROW,
+          )}
+          {const y = $derived(
             stuck && row.kind === 'cth'
               ? Math.min(scrollTop, (index + row.shown - 1) * ROW)
-              : index * ROW}
+              : index * ROW,
+          )}
           <button
             type="button"
             role="treeitem"

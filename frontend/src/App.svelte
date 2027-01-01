@@ -91,8 +91,8 @@
           доступны без сети. Сборка обычно занимает несколько минут.
         </p>
       {:else if screen.kind === 'present' || screen.kind === 'built'}
-        {@const spread = screen.kind === 'present' ? screen.stats.spread : screen.spread}
-        {@const markup = screen.markup}
+        {const spread = $derived(screen.kind === 'present' ? screen.stats.spread : screen.spread)}
+        {const markup = $derived(screen.markup)}
         {#if state.edition}<p class="where">{state.edition}</p>{/if}
         {#if screen.kind === 'present'}
           <p class="metrics">
@@ -200,7 +200,7 @@
           {/each}
         {/if}
       {:else if screen.kind === 'building'}
-        {@const { stage, fraction, pdfTally } = describeProgress(screen.progress)}
+        {const { stage, fraction, pdfTally } = $derived(describeProgress(screen.progress))}
         <p class="stage">{screen.control === 'complete' ? 'Готовлю отчет' : stage}</p>
         <!-- Без aria-valuenow полоса сообщает о работе с неизвестной длительностью. -->
         <div
@@ -274,7 +274,7 @@
             {/if}
           </button>
         {:else if screen.kind === 'present'}
-          {@const packagePath = screen.package}
+          {const packagePath = $derived(screen.package)}
           <button
             type="button"
             class="control"
@@ -293,7 +293,7 @@
             Собрать в папку…
           </button>
         {:else if screen.kind === 'built'}
-          {@const packagePath = screen.report.package}
+          {const packagePath = $derived(screen.report.package)}
           <button
             type="button"
             class="control"

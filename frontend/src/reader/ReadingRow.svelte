@@ -27,7 +27,7 @@
 </script>
 
 {#snippet signs(value: string)}
-  {@const runs = signRuns(value)}
+  {const runs = $derived(signRuns(value))}
   {#if runs.length > 1}
     {#each runs as run, i (i)}<span>{run}</span>{/each}
   {:else}

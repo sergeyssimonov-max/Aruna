@@ -214,7 +214,7 @@
   {#if onclose || page}
     <div class="page-actions">
       {#if onclose}
-        {@const label = secondary ? 'Закрыть вторую панель' : 'Закрыть первую панель'}
+        {const label = $derived(secondary ? 'Закрыть вторую панель' : 'Закрыть первую панель')}
         <button type="button" aria-label={label} title={label} onclick={onclose}>
           <svg
             width="20"
