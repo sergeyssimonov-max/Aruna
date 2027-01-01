@@ -26,7 +26,7 @@
     "@testing-library/user-event": "14.6.14",
     "@tsconfig/svelte": "5.0.8",
     "@types/mocha": "10.0.10",
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "@wdio/cli": "9.33.1",
     "@wdio/globals": "9.33.1",
