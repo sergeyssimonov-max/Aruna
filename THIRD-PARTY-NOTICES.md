@@ -1286,7 +1286,7 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | supports-color | 7.2.0 | npm | MIT | T13 |
 | supports-color | 8.1.1 | npm | MIT | T4 |
 | svelte-check | 4.8.2 | npm | MIT | T158 |
-| svelte-eslint-parser | 1.10.1 | npm | MIT | T178 |
+| svelte-eslint-parser | 1.13.0 | npm | MIT | T178 |
 | svelte | 5.64.0 | npm | MIT | T658 |
 | tar-stream | 3.2.0 | npm | MIT | T309 |
 | teex | 1.0.1 | npm | MIT | T383 |
@@ -11835,7 +11835,7 @@ SOFTWARE.
 
 ### T178
 
-SHA-256 `e0074180337642e284567312cca2a5fe0474bbdabd2080822d42477f01e97b28`. Used by: eslint-plugin-svelte 3.24.1 (LICENSE), svelte-eslint-parser 1.10.1 (LICENSE).
+SHA-256 `e0074180337642e284567312cca2a5fe0474bbdabd2080822d42477f01e97b28`. Used by: eslint-plugin-svelte 3.24.1 (LICENSE), svelte-eslint-parser 1.13.0 (LICENSE).
 
 ```text
 MIT License
