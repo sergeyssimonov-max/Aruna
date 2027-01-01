@@ -377,15 +377,19 @@
           onclick={() => {
             dialog.close()
             jump(mark)
-          }}>{mark.caption}</button
+          }}
         >
+          {mark.caption}
+        </button>
         <button
           aria-label={'Удалить закладку ' + mark.caption}
           onclick={() => {
             bookmarks = bookmarks.filter((b) => b !== mark)
             save()
-          }}>×</button
+          }}
         >
+          ×
+        </button>
       </div>
     {:else}
       <p>Чтобы сохранить место чтения, нажмите ⌘D.</p>

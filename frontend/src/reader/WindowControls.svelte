@@ -22,20 +22,26 @@
     type="button"
     aria-label="Свернуть окно"
     title="Свернуть окно"
-    onclick={() => run(() => api.minimize())}>–</button
+    onclick={() => run(() => api.minimize())}
   >
+    –
+  </button>
   <button
     type="button"
     aria-label="Развернуть окно"
     title="Развернуть окно"
-    onclick={() => run(() => api.toggleMaximize())}>□</button
+    onclick={() => run(() => api.toggleMaximize())}
   >
+    □
+  </button>
   <button
     type="button"
     aria-label="Во весь экран"
     title="Во весь экран"
-    onclick={() => run(() => api.toggleFullscreen())}>⤢</button
+    onclick={() => run(() => api.toggleFullscreen())}
   >
+    ⤢
+  </button>
 </div>
 
 <style>

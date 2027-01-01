@@ -280,8 +280,10 @@
             class="control"
             data-testid="primary"
             disabled={state.launching}
-            onclick={() => void launch(packagePath)}>Запустить</button
+            onclick={() => void launch(packagePath)}
           >
+            Запустить
+          </button>
           <button
             type="button"
             class="control control-quiet"

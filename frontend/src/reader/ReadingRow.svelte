@@ -62,9 +62,9 @@
           </span>
         </span>
       {:else}
-        <span class="missing" aria-label="Клинопись отсутствует" title="Клинопись отсутствует"
-          >–</span
-        >
+        <span class="missing" aria-label="Клинопись отсутствует" title="Клинопись отсутствует">
+          –
+        </span>
       {/if}
     </div>
   {/if}
@@ -80,8 +80,10 @@
     aria-label={copyLabel}
     title={copyLabel}
     onclick={() => copy(lineText(line, mode, expanded) + '\n' + address)}
-    disabled={!canCopyLine(line, mode, expanded)}>❞</button
+    disabled={!canCopyLine(line, mode, expanded)}
   >
+    ❞
+  </button>
 </div>
 
 <style>

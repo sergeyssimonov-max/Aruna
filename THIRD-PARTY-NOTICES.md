@@ -1215,7 +1215,7 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | postcss | 8.5.34 | npm | MIT | T130 |
 | postcss | 8.5.35 | npm | MIT | T130 |
 | prelude-ls | 1.2.1 | npm | MIT | T68 |
-| prettier-plugin-svelte | 4.1.1 | npm | MIT | T413 |
+| prettier-plugin-svelte | 4.2.0 | npm | MIT | T413 |
 | prettier | 3.9.10 | npm | MIT | T512 |
 | pretty-format | 27.5.1 | npm | MIT | T80 |
 | pretty-format | 30.4.1 | npm | MIT | T19 |
@@ -25053,7 +25053,7 @@ SOFTWARE.
 
 ### T413
 
-SHA-256 `79c75dc2080938a9c8714cdf1cb43fd898f6948bec91134b7a904eefa8159513`. Used by: prettier-plugin-svelte 4.1.1 (LICENSE).
+SHA-256 `79c75dc2080938a9c8714cdf1cb43fd898f6948bec91134b7a904eefa8159513`. Used by: prettier-plugin-svelte 4.2.0 (LICENSE).
 
 ```text
 MIT License

@@ -249,10 +249,11 @@
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
-            ><rect x="8" y="3" width="13" height="13" rx="1.8" /><path
-              d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
-            /></svg
           >
+            <rect x="8" y="3" width="13" height="13" rx="1.8" /><path
+              d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"
+            />
+          </svg>
         </button>
       {/if}
     </div>

@@ -56,13 +56,16 @@
       aria-label={treeShown ? 'Свернуть дерево' : 'Показать дерево'}
       title={treeShown ? 'Свернуть дерево' : 'Показать дерево'}
       aria-pressed={treeShown}
-      onclick={ontree}>☰</button
+      onclick={ontree}
     >
+      ☰
+    </button>
   {/if}
   <h1 class="title" title={doc ? siglum + ' | ' + description : undefined}>
     {#if doc}
-      <span>{siglum}</span><span class="divider">|</span><span>CTH {doc.cth}</span
-      >{#if doc.cthName}&nbsp;·&nbsp;<span>{doc.cthName}</span>{/if}
+      <span>{siglum}</span><span class="divider">|</span><span>
+        CTH {doc.cth}
+      </span>{#if doc.cthName}&nbsp;·&nbsp;<span>{doc.cthName}</span>{/if}
     {/if}
   </h1>
 
@@ -98,16 +101,20 @@
       aria-label="Предыдущая страница"
       title="Предыдущая страница"
       disabled={!doc || index === 0}
-      onclick={() => navigation?.go(-1)}>‹</button
+      onclick={() => navigation?.go(-1)}
     >
+      ‹
+    </button>
     <output aria-live="polite" class="pg" title={pageInfo}>{pageInfo}</output>
     <button
       type="button"
       aria-label="Следующая страница"
       title="Следующая страница"
       disabled={!doc || index >= doc.pages.length - 1}
-      onclick={() => navigation?.go(1)}>›</button
+      onclick={() => navigation?.go(1)}
     >
+      ›
+    </button>
 
     <span class="sep"></span>
 
@@ -117,24 +124,30 @@
       aria-label="Уменьшить"
       title="Уменьшить"
       disabled={zoom <= MIN_ZOOM}
-      onclick={() => navigation?.setZoom(zoom - 0.1)}>−</button
+      onclick={() => navigation?.setZoom(zoom - 0.1)}
     >
+      −
+    </button>
     <button
       type="button"
       class="z"
       aria-label="Вернуть масштаб 100%"
       title="Вернуть 100%"
       disabled={zoom === 1}
-      onclick={() => navigation?.setZoom(1)}>{Math.round(zoom * 100)}%</button
+      onclick={() => navigation?.setZoom(1)}
     >
+      {Math.round(zoom * 100)}%
+    </button>
     <button
       type="button"
       class="zb"
       aria-label="Увеличить"
       title="Увеличить"
       disabled={zoom >= MAX_ZOOM}
-      onclick={() => navigation?.setZoom(zoom + 0.1)}>+</button
+      onclick={() => navigation?.setZoom(zoom + 0.1)}
     >
+      +
+    </button>
 
     <span class="sep"></span>
 
@@ -144,8 +157,10 @@
       aria-label="Скачать PDF"
       title={doc && !doc.pdf ? 'PDF для этого документа не построен' : 'Скачать PDF'}
       disabled={!doc?.pdf || savingPdf}
-      onclick={onpdf}>↓<span>PDF</span></button
+      onclick={onpdf}
     >
+      ↓<span>PDF</span>
+    </button>
 
     {#if windowApi}
       <span class="sep"></span>

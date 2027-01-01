@@ -73,7 +73,7 @@
     <meta charset="utf-8" />{@html base}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Thesaurus Linguarum Hethaeorum Digitalis</title>
-    <svelte:element this={"style"}>{@html style}</svelte:element>
+    <svelte:element this={'style'}>{@html style}</svelte:element>
   </head>
   <body>
     <main>
@@ -111,6 +111,6 @@
       </div>
       <div id="inv">{@html tables}</div>
     </main>
-    <svelte:element this={"script"}>{@html script}</svelte:element>
+    <svelte:element this={'script'}>{@html script}</svelte:element>
   </body>
 </html>

@@ -26,13 +26,16 @@
   title={label}
   aria-label={label}
   aria-expanded={opened}
-  onclick={toggle}>{title ? label : '⁎'}</button
->{#if opened}<span class="annotation"
-    >({#if part.note?.length}{#each part.note as paragraph, i (i)}{i
+  onclick={toggle}
+>
+  {title ? label : '⁎'}
+</button>{#if opened}<span class="annotation">
+    ({#if part.note?.length}{#each part.note as paragraph, i (i)}{i
           ? '\n'
-          : ''}{#each paragraph as run, n (n)}<span data-k={run.k}>{run.t}</span
-          >{/each}{/each}{:else}{part.t}{/if})</span
-  >{/if}
+          : ''}{#each paragraph as run, n (n)}<span data-k={run.k}>
+            {run.t}
+          </span>{/each}{/each}{:else}{part.t}{/if})
+  </span>{/if}
 
 <style>
   .annotation {
