@@ -17,15 +17,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::document::Document;
+use crate::document::Document as XmlDocument;
 use crate::error::{ArunaError, Result};
 use crate::job::{Job, Phase};
-use crate::parse::{group_label, ManuscriptRecord};
+use crate::parse::group_label;
 use crate::pdf::{self, Fonts, PdfError, Template};
 use crate::progress::Event;
 
 use super::naming::{dir_component, pdf_path};
-use super::Placed;
+use super::{Document, PackageBytes, PackageDocuments};
 
 /// What became of one document's PDF.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,38 +45,28 @@ impl PdfState {
     }
 }
 
-/// How often the phase says how far it is: the PDFs take about a hundred
-/// seconds on the whole corpus, a tick every 250 is two or three a second.
+/// Report progress after this many manuscripts, including refusals.
 const PDFS_PER_TICK: usize = 250;
 
-/// Builds the PDF of every placed document, in the order they were placed –
-/// the one display order of the program – and writes each into the folder of
-/// its XML, under the same name.
+/// Process manuscripts in display order, keeping each one with its PDF outcome.
 pub(super) fn write_pdfs(
     staging: &Path,
-    documents: Vec<super::Document>,
+    documents: Vec<Document>,
     fonts: &Fonts,
-    package_bytes: &mut super::PackageBytes,
+    package_bytes: &mut PackageBytes,
     job: &Job<'_>,
-) -> Result<super::PackageDocuments> {
+) -> Result<PackageDocuments> {
     let total = documents.len();
     job.report(Event::WritingPdfs { documents: total });
     job.check(Phase::Exporting)?;
-    let mut package = super::PackageDocuments::with_capacity(total);
+    let mut package = PackageDocuments::with_capacity(total);
     let mut built = 0usize;
     let template = Template::new(pdf::TEMPLATE);
     for (n, document) in documents.into_iter().enumerate() {
         // Between documents, as the XML phase asks: stopping here leaves the
         // staging directory to remove itself.
         job.check(Phase::Exporting)?;
-        let state = one(
-            staging,
-            &document.record,
-            &document.place,
-            fonts,
-            &template,
-            package_bytes,
-        )?;
+        let state = write_document_pdf(staging, &document, fonts, &template, package_bytes)?;
         if matches!(state, PdfState::Built(_)) {
             built += 1;
         }
@@ -100,25 +90,25 @@ pub(crate) fn invariant_broken(document: &str, invariant: &str) -> ArunaError {
     }
 }
 
-/// One document: read back, laid out, built, written.
-fn one(
+/// Render from the staged XML and write a successful PDF beside it.
+fn write_document_pdf(
     staging: &Path,
-    record: &ManuscriptRecord,
-    place: &Placed,
+    document: &Document,
     fonts: &Fonts,
     template: &Template<'_>,
-    package_bytes: &mut super::PackageBytes,
+    package_bytes: &mut PackageBytes,
 ) -> Result<PdfState> {
+    let Document { record, place, .. } = document;
     let xml_path = staging.join(&place.relative);
     let bytes = fs::read(&xml_path).map_err(ArunaError::io(&xml_path))?;
-    let doc = match Document::read(&bytes) {
-        Ok(doc) => doc,
+    let model = match XmlDocument::read(&bytes) {
+        Ok(model) => model,
         Err(refusal) => return Ok(PdfState::Refused(format!("the document model: {refusal}"))),
     };
     let relative = pdf_path(&place.relative);
     let ident = relative.to_string_lossy();
     let group = dir_component(group_label(record));
-    match pdf::render_with_template(&doc, &group, &place.label, &ident, fonts, template) {
+    match pdf::render_with_template(&model, &group, &place.label, &ident, fonts, template) {
         Ok(rendered) => {
             let out = staging.join(&relative);
             // Against the ceiling by the bytes in hand, before the file is
@@ -135,13 +125,12 @@ fn one(
             })?;
             Ok(PdfState::Built(relative))
         }
-        Err(error) => not_built(&place.relative, error),
+        Err(error) => classify_pdf_error(&place.relative, error),
     }
 }
 
-/// What a PDF that was not built comes to: the document refused with a
-/// record, or the build stopped.
-fn not_built(document: &Path, error: PdfError) -> Result<PdfState> {
+/// Record individual refusals. Font errors and broken invariants stop the build.
+fn classify_pdf_error(document: &Path, error: PdfError) -> Result<PdfState> {
     match error {
         PdfError::Document(messages) => {
             Ok(PdfState::Refused(format!("Typst: {}", messages.join("; "))))
@@ -166,7 +155,7 @@ mod tests {
     /// so the telling is held here.
     #[test]
     fn a_broken_invariant_names_the_document_and_the_invariant() {
-        let err = not_built(
+        let err = classify_pdf_error(
             Path::new("CTH 12/IBoT 1.3.xml"),
             PdfError::Invariant(crate::pdf::Invariant::World),
         )
@@ -192,10 +181,10 @@ mod tests {
         assert_eq!(failure.message, "CTH 12/IBoT 1.3.xml");
     }
 
-    /// The two refusals of one document are records, not stops.
+    /// Both renderer refusals allow the next manuscript to be processed.
     #[test]
     fn a_refused_document_is_recorded_and_the_build_goes_on() {
-        let refused = |e| not_built(Path::new("CTH 1/A.xml"), e);
+        let refused = |e| classify_pdf_error(Path::new("CTH 1/A.xml"), e);
         assert_eq!(
             refused(PdfError::Document(vec!["a".into(), "b".into()])).ok(),
             Some(PdfState::Refused("Typst: a; b".into()))

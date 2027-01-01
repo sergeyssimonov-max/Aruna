@@ -1,32 +1,16 @@
-//! The package described for a program rather than a person.
+//! The package manifest (`docs/XML-CONTRACT.md` §4).
 //!
-//! The inventory is for reading; this is for the next stage of the project,
-//! which turns the manuscripts into PDF. That converter needs the groups and
-//! their order to build bookmarks, the per-document metadata to build a table
-//! of contents, the output path of every file — and the path each will take
-//! when it becomes a PDF — and it needs to know which fonts the corpus demands
-//! before it opens a single document.
+//! Export renders the manifest and the HTML inventory from the same ordered
+//! manuscripts after the PDF phase. Each record links the source ZIP entry to
+//! its normalised XML and records either the PDF path or the reason for refusal.
 //!
-//! All of that could in principle be scraped back out of the inventory. It
-//! should not have to be: a converter that parses HTML to find its inputs is a
-//! converter that breaks when the page is restyled. So both documents are
-//! written from the same model in one pass, and neither is derived from the
-//! other.
-//!
-//! **The schema below is this exporter's own.** The plan that asked for a
-//! manifest was cut off before it said what should be in one, so the shape is
-//! chosen from what the stated purpose needs. It is stated here rather than
-//! left implicit, because it is a contract and someone will write against it.
-//!
-//! Written by hand, like `catalog.rs`, for the same reason: this program
-//! carries no serialisation dependency, and one field order written out is
-//! cheaper than one more crate.
+//! Keep field order and whitespace stable for byte-for-byte package comparisons.
 
 use crate::xml_wellformed::{beyond_the_parser, Beyond, Finding, Limit, Reason};
 
 use super::naming::href;
 use super::verify::{self, ADD_DECLARATION, DROP_BOM, REFLOW_PROLOGUE};
-use super::Placed;
+use super::{PdfCount, Placed};
 use crate::parse::{group_runs, ManuscriptRecord};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -76,20 +60,13 @@ pub struct Sums {
     pub sha256: String,
     /// SHA-256 of the entry as the archive gave it.
     pub source_sha256: String,
-    /// The name of that entry as the zip's catalogue spells it: its bytes,
-    /// read as UTF-8 ([`crate::parse::entry_name`]), no Unicode
-    /// normalisation, `/` between components. Written as `source_entry`: the
-    /// head's `source` describes the archive as a whole.
+    /// ZIP entry name decoded by [`crate::parse::entry_name`] (UTF-8 first,
+    /// then the ZIP decoder), with `/` separators and no Unicode normalisation.
     pub source_entry: String,
 }
 
-/// What the corpus asks of a typesetter, counted from the documents themselves.
-///
-/// Not a list of fonts — the package ships none, and choosing them belongs to
-/// whoever renders. It is the coverage that must be satisfied: which Unicode
-/// blocks the text actually uses, and in how many documents. A converter that
-/// picks a font without knowing the corpus contains 23 000 documents of
-/// cuneiform finds out at the end.
+/// Unicode coverage required by the normalised XML, counted per document.
+/// The font files and their distribution terms are tracked in [`crate::fonts`].
 #[derive(Default, Clone)]
 pub struct FontContract {
     /// Block name → how many documents contain at least one of its code points.
@@ -520,9 +497,8 @@ pub struct Source<'a> {
 /// from, in the same order, so the two documents cannot describe different
 /// packages.
 ///
-/// `sums` are the two digests of each document, in the order of `placed`; a
-/// document without them – only a fixture builds one – is written without the
-/// two keys.
+/// Each entry in `sums` supplies two digests and the ZIP entry name in the
+/// order of `placed`. Fixtures without sums omit all three fields.
 #[allow(clippy::too_many_arguments)]
 pub fn render_manifest(
     records: &[ManuscriptRecord],
@@ -593,10 +569,8 @@ pub(super) fn render_with_edition(
     out
 }
 
-/// The run: its identifier and the two versions it is made of beside the
-/// archive's digest, which `source` gives. Written in both modes – without
-/// PDFs too – so that the identifier can be computed again from the manifest
-/// alone.
+/// Record both versions so the reader can recompute [`run_id`] using
+/// `source.archive_md5` from the same manifest.
 fn render_run(out: &mut String, archive_md5: &str) {
     let version = env!("CARGO_PKG_VERSION");
     let template = crate::pdf::TEMPLATE_VERSION;
@@ -611,11 +585,10 @@ fn render_run(out: &mut String, archive_md5: &str) {
     out.push_str("  },\n");
 }
 
-/// What the PDF phase did, when there was one (owner's decisions of
-/// 2026-09-30, questions 1, 3 and 13): the template every PDF names, and
-/// the tally. Each document says its own below.
+/// Record the template and summarise the outcomes written by [`render_pdf_field`]
+/// (owner's decisions of 2026-09-30, questions 1, 3 and 13).
 fn render_pdfs(out: &mut String, states: &[super::PdfState]) {
-    let built = states.iter().filter(|s| s.built().is_some()).count();
+    let PdfCount { built, refused } = PdfCount::of(states);
     let _ = writeln!(out, "  \"pdfs\": {{");
     let _ = writeln!(
         out,
@@ -623,7 +596,7 @@ fn render_pdfs(out: &mut String, states: &[super::PdfState]) {
         string(crate::pdf::TEMPLATE_VERSION)
     );
     let _ = writeln!(out, "    \"built\": {built},");
-    let _ = writeln!(out, "    \"refused\": {}", states.len() - built);
+    let _ = writeln!(out, "    \"refused\": {refused}");
     out.push_str("  },\n");
 }
 
@@ -1420,8 +1393,7 @@ mod tests {
         assert!(text.contains("\"entries\": []\n    }\n  },"), "{text}");
     }
 
-    /// What the converter comes for: every document, its file, and the path its
-    /// PDF will take.
+    /// In this fixture every XML has a matching PDF beside it.
     #[test]
     fn every_document_carries_its_file_and_its_future_pdf() {
         let text = manifest();

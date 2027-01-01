@@ -1,7 +1,7 @@
 //! Reader-side recovery of a publication interrupted between directory renames.
 use super::lock::Publication;
 use super::staging::{classify_leftover, Leftover, RecoverySlot, ROLLBACK_MARKER};
-use super::{target_metadata, validate, PdfState, Placed, MANIFEST};
+use super::{target_metadata, validate, PdfCount, PdfState, Placed, MANIFEST};
 use crate::editions::{is_package_name, library_paths};
 use crate::error::{ArunaError, Result};
 use crate::job::Job;
@@ -328,8 +328,8 @@ pub(super) fn verify_copy(root: &Path, name: &str) -> Result<()> {
     if placed.is_empty() || placed.len() != manifest.counts.documents {
         return Err(invalid(&path, "число рукописей расходится с манифестом"));
     }
-    let built = pdfs.iter().filter(|state| state.built().is_some()).count();
-    if manifest.pdfs.built != built || manifest.pdfs.refused != pdfs.len() - built {
+    let actual = PdfCount::of(&pdfs);
+    if manifest.pdfs.built != actual.built || manifest.pdfs.refused != actual.refused {
         return Err(invalid(&path, "число PDF расходится с манифестом"));
     }
     validate::validate_layout(

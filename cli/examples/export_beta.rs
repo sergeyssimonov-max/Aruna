@@ -1,18 +1,15 @@
 //! Build the standalone TLHdig package.
 //!
 //! ```text
-//! cargo run --release --example export_beta -- <archive.zip> [destination]
+//! cargo run --locked --release -p aruna --example export_beta -- <archive.zip> [destination]
 //! ```
 //!
-//! Produces `the edition directory under <destination>` — an inventory beside one directory
-//! per CTH group, each holding the normalised documents of that group. It opens
-//! by double-clicking and needs no server: every link is relative, so moving the
-//! folder keeps them working.
+//! The destination is the parent of the edition directory. Pass a fresh
+//! directory for trials. Without it, export uses the system downloads folder
+//! or the current directory if that folder cannot be determined.
 //!
-//! Arguments, a call and a report: everything else is [`aruna::export`], where
-//! it can be tested against a four-document archive and measured without one.
-//! This file used to hold the pipeline, and nothing in it could be reached by a
-//! test.
+//! [`aruna::export`] builds the package and validates its relative links.
+//! Move the entire directory to keep the HTML inventory usable offline.
 
 use aruna::export::{self, PACKAGE};
 use std::path::PathBuf;
@@ -30,7 +27,7 @@ fn main() -> ExitCode {
         .or_else(dirs::download_dir)
         .unwrap_or_else(|| PathBuf::from("."));
 
-    // The fonts of the tree: every package carries a PDF of each document.
+    // Use the repository fonts so local exports share the same rendering inputs.
     let fonts = match aruna::app::load_fonts(Some(
         &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/fonts"),
     )) {
