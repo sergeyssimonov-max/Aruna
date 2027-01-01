@@ -22,7 +22,7 @@ serde = { version = "=1.0.230", features = ["derive", "rc"] }
 # в графе зависимостей это не становится: serde_json уже приходит сюда через
 # tauri (json-patch → tauri-utils), и версия у него та же, что записана в
 # lock-файле. Прямое объявление добавляет ребро, а не пакет.
-serde_json = { version = "=1.0.157", features = ["raw_value"] }
+serde_json = { version = "=1.0.158", features = ["raw_value"] }
 thiserror = "=2.0.21"
 # Приведен к факту 08.09.2026 — последняя строка этого файла, объявленная
 # диапазоном. Крейт нужен не сам по себе: `tauri-plugin-log` ставит глобальный
