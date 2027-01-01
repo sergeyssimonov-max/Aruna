@@ -819,7 +819,7 @@ Packages: 1352 – crates 682, npm 670. Distinct licence texts: 659. Requires re
 | @sindresorhus/merge-streams | 4.0.0 | npm | MIT | T4 |
 | @sveltejs/acorn-typescript | 1.0.13 | npm | MIT | T346 |
 | @sveltejs/load-config | 0.2.4 | npm | MIT | T158 |
-| @sveltejs/vite-plugin-svelte | 7.3.3 | npm | MIT | T262 |
+| @sveltejs/vite-plugin-svelte | 7.4.0 | npm | MIT | T262 |
 | @tauri-apps/api | 2.13.0 | npm | Apache-2.0 OR MIT | T10, T26 |
 | @tauri-apps/cli-darwin-arm64 | 2.13.1 | npm | Apache-2.0 OR MIT | requires review |
 | @tauri-apps/cli-darwin-x64 | 2.13.1 | npm | not declared | requires review |
@@ -15883,7 +15883,7 @@ SOFTWARE.
 
 ### T262
 
-SHA-256 `26d4779495753b2fb772445ca50f83f03b431522bcd410a1643cf1097fbcefc0`. Used by: @sveltejs/vite-plugin-svelte 7.3.3 (LICENSE).
+SHA-256 `26d4779495753b2fb772445ca50f83f03b431522bcd410a1643cf1097fbcefc0`. Used by: @sveltejs/vite-plugin-svelte 7.4.0 (LICENSE).
 
 ```text
 MIT License
