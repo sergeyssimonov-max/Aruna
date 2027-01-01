@@ -859,16 +859,16 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | @types/ws | 8.18.1 | npm | MIT | T3 |
 | @types/yargs-parser | 21.0.3 | npm | MIT | T3 |
 | @types/yargs | 17.0.35 | npm | MIT | T3 |
-| @typescript-eslint/eslint-plugin | 8.73.0 | npm | MIT | T32 |
-| @typescript-eslint/parser | 8.73.0 | npm | MIT | T32 |
-| @typescript-eslint/project-service | 8.73.0 | npm | MIT | T100 |
-| @typescript-eslint/scope-manager | 8.73.0 | npm | MIT | T32 |
-| @typescript-eslint/tsconfig-utils | 8.73.0 | npm | MIT | T100 |
-| @typescript-eslint/type-utils | 8.73.0 | npm | MIT | T619 |
-| @typescript-eslint/types | 8.73.0 | npm | MIT | T32 |
-| @typescript-eslint/typescript-estree | 8.73.0 | npm | MIT | T32 |
-| @typescript-eslint/utils | 8.73.0 | npm | MIT | T32 |
-| @typescript-eslint/visitor-keys | 8.73.0 | npm | MIT | T32 |
+| @typescript-eslint/eslint-plugin | 8.79.0 | npm | MIT | T32 |
+| @typescript-eslint/parser | 8.79.0 | npm | MIT | T32 |
+| @typescript-eslint/project-service | 8.79.0 | npm | MIT | T100 |
+| @typescript-eslint/scope-manager | 8.79.0 | npm | MIT | T32 |
+| @typescript-eslint/tsconfig-utils | 8.79.0 | npm | MIT | T100 |
+| @typescript-eslint/type-utils | 8.79.0 | npm | MIT | T619 |
+| @typescript-eslint/types | 8.79.0 | npm | MIT | T32 |
+| @typescript-eslint/typescript-estree | 8.79.0 | npm | MIT | T32 |
+| @typescript-eslint/utils | 8.79.0 | npm | MIT | T32 |
+| @typescript-eslint/visitor-keys | 8.79.0 | npm | MIT | T32 |
 | @vitest/coverage-v8 | 5.1.2 | npm | MIT | T42 |
 | @vitest/istanbul-lib-coverage | 2.1.1 | npm | MIT | T141 |
 | @vitest/istanbul-lib-report | 2.1.1 | npm | MIT | T141 |
@@ -1309,7 +1309,7 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | type-fest | 3.13.1 | npm | (MIT OR CC0-1.0) | requires review |
 | type-fest | 4.26.0 | npm | (MIT OR CC0-1.0) | requires review |
 | type-fest | 4.41.0 | npm | (MIT OR CC0-1.0) | T155, T4 |
-| typescript-eslint | 8.73.0 | npm | MIT | T32 |
+| typescript-eslint | 8.79.0 | npm | MIT | T32 |
 | typescript | 6.0.3 | npm | Apache-2.0 | T497 |
 | undici-types | 6.21.0 | npm | MIT | T65 |
 | undici | 6.29.2 | npm | MIT | T65 |
@@ -4254,7 +4254,7 @@ limitations under the License.
 
 ### T32
 
-SHA-256 `2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0`. Used by: @typescript-eslint/eslint-plugin 8.73.0 (LICENSE), @typescript-eslint/parser 8.73.0 (LICENSE), @typescript-eslint/scope-manager 8.73.0 (LICENSE), @typescript-eslint/types 8.73.0 (LICENSE), @typescript-eslint/typescript-estree 8.73.0 (LICENSE), @typescript-eslint/utils 8.73.0 (LICENSE), @typescript-eslint/visitor-keys 8.73.0 (LICENSE), typescript-eslint 8.73.0 (LICENSE).
+SHA-256 `2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0`. Used by: @typescript-eslint/eslint-plugin 8.79.0 (LICENSE), @typescript-eslint/parser 8.79.0 (LICENSE), @typescript-eslint/scope-manager 8.79.0 (LICENSE), @typescript-eslint/types 8.79.0 (LICENSE), @typescript-eslint/typescript-estree 8.79.0 (LICENSE), @typescript-eslint/utils 8.79.0 (LICENSE), @typescript-eslint/visitor-keys 8.79.0 (LICENSE), typescript-eslint 8.79.0 (LICENSE).
 
 ```text
 MIT License
@@ -8083,7 +8083,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### T100
 
-SHA-256 `053a75a14b7508a897466b65e12797201a06b0e9b5066d1223da72cac99601b5`. Used by: @typescript-eslint/project-service 8.73.0 (LICENSE), @typescript-eslint/tsconfig-utils 8.73.0 (LICENSE).
+SHA-256 `053a75a14b7508a897466b65e12797201a06b0e9b5066d1223da72cac99601b5`. Used by: @typescript-eslint/project-service 8.79.0 (LICENSE), @typescript-eslint/tsconfig-utils 8.79.0 (LICENSE).
 
 ```text
 MIT License
@@ -36603,7 +36603,7 @@ SOFTWARE.
 
 ### T619
 
-SHA-256 `f3c51ace7f159b21566d72535e84ff354505ae7ffdca835dac81fcdafbf9e879`. Used by: @typescript-eslint/type-utils 8.73.0 (LICENSE).
+SHA-256 `f3c51ace7f159b21566d72535e84ff354505ae7ffdca835dac81fcdafbf9e879`. Used by: @typescript-eslint/type-utils 8.79.0 (LICENSE).
 
 ```text
 MIT License
