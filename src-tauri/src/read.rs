@@ -1,19 +1,17 @@
-//! Сторона чтения окна: что окно узнает о готовом пакете – числа корпуса и
-//! сказанное разборщиком о документах, – из `manifest.json` или обходом
-//! каталога, когда манифест молчит.
+//! Сведения о готовом пакете для окна сборки.
 //!
-//! Команды находятся в `commands`, типы ответов – в `dto`. Чтение пакета
-//! использует имена и правила ядра; обход каталога не подменяет XML-сводку.
+//! Статистику, сводку XML и подпись издания читаем из `manifest.json`.
+//! Обход каталога позволяет восстановить только статистику корпуса.
 
 use crate::dto::{
     counted, CommandError, CorpusOverview, CorpusStats, Fonts, GroupSize, OverviewStats, Spread,
     StatsSource, XmlDocument, XmlLimitCount, XmlLimitDocument, XmlReasonCount, XmlSummary,
 };
+use manifest_xml::{Manifest as XmlManifest, XmlSection};
+use serde_json::value::RawValue;
+use std::path::{Path, PathBuf};
 
-/// Почему числа получить не удалось.
-///
-/// Путей в сообщениях нет намеренно – тем же правилом живет ядро: адрес файла
-/// в тексте ошибки попадает в окно, а окно показывают через плечо.
+/// Ошибки подсчета рукописей и групп. В окно не передаем путь к пакету.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum StatsError {
     #[error("пакет по этому пути не найден")]
@@ -22,13 +20,7 @@ pub(crate) enum StatsError {
     Read(String),
 }
 
-/// Почему сводку о разметке взять не удалось.
-///
-/// Обхода каталога в запасе нет, и это не упущение: разбор 23 936 документов
-/// заново – работа на секунды, а числа уже сосчитаны тем же прогоном, который
-/// раскладывал файлы. Манифест здесь единственный источник, и когда его нет,
-/// честный ответ – сказать это, а не пересчитать чужую работу второй раз и
-/// другим кодом.
+/// Отсутствие секции `xml` в старом пакете отличается от ошибки чтения.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum XmlSummaryError {
     #[error("пакет по этому пути не найден")]
@@ -39,15 +31,11 @@ pub(crate) enum XmlSummaryError {
     Absent,
 }
 
-/// Граница двух читающих команд: каталог с тем именем, которое объявило ядро.
+/// Проверяет допустимость имени пакета и отклоняет символические ссылки.
 ///
-/// Сестра [`named_inventory`]. Путь приходит от окна, и до 22.09.2026 команды
-/// читали `manifest.json` в любом каталоге, названном строкой, – приемочный
-/// аудит 21.09 записал это находкой. Допустимые имена изданий и прежних пакетов задает ядро.
-///
-/// Есть ли каталог на месте, здесь не спрашивается: на это у читателей свой
-/// отказ, `Missing`, и окно различает «не пакет» и «пакета нет».
-pub(crate) fn named_package(path: &std::path::Path) -> Result<(), CommandError> {
+/// Наличие каталога проверяют сами команды, чтобы окно могло отличить
+/// недопустимый путь от отсутствующего пакета.
+pub(crate) fn named_package(path: &Path) -> Result<(), CommandError> {
     if !path
         .file_name()
         .and_then(|s| s.to_str())
@@ -55,22 +43,16 @@ pub(crate) fn named_package(path: &std::path::Path) -> Result<(), CommandError> 
     {
         return Err(CommandError::NotPackage);
     }
-    // И не ссылка под этим именем: она увела бы чтение манифеста куда угодно.
-    // Ядро пакет ссылкой не пишет, и его собственная проверка назначения
-    // ссылку под этим именем отвергает тоже.
     if is_link(path) {
         return Err(CommandError::NotPackage);
     }
     Ok(())
 }
 
-/// Символьная ли ссылка стоит под этим именем – сама, а не то, на что она ведет.
-///
-/// Путь сначала пересобирается из составных частей: `lstat` пути с косой чертой
-/// на конце идет по ссылке, а `file_name` ту черту не видит, так что
-/// `…/TLHdig_Beta_0.3/` проходил и как пакет, и как не ссылка (ревью 25.09).
-pub(crate) fn is_link(path: &std::path::Path) -> bool {
-    let path: std::path::PathBuf = path.components().collect();
+/// Проверяет последний компонент пути. Убираем завершающий `/`, иначе
+/// `lstat` перейдет по ссылке, хотя `file_name` вернет имя самой ссылки.
+pub(crate) fn is_link(path: &Path) -> bool {
+    let path: PathBuf = path.components().collect();
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
@@ -90,7 +72,7 @@ pub(crate) struct PackageStamp {
 }
 
 impl PackageStamp {
-    pub(crate) fn read(root: &std::path::Path) -> Option<Self> {
+    pub(crate) fn read(root: &Path) -> Option<Self> {
         use std::os::unix::fs::MetadataExt;
         let dir = root.symlink_metadata().ok()?;
         let file = root.join(aruna::export::MANIFEST).symlink_metadata().ok()?;
@@ -112,26 +94,24 @@ impl PackageStamp {
 }
 
 /// Проверяем до открытия. Открытие канала само может ждать бесконечно.
-pub(crate) fn regular_size(path: &std::path::Path, limit: u64) -> Option<u64> {
+pub(crate) fn regular_size(path: &Path, limit: u64) -> Option<u64> {
     let meta = path.symlink_metadata().ok()?;
     (meta.is_file() && meta.len() <= limit).then_some(meta.len())
 }
 
 /// Для XML, PDF и манифеста действуют разные пределы, но одна политика
 /// чтения. Не принимаем укороченную копию или выросший во время чтения файл.
-pub(crate) fn read_regular(path: &std::path::Path, limit: u64) -> Option<Vec<u8>> {
+pub(crate) fn read_regular(path: &Path, limit: u64) -> Option<Vec<u8>> {
     aruna::paths::read_regular(path, limit).ok()
 }
 
-pub(crate) fn read_manifest(package: &std::path::Path) -> Option<String> {
+pub(crate) fn read_manifest(package: &Path) -> Option<String> {
     let path = package.join(aruna::export::MANIFEST);
     String::from_utf8(read_regular(&path, MANIFEST_LIMIT)?).ok()
 }
 
-/// Секция `xml` манифеста – то, что из него читает окно.
+/// Поля манифеста для независимого чтения сводки XML.
 mod manifest_xml {
-    /// Из всего манифеста окну нужна одна секция; остальные поля serde
-    /// пропускает.
     #[derive(serde::Deserialize)]
     pub(super) struct Manifest {
         pub(super) xml: Option<XmlSection>,
@@ -146,11 +126,8 @@ mod manifest_xml {
         pub(super) by_reason: std::collections::BTreeMap<String, usize>,
         #[serde(default)]
         pub(super) not_well_formed_documents: Vec<Entry>,
-        /// Секцию манифест несет с 10.09.2026. Пакет, собранный раньше, ее не
-        /// имеет, и это не поломка: `default` дает нули и пустые списки, окно
-        /// показывает то, что есть. Отдельного отказа тут не нужно – в отличие
-        /// от секции `xml` целиком, отсутствие которой значит «пакет об этом
-        /// не знает», здесь известно все, кроме второй половины.
+        // В пакетах до 10.09.2026 нет сведений о пределах разборщика и итогов.
+        // Остальная часть сводки остается доступной.
         #[serde(default)]
         pub(super) beyond_this_parser: Option<BeyondSection>,
         #[serde(default)]
@@ -198,10 +175,25 @@ mod manifest_xml {
     }
 }
 
-use manifest_xml::{BeyondSection, Manifest, Totals, XmlSection};
+/// Возвращает результаты разбора при сборке пакета без повторного чтения XML.
+pub(crate) fn read_xml_summary(package: &Path) -> Result<XmlSummary, XmlSummaryError> {
+    if !package.is_dir() {
+        return Err(XmlSummaryError::Missing);
+    }
+    let text = read_manifest(package).ok_or(XmlSummaryError::Unreadable)?;
+    parse_xml_summary(&text)
+}
 
-/// Секция `xml` манифеста – в форме провода.
-fn summary(section: XmlSection, beyond: BeyondSection, totals: Totals) -> XmlSummary {
+fn parse_xml_summary(text: &str) -> Result<XmlSummary, XmlSummaryError> {
+    let manifest: XmlManifest =
+        serde_json::from_str(text).map_err(|_| XmlSummaryError::Unreadable)?;
+    let section = manifest.xml.ok_or(XmlSummaryError::Absent)?;
+    Ok(xml_summary(section))
+}
+
+fn xml_summary(section: XmlSection) -> XmlSummary {
+    let beyond = section.beyond_this_parser.unwrap_or_default();
+    let totals = section.totals.unwrap_or_default();
     XmlSummary {
         documents: counted(section.documents),
         read: counted(section.well_formed),
@@ -243,62 +235,23 @@ fn summary(section: XmlSection, beyond: BeyondSection, totals: Totals) -> XmlSum
                 column: counted(entry.column),
             })
             .collect(),
-        // Пакет старее 10.09.2026 итогов не несет, и складывать их здесь
-        // самим нельзя: 210 – это отказы плюс один из двух классов предела, а
-        // какой именно, знает ядро, а не окно. Ноль честнее выдуманного числа,
-        // и экран на нем ничего не печатает.
+        // Какие ограничения разборщика входят в итоги, определяет ядро.
+        // Для старых пакетов оставляем нули.
         not_well_formed_xml: counted(totals.not_well_formed_xml.documents),
         objected_to: counted(totals.objected_to_by_a_conforming_parser.documents),
     }
 }
 
-/// Команда без Tauri, чтобы ветки проверялись тестом.
-///
-/// Один источник – манифест, и обхода в запасе нет намеренно: числа сосчитал
-/// тот же прогон, который раскладывал файлы, а второй счет другим кодом – это
-/// второе поведение, расходящееся с первым при первой же правке.
-pub(crate) fn read_xml_summary(package: &std::path::Path) -> Result<XmlSummary, XmlSummaryError> {
-    if !package.is_dir() {
-        return Err(XmlSummaryError::Missing);
-    }
-    let text = read_manifest(package).ok_or(XmlSummaryError::Unreadable)?;
-    let manifest: Manifest =
-        serde_json::from_str(&text).map_err(|_| XmlSummaryError::Unreadable)?;
-    // Манифест старого пакета секции не несет, и это не поломка: собран он был
-    // до 06.09.2026. Отдельный отказ, а не нули, – ноль некорректных документов
-    // и «пакет об этом не знает» на экране выглядят одинаково, а значат разное.
-    Ok(xml_summary(manifest.xml.ok_or(XmlSummaryError::Absent)?))
+/// Если статистика манифеста недоступна, ядро считает файлы в каталоге.
+pub(crate) fn read_stats(package: &Path) -> Result<CorpusStats, StatsError> {
+    stats_or_walk(package, counts_from_manifest(package))
 }
 
-fn xml_summary(mut section: XmlSection) -> XmlSummary {
-    let beyond = section.beyond_this_parser.take().unwrap_or_default();
-    let totals = section.totals.take().unwrap_or_default();
-
-    summary(section, beyond, totals)
+fn stats_or_walk(package: &Path, stats: Option<CorpusStats>) -> Result<CorpusStats, StatsError> {
+    stats.map_or_else(|| walk_stats(package), Ok)
 }
 
-/// Команда без Tauri, чтобы обе ветки проверялись тестом.
-///
-/// Манифест – первый источник, потому что его пишет тот же экспорт, который
-/// раскладывал файлы: это его собственный счет, а не пересчет чужой работы.
-/// Обход каталога – ответ на случай, когда манифеста нет или он не тот:
-/// испорченный JSON и манифест без `counts` ведут туда же, куда его отсутствие,
-/// потому что для окна это одно и то же положение – числа надо взять с диска.
-///
-/// **Обход делает ядро.** До 06.09.2026 он был написан здесь и выводил
-/// раскладку пакета второй раз – группа есть подкаталог, рукопись есть `.xml`
-/// внутри, – хотя задает ее экспорт. Спецификация 4.9.6 такого не разрешает:
-/// оболочка не заводит собственных путей к данным корпуса. Выбор между двумя
-/// источниками остался здесь, потому что это и есть работа обертки; сами числа
-/// считает `aruna::export::count_package`.
-pub(crate) fn read_stats(package: &std::path::Path) -> Result<CorpusStats, StatsError> {
-    if let Some(stats) = counts_from_manifest(package) {
-        return Ok(stats);
-    }
-    walk_stats(package)
-}
-
-fn walk_stats(package: &std::path::Path) -> Result<CorpusStats, StatsError> {
+fn walk_stats(package: &Path) -> Result<CorpusStats, StatsError> {
     let walked = aruna::export::count_package(package).map_err(|err| match err {
         aruna::export::CountError::NotAPackage => StatsError::Missing,
         aruna::export::CountError::Read(err) => StatsError::Read(err.to_string()),
@@ -308,24 +261,12 @@ fn walk_stats(package: &std::path::Path) -> Result<CorpusStats, StatsError> {
         groups: counted(walked.groups),
         source: StatsSource::Walk,
         spread: wire_spread(walked.spread),
-        // Обход считает файлы, а не читает документы: как написан их текст, он
-        // не знает и знать не может.
+        // Для статистики шрифтов нужно содержимое рукописей.
         fonts: None,
     })
 }
 
-/// Что манифест пакета говорит о его содержимом, если он там есть и читается.
-///
-/// Структуры объявлены здесь, а не рядом с ответом команды: из всего манифеста
-/// – а это без малого девять мегабайт – окну нужна горстка чисел, и объявить
-/// хочется ровно их. Остальные поля serde пропускает.
-///
-/// **Размеры групп читаются, а документы – нет.** В манифесте у каждой группы
-/// лежит полный список ее документов с десятью полями на каждый; окну от этого
-/// списка нужна одна длина. `Vec<IgnoredAny>` – это и есть «сосчитай, но не
-/// собирай»: serde проходит массив, ничего из него не строит, а `len` остается
-/// верным. Разбор целиком с материализацией строк стоил бы на порядок дороже
-/// ради данных, которые тут же были бы выброшены.
+/// Итоговые счетчики экспорта из секции `counts`.
 #[derive(serde::Deserialize)]
 struct Counts {
     documents: usize,
@@ -335,13 +276,12 @@ struct Counts {
 #[derive(serde::Deserialize)]
 struct Group {
     label: String,
+    // Для разбивки нужна только длина массива. Serde пропускает поля рукописей.
     #[serde(default)]
     documents: Vec<serde::de::IgnoredAny>,
 }
 
-/// Счетчики письма. Аномалии – картой, а не шестью полями: манифест их
-/// перечисляет сам, и седьмая, добавленная завтра, попадет в сумму без
-/// правки здесь.
+/// Карта аномалий учитывает и новые категории, добавленные при экспорте.
 #[derive(serde::Deserialize)]
 struct FontsEntry {
     documents_not_in_nfc: usize,
@@ -355,18 +295,20 @@ struct FontsEntry {
 #[derive(serde::Deserialize)]
 struct StatsManifest {
     counts: Counts,
-    /// Не обязателен: манифест без списка групп – это манифест, по
-    /// которому разбивку не построить, а два итога по-прежнему верны.
+    // Без списка групп доступны общие итоги, но нет разбивки.
     #[serde(default)]
     groups: Vec<Group>,
     #[serde(default)]
     fonts: Option<FontsEntry>,
 }
 
-pub(crate) fn counts_from_manifest(package: &std::path::Path) -> Option<CorpusStats> {
+pub(crate) fn counts_from_manifest(package: &Path) -> Option<CorpusStats> {
     let text = read_manifest(package)?;
-    let manifest: StatsManifest = serde_json::from_str(&text).ok()?;
-    Some(wire_stats(manifest))
+    parse_stats(&text)
+}
+
+fn parse_stats(text: &str) -> Option<CorpusStats> {
+    serde_json::from_str(text).ok().map(wire_stats)
 }
 
 fn wire_stats(manifest: StatsManifest) -> CorpusStats {
@@ -396,8 +338,7 @@ fn wire_stats(manifest: StatsManifest) -> CorpusStats {
     }
 }
 
-use serde_json::value::RawValue;
-
+/// Малые секции заимствуем из исходного JSON и разбираем независимо друг от друга.
 #[derive(serde::Deserialize)]
 struct OverviewManifest<'a> {
     #[serde(borrow)]
@@ -428,28 +369,21 @@ impl OverviewManifest<'_> {
     }
 }
 
-/// Check the JSON envelope once and decode each section independently.
-pub(crate) fn read_overview(package: &std::path::Path) -> CorpusOverview {
+/// Собирает сводку за один проход по манифесту, если его структура это позволяет.
+pub(crate) fn read_overview(package: &Path) -> CorpusOverview {
     let Some(text) = read_manifest(package) else {
         return CorpusOverview {
-            stats: overview_stats(walk_stats(package)),
+            stats: overview_stats(package, None),
             xml: None,
             edition: None,
         };
     };
     let Ok(manifest) = serde_json::from_str::<OverviewManifest<'_>>(&text) else {
-        // A duplicated field, for example, may be rejected by one reader
-        // and ignored by another. Keep those individual failure rules.
+        // Например, повтор поля `xml` мешает общему разбору, но не чтению
+        // статистики. Применяем те же правила, что и в отдельных командах.
         return CorpusOverview {
-            stats: overview_stats(
-                serde_json::from_str::<StatsManifest>(&text)
-                    .map(wire_stats)
-                    .map_or_else(|_| walk_stats(package), Ok),
-            ),
-            xml: serde_json::from_str::<Manifest>(&text)
-                .ok()
-                .and_then(|manifest| manifest.xml)
-                .map(xml_summary),
+            stats: overview_stats(package, parse_stats(&text)),
+            xml: parse_xml_summary(&text).ok(),
             edition: aruna::editions::installed_caption(package).ok().flatten(),
         };
     };
@@ -466,29 +400,23 @@ pub(crate) fn read_overview(package: &std::path::Path) -> CorpusOverview {
         .flatten()
     });
     let stats = manifest.stats();
+    // Все заимствования завершены. Освобождаем буфер до возможного обхода.
     drop(text);
-    let stats = stats.map_or_else(|| walk_stats(package), Ok);
     CorpusOverview {
-        stats: overview_stats(stats),
+        stats: overview_stats(package, stats),
         xml,
         edition,
     }
 }
 
-fn overview_stats(stats: Result<CorpusStats, StatsError>) -> OverviewStats {
-    match stats {
+fn overview_stats(package: &Path, stats: Option<CorpusStats>) -> OverviewStats {
+    match stats_or_walk(package, stats) {
         Ok(stats) => OverviewStats::Ok(stats),
         Err(error) => OverviewStats::Error(error.to_string()),
     }
 }
 
-/// Разбивка ядра, переложенная в то, что уходит в окно.
-///
-/// Считает ее `aruna::export::spread` – одна функция на оба источника, потому
-/// что вопросы к перечню групп не зависят от того, кто этот перечень составил:
-/// манифест списком своих групп или обход каталогами на диске. Здесь остается
-/// приведение к объявленной на проводе форме – `u32` вместо `usize`, – и
-/// больше ничего: арифметики в оболочке нет.
+/// Ядро рассчитывает разбивку для обоих источников. Окно получает счетчики `u32`.
 pub(crate) fn wire_spread(spread: aruna::export::Spread) -> Spread {
     Spread {
         largest: spread.largest.map(|group| GroupSize {

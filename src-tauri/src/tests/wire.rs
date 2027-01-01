@@ -17,14 +17,8 @@ fn exported() -> String {
     std::fs::read_to_string(&file).expect("прочитать порожденное")
 }
 
-/// **Закоммиченные типы – это то, что производят эти команды.**
-///
-/// Та же дисциплина, что у артефактов описи в `cli/src/generated/`: продукт
-/// лежит в дереве, а тест пересобирает его и падает, если байт разошелся.
-/// Порождать при старте приложения нельзя – отладочный запуск и прогон E2E
-/// писали бы в рабочее дерево.
-///
-/// Обновить: `cargo test -p aruna-desktop -- --ignored regenerate`.
+/// Сверяем привязки побайтно во временном каталоге. Запуск приложения
+/// и тесты E2E не должны перезаписывать файл в рабочем дереве.
 #[test]
 fn the_bindings_are_what_these_commands_produce() {
     let file = committed();
@@ -32,12 +26,12 @@ fn the_bindings_are_what_these_commands_produce() {
     assert_eq!(
         on_disk,
         exported(),
-        "frontend/src/bindings.ts разошелся с объявлением команд; \
-         обновить: cargo test -p aruna-desktop -- --ignored regenerate"
+        "frontend/src/bindings.ts разошелся с объявлением команд. \
+         Для обновления выполните cargo test --locked -p aruna-desktop --lib regenerate_the_bindings -- --ignored"
     );
 }
 
-/// Не проверка, а способ обновить продукт выше.
+/// Явная перегенерация после изменения контракта IPC.
 #[test]
 #[ignore = "пишет frontend/src/bindings.ts; запускается, когда договор изменился"]
 fn regenerate_the_bindings() {

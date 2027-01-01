@@ -63,37 +63,24 @@ pub(super) fn locate_reader(
     })
 }
 
-/// Проверка без Tauri, чтобы обе отказные ветки проверялись тестом.
-///
-/// Два условия, и второе не лишнее: окно узнает об описи заранее – при чтении
-/// папки или из отчета сборки – а нажимают на кнопку позже, и между тем и
-/// другим файл могли убрать.
+/// Проверяет путь и наличие HTML-описи для поля `inventory_exists`.
+/// Пользователь открывает файл вручную из папки издания.
 pub(crate) fn named_inventory(path: &Path) -> Result<(), CommandError> {
-    check_inventory_file(path, inventory_stem(path)?)
-}
-
-// Decide which package name is being requested before recovery can restore its files.
-fn inventory_stem(path: &Path) -> Result<&str, CommandError> {
-    path.file_name()
+    let stem = path
+        .file_name()
         .and_then(|s| s.to_str())
         .and_then(|s| s.strip_suffix(".html"))
         .filter(|name| aruna::editions::is_package_name(name))
-        .ok_or(CommandError::NotInventory)
-}
+        .ok_or(CommandError::NotInventory)?;
 
-fn check_inventory_file(path: &Path, stem: &str) -> Result<(), CommandError> {
+    // У прежних описей TLHdig и TLHdig_Beta_0.3 имя родительской папки
+    // произвольное. Для остальных оно должно совпадать с именем пакета.
+    let standalone = matches!(stem, aruna::export::PACKAGE | aruna::export::LEGACY_PACKAGE);
     let parent = path.parent();
-    // Previously supported standalone inventories may be anywhere. New edition
-    // files opened by the window always belong to their matching package.
     if parent.is_some_and(is_link)
-        || (!matches!(stem, aruna::export::PACKAGE | aruna::export::LEGACY_PACKAGE)
-            && parent.and_then(|p| p.file_name()).and_then(|n| n.to_str()) != Some(stem))
+        || (!standalone && parent.and_then(Path::file_name).and_then(|n| n.to_str()) != Some(stem))
+        || is_link(path)
     {
-        return Err(CommandError::NotInventory);
-    }
-    // Ссылка под именем описи – не опись: opener открыл бы то, на что она
-    // указывает. Ядро опись ссылкой не пишет.
-    if is_link(path) {
         return Err(CommandError::NotInventory);
     }
     if !path.is_file() {
