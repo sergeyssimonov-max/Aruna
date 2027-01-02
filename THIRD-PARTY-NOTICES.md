@@ -1212,7 +1212,7 @@ Packages: 1347 – crates 678, npm 669. Distinct licence texts: 659. Requires re
 | postcss | 8.5.35 | npm | MIT | T130 |
 | prelude-ls | 1.2.1 | npm | MIT | T68 |
 | prettier-plugin-svelte | 4.2.0 | npm | MIT | T413 |
-| prettier | 3.9.10 | npm | MIT | T512 |
+| prettier | 3.10.3 | npm | MIT | T512 |
 | pretty-format | 27.5.1 | npm | MIT | T80 |
 | pretty-format | 30.4.1 | npm | MIT | T19 |
 | pretty-ms | 9.3.0 | npm | MIT | T4 |
@@ -31934,7 +31934,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T512
 
-SHA-256 `b0f2417199889f1c0d28ec4e0244eacf1a15de5819d61f641dd7d8f45153ac9c`. Used by: prettier 3.9.10 (LICENSE).
+SHA-256 `b0f2417199889f1c0d28ec4e0244eacf1a15de5819d61f641dd7d8f45153ac9c`. Used by: prettier 3.10.3 (LICENSE).
 
 ```text
 Copyright © James Long and contributors
