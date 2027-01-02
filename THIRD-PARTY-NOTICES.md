@@ -17,13 +17,12 @@ under that heading. Identical texts are given once. The file is written by
 files is checked by `frontend/tests/third-party-notices.test.ts`. It ships inside the
 application, in `Aruna.app/Contents/Resources/`, and is not part of the package Aruna builds.
 
-Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires review: 141.
+Packages: 1347 – crates 678, npm 669. Distinct licence texts: 659. Requires review: 140.
 
 ## Packages
 
 | Package | Version | From | Declared licence | Texts |
 |---|---|---|---|---|
-| Inflector | 0.11.4 | crate | BSD-2-Clause | requires review |
 | adler2 | 2.0.1 | crate | 0BSD OR MIT OR Apache-2.0 | T436, T50, T2 |
 | aes | 0.9.4 | crate | MIT OR Apache-2.0 | T11, T259 |
 | aho-corasick | 1.1.5 | crate | Unlicense OR MIT | T21, T23, T18 |
@@ -125,11 +124,8 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | csv-core | 0.1.13 | crate | Unlicense/MIT | T21, T23, T18 |
 | ctor | 1.0.13 | crate | Apache-2.0 OR MIT | T501, T533 |
 | darling | 0.23.0 | crate | MIT | T89 |
-| darling | 0.24.1 | crate | MIT | T89 |
 | darling_core | 0.23.0 | crate | MIT | T89 |
-| darling_core | 0.24.1 | crate | MIT | T89 |
 | darling_macro | 0.23.0 | crate | MIT | T89 |
-| darling_macro | 0.24.1 | crate | MIT | T89 |
 | data-url | 0.3.2 | crate | MIT OR Apache-2.0 | T1, T67 |
 | dbus | 0.9.12 | crate | Apache-2.0/MIT | T128, T176 |
 | deranged | 0.5.9 | crate | MIT OR Apache-2.0 | T608, T255 |
@@ -468,11 +464,10 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | socket2 | 0.6.5 | crate | MIT OR Apache-2.0 | T1, T17 |
 | soup3 | 0.9.0 | crate | MIT | T84 |
 | soup3-sys | 0.9.0 | crate | MIT | T84 |
-| specta | 2.0.0-rc.28 | crate | MIT | T647 |
-| specta-macros | 2.0.0-rc.28 | crate | MIT | T647 |
-| specta-serde | 0.0.15 | crate | MIT | T647 |
-| specta-typescript | 0.0.15 | crate | MIT | T647 |
-| specta-util | 0.0.15 | crate | MIT | T647 |
+| specta | 2.0.0 | crate | MIT | T647 |
+| specta-macros | 2.0.0 | crate | MIT | T647 |
+| specta-serde | 0.1.0 | crate | MIT | T647 |
+| specta-typescript | 0.1.0 | crate | MIT | T647 |
 | spin | 0.9.9 | crate | MIT | T387 |
 | stable_deref_trait | 1.2.1 | crate | MIT OR Apache-2.0 | T1, T361 |
 | stacker | 0.1.25 | crate | MIT OR Apache-2.0 | T1, T17 |
@@ -511,8 +506,9 @@ Packages: 1351 – crates 682, npm 669. Distinct licence texts: 659. Requires re
 | tauri-plugin-window-state | 2.5.1 | crate | Apache-2.0 OR MIT | T41, T16, T49 |
 | tauri-runtime | 2.13.1 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-runtime-wry | 2.14.0 | crate | Apache-2.0 OR MIT | T10, T26 |
-| tauri-specta | 2.0.0-rc.29 | crate | MIT | T645 |
-| tauri-specta-macros | 2.0.0-rc.29 | crate | MIT | T645 |
+| tauri-specta | 2.0.0 | crate | MIT | T645 |
+| tauri-specta-macros | 2.0.0 | crate | MIT | T645 |
+| tauri-specta-pin | 0.1.1 | crate | MIT | T645 |
 | tauri-utils | 2.11.1 | crate | Apache-2.0 OR MIT | T10, T26 |
 | tauri-winres | 0.3.7 | crate | MIT | T569 |
 | tempfile | 3.27.0 | crate | MIT OR Apache-2.0 | T1, T443 |
@@ -1384,10 +1380,13 @@ Typst typst 0.15.1, typst-eval 0.15.1, typst-html 0.15.1, typst-layout 0.15.1, t
 For block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-location 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-io-surface 0.3.2, objc2-quartz-core 0.3.2, objc2-ui-kit 0.3.2, objc2-user-notifications 0.3.2, objc2-web-kit 0.3.2, T646 preserves the upstream licence policy from https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md (identical at all five reviewed source commits). It identifies the declared licences, but does not provide the complete MIT text and notes uncertainty concerning Apple SDK-derived code. These packages remain listed for review.
 
 
-specta 2.0.0-rc.28, specta-macros 2.0.0-rc.28, specta-serde 0.0.15, specta-typescript 0.0.15, specta-util 0.0.15 declare MIT but ship no licence file. Reference T647 is the unmodified upstream LICENSE from https://github.com/specta-rs/specta/blob/82278bb5fef379b755af41b831ae3d3533e55b39/LICENSE. The source file does not end with a newline; Markdown adds a line break before the closing fence.
+specta 2.0.0, specta-macros 2.0.0, specta-serde 0.1.0, specta-typescript 0.1.0 declare MIT but ship no licence file. Reference T647 is the unmodified upstream LICENSE from https://github.com/specta-rs/specta/blob/a910fc59d38509731d3c4e1e0f71f5abb6471905/LICENSE. The source file does not end with a newline; Markdown adds a line break before the closing fence.
 
 
-tauri-specta-macros 2.0.0-rc.29 declare MIT but ship no licence file. Reference T645 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/cf3af1cb34bedb19c9d26a147d4fecce93f9982d/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
+tauri-specta-macros 2.0.0 declare MIT but ship no licence file. Reference T645 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/08275ae33b249fe92b07ca460d08f395372772cb/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
+
+
+tauri-specta-pin 0.1.1 declare MIT but ship no licence file. Reference T645 is the unmodified upstream LICENSE from https://github.com/specta-rs/tauri-specta/blob/5b60f00167204723d4b46a62efcd58eab0aa68b2/LICENSE. The source file ends with a newline; Markdown adds a line break before the closing fence.
 
 
 ## Requires review
@@ -1396,7 +1395,6 @@ No licence file of these packages was available on the machine that wrote this f
 the package is not installed here (a platform package of another system, a crate never
 downloaded) or it ships no licence file. The declared licence, where known, is in the table.
 
-- Inflector 0.11.4 (crate, registry): BSD-2-Clause
 - alloc-stdlib 0.2.4 (crate, registry): BSD-3-Clause
 - alloc-stdlib 0.3.0 (crate, registry): BSD-3-Clause
 - block2 0.6.2 (crate, registry): MIT
@@ -7005,7 +7003,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T89
 
-SHA-256 `8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6`. Used by: darling 0.23.0 (LICENSE), darling 0.24.1 (LICENSE), darling_core 0.23.0 (LICENSE), darling_core 0.24.1 (LICENSE), darling_macro 0.23.0 (LICENSE), darling_macro 0.24.1 (LICENSE).
+SHA-256 `8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6`. Used by: darling 0.23.0 (LICENSE), darling_core 0.23.0 (LICENSE), darling_macro 0.23.0 (LICENSE).
 
 ```text
 MIT License
@@ -38655,7 +38653,7 @@ SOFTWARE.
 
 ### T645
 
-SHA-256 `79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7`. Used by: tauri-specta 2.0.0-rc.29 (LICENSE).
+SHA-256 `79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7`. Used by: tauri-specta 2.0.0 (LICENSE).
 
 ```text
 MIT License

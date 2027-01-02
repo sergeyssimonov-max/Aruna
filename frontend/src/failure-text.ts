@@ -1,4 +1,4 @@
-import type { BuildFailure } from './bindings.ts'
+import type { BuildFailure_Serialize as BuildFailure } from './bindings.ts'
 import texts from './failure-texts.json' with { type: 'json' }
 
 const sentences: Readonly<Record<string, string | undefined>> = texts.sentences

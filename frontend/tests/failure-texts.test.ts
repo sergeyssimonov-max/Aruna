@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BuildFailure } from '../src/bindings.ts'
+import type { BuildFailure_Serialize as BuildFailure } from '../src/bindings.ts'
 import { detailed, explain } from '../src/failure-text.ts'
 import texts from '../src/failure-texts.json' with { type: 'json' }
 

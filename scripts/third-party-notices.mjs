@@ -271,8 +271,18 @@ if (objc2Reviews.length) {
 // Each Specta repository has its own reviewed MIT licence and commit. Their
 // texts differ by a final newline, so retain and verify both byte sequences.
 const spectaGroups = [
-  { versions: new Map([['specta', '2.0.0-rc.28'], ['specta-macros', '2.0.0-rc.28'], ['specta-serde', '0.0.15'], ['specta-typescript', '0.0.15'], ['specta-util', '0.0.15']]), file: 'specta-82278bb-LICENSE', digest: '9ec86f39e235fcd35e6d91ef3fd4d6b88e5763f3ce1e296c222969986b6f6475', source: 'https://github.com/specta-rs/specta/blob/82278bb5fef379b755af41b831ae3d3533e55b39/LICENSE', finalNewline: false },
-  { versions: new Map([['tauri-specta', '2.0.0-rc.29'], ['tauri-specta-macros', '2.0.0-rc.29']]), file: 'tauri-specta-cf3af1c-LICENSE', digest: '79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7', source: 'https://github.com/specta-rs/tauri-specta/blob/cf3af1cb34bedb19c9d26a147d4fecce93f9982d/LICENSE', finalNewline: true },
+  { versions: new Map([['specta', '2.0.0'], ['specta-macros', '2.0.0'], ['specta-serde', '0.1.0'], ['specta-typescript', '0.1.0']]), file: 'specta-82278bb-LICENSE', digest: '9ec86f39e235fcd35e6d91ef3fd4d6b88e5763f3ce1e296c222969986b6f6475', source: 'https://github.com/specta-rs/specta/blob/a910fc59d38509731d3c4e1e0f71f5abb6471905/LICENSE', finalNewline: false },
+  ...[
+    ['tauri-specta', '2.0.0', '7b57d92f2e2633d8b8343f62d5bf0322bc796504'],
+    ['tauri-specta-macros', '2.0.0', '08275ae33b249fe92b07ca460d08f395372772cb'],
+    ['tauri-specta-pin', '0.1.1', '5b60f00167204723d4b46a62efcd58eab0aa68b2'],
+  ].map(([name, version, revision]) => ({
+    versions: new Map([[name, version]]),
+    file: 'tauri-specta-cf3af1c-LICENSE',
+    digest: '79b0c7d284efc4c2dc8da73c01a6d10c19caf61e70fca813e642dc010049eee7',
+    source: `https://github.com/specta-rs/tauri-specta/blob/${revision}/LICENSE`,
+    finalNewline: true,
+  })),
 ]
 for (const group of spectaGroups) {
   group.reviewed = []

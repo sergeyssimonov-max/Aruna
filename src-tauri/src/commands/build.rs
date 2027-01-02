@@ -6,7 +6,6 @@ use crate::dto::{BuildFailure, BuildReport};
 use crate::read::named_package;
 
 #[tauri::command(async)]
-#[specta::specta]
 pub(super) fn corpus_update(
     path: String,
     pending: tauri::State<'_, PendingUpdates>,
@@ -37,7 +36,6 @@ pub(super) fn corpus_update(
 /// минут с PDF, а команда на главном потоке заморозила бы webview и заодно
 /// все последующие вызовы, включая отмену.
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn build_corpus(
     app: tauri::AppHandle,
     state: tauri::State<'_, Building>,
@@ -47,7 +45,6 @@ pub(super) async fn build_corpus(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn build_update(
     app: tauri::AppHandle,
     state: tauri::State<'_, Building>,
@@ -66,7 +63,6 @@ pub(super) async fn build_update(
 /// Ничего не делает, если сборки нет: нажатие по уже закончившемуся прогону –
 /// не ошибка.
 #[tauri::command]
-#[specta::specta]
 pub(super) fn cancel_build(state: tauri::State<'_, Building>) {
     state.stop();
 }

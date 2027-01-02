@@ -99,7 +99,7 @@
 
 Новые IPC-команды окна сразу помещайте в тематический модуль в
 `src-tauri/src/commands/`. Близкие команды держите вместе. Помечайте каждую
-команду атрибутами `#[tauri::command]` и `#[specta::specta]`. Регистрируйте ее
+команду атрибутом `#[tauri::command]`. Specta 2 читает метаданные Tauri. Регистрируйте ее
 только через `tauri_specta::collect_commands!` в существующем
 `tauri_specta::Builder` функции `commands::contract()`. Из окна вызывайте
 команды через сгенерированный объект `commands` из `frontend/src/bindings.ts`.

@@ -7,11 +7,11 @@ import { WindowState } from './window-state.svelte'
 import { windowActions } from './window-ipc'
 import { STATS_SAMPLE } from './stats'
 import type {
-  BuildFailure,
-  BuildProgress,
+  BuildFailure_Serialize as BuildFailure,
+  BuildProgress_Serialize as BuildProgress,
   BuildReport,
-  CorpusOverview,
-  CorpusStats,
+  CorpusOverview_Serialize as CorpusOverview,
+  CorpusStats_Serialize as CorpusStats,
   XmlSummary,
 } from './bindings'
 

@@ -57,9 +57,8 @@ pub(super) fn contract() -> tauri_specta::Builder<tauri::Wry> {
     let commands = window_commands!();
 
     tauri_specta::Builder::<tauri::Wry>::new()
-        // Keep the status-tagged errors and shared DTOs used by the window.
+        // Окно получает результат с полем status и типы ответов Rust (*_Serialize).
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
-        .disable_serde_phases()
         .commands(commands)
         .events(tauri_specta::collect_events![
             BuildProgress,

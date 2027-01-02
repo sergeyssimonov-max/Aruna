@@ -1,6 +1,6 @@
 import { explain } from './failure-text'
 import { open } from '@tauri-apps/plugin-dialog'
-import { commands, events, type BuildProgress } from './bindings'
+import { commands, events, type BuildProgress_Serialize as BuildProgress } from './bindings'
 import { subscribeUntilClosed } from './subscription'
 import type { WindowState } from './window-state.svelte'
 
@@ -94,7 +94,7 @@ export function windowActions(state: WindowState) {
     const building = ++revision
     const previous =
       updatePath !== undefined && state.screen.kind === 'present' ? state.screen : null
-    function failed(failure: import('./bindings').BuildFailure) {
+    function failed(failure: import('./bindings').BuildFailure_Serialize) {
       state.finish()
       if (previous !== null) {
         state.screen = previous

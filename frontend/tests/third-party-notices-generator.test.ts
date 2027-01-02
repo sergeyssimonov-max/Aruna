@@ -448,19 +448,19 @@ describe('the third-party notice generator', { timeout: 20_000 }, () => {
           file: 'specta-82278bb-LICENSE',
           key: 'specta',
           packages: [
-            ['specta', '2.0.0-rc.28'],
-            ['specta-macros', '2.0.0-rc.28'],
-            ['specta-serde', '0.0.15'],
-            ['specta-typescript', '0.0.15'],
-            ['specta-util', '0.0.15'],
+            ['specta', '2.0.0'],
+            ['specta-macros', '2.0.0'],
+            ['specta-serde', '0.1.0'],
+            ['specta-typescript', '0.1.0'],
           ],
         },
         {
           file: 'tauri-specta-cf3af1c-LICENSE',
           key: 'tauri',
           packages: [
-            ['tauri-specta', '2.0.0-rc.29'],
-            ['tauri-specta-macros', '2.0.0-rc.29'],
+            ['tauri-specta', '2.0.0'],
+            ['tauri-specta-macros', '2.0.0'],
+            ['tauri-specta-pin', '0.1.1'],
           ],
         },
       ]

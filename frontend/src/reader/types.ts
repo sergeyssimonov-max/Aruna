@@ -1,16 +1,21 @@
-import type { CthNode, FragmentDoc, FragmentKey, ReaderAction } from '../bindings'
+import type {
+  CthNode_Serialize as CthNode,
+  FragmentDoc_Serialize as FragmentDoc,
+  FragmentKey,
+  ReaderAction,
+} from '../bindings'
 
 export type {
   Cth,
   ReaderAction,
-  CthNode,
-  FragmentDoc,
+  CthNode_Serialize as CthNode,
+  FragmentDoc_Serialize as FragmentDoc,
   FragmentKey,
-  FragmentMeta,
-  FragmentRef,
-  Line,
-  Page,
-  Part,
+  FragmentMeta_Serialize as FragmentMeta,
+  FragmentRef_Serialize as FragmentRef,
+  Line_Serialize as Line,
+  Page_Serialize as Page,
+  Part_Serialize as Part,
   PartKind,
 } from '../bindings'
 

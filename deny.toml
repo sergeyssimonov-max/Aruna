@@ -59,7 +59,7 @@ allow = [
     # `alloc-no-stdlib` and `alloc-stdlib`, under `brotli`, which reaches the
     # shell through `reqwest`.
     "BSD-3-Clause",
-    # `Inflector`, the string-case helper under `specta-macros`. Two-clause BSD
+    # `arrayref`, `kamadak-exif`. Two-clause BSD
     # is three-clause without the no-endorsement sentence — permissive, OSI
     # approved, FSF free, and compatible with the MIT this project ships under.
     # Reached on 2026-09-02 with specta.

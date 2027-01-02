@@ -87,7 +87,7 @@ pub fn run() {
         .setup(move |app| {
             // Первой строкой: пока события не смонтированы, ни одно из них не
             // дойдет до окна, а сборку окно может начать сразу.
-            contract.mount_events(app);
+            contract.mount_events(app)?;
             #[cfg(target_os = "macos")]
             menu::install(app.handle())?;
 

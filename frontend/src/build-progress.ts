@@ -1,4 +1,4 @@
-import type { BuildProgress, Stage } from './bindings'
+import type { BuildProgress_Serialize as BuildProgress, Stage } from './bindings'
 
 // При добавлении стадии в ядре TypeScript потребует подпись и для нее.
 const STAGES: Record<Stage, string> = {

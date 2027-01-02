@@ -32,7 +32,6 @@ async fn read_package<T: Send + 'static>(
 /// Путь приходит от окна, а окно берет его из [`corpus_location`] – своей
 /// второй догадки о том, где лежит пакет, здесь нет.
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn corpus_stats(path: String) -> Result<CorpusStats, String> {
     read_package(path, |package| read_stats(package).map_err(said)).await
 }
@@ -41,19 +40,16 @@ pub(super) async fn corpus_stats(path: String) -> Result<CorpusStats, String> {
 ///
 /// Путь приходит от окна из [`corpus_location`], как и у [`corpus_stats`].
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn corpus_xml(path: String) -> Result<XmlSummary, String> {
     read_package(path, |package| read_xml_summary(package).map_err(said)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn corpus_overview(path: String) -> Result<CorpusOverview, String> {
     read_package(path, |package| Ok(read_overview(package))).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn corpus_edition(path: String) -> Result<Option<String>, String> {
     read_package(path, |package| {
         aruna::editions::installed_caption(package)

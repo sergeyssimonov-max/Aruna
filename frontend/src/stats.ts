@@ -6,7 +6,7 @@
  * с сериализацией Rust через общий файл `src-tauri/stats-sample.json`
  * в `tests/ipc-shape.test.ts`.
  */
-import type { CorpusStats } from './bindings.ts'
+import type { CorpusStats_Serialize as CorpusStats } from './bindings.ts'
 
 type StatsSamples = {
   /** Статистика из манифеста Beta 0.3, включая сведения о шрифтах. */

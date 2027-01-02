@@ -9,65 +9,101 @@ export const commands = {
 	startupFontCheckFailed: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("startup_font_check_failed", undefined, options),
 	readerWindow: (options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("reader_window", undefined, options)),
 	launchReader: (path: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("launch_reader", { path }, options)),
-	corpusLocation: (options?: InvokeOptions) => typedError<CorpusLocation, string>(__TAURI_INVOKE("corpus_location", undefined, options)),
-	corpusTree: (pkg: string, options?: InvokeOptions) => typedError<CthNode[], string>(__TAURI_INVOKE("corpus_tree", { pkg }, options)),
-	corpusFragment: (pkg: string, cth: Cth, id: string, options?: InvokeOptions) => typedError<FragmentDoc, string>(__TAURI_INVOKE("corpus_fragment", { pkg, cth, id }, options)),
+	corpusLocation: (options?: InvokeOptions) => typedError<CorpusLocation_Serialize, string>(__TAURI_INVOKE("corpus_location", undefined, options)),
+	corpusTree: (pkg: string, options?: InvokeOptions) => typedError<CthNode_Serialize[], string>(__TAURI_INVOKE("corpus_tree", { pkg }, options)),
+	corpusFragment: (pkg: string, cth: Cth, id: string, options?: InvokeOptions) => typedError<FragmentDoc_Serialize, string>(__TAURI_INVOKE("corpus_fragment", { pkg, cth, id }, options)),
 	savePdf: (pkg: string, cth: Cth, id: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_pdf", { pkg, cth, id }, options)),
 	/**
-	 *  Числа о пакете, который лежит по этому пути.
+	 * Числа о пакете, который лежит по этому пути.
 	 * 
-	 *  Путь приходит от окна, а окно берет его из [`corpus_location`] – своей
-	 *  второй догадки о том, где лежит пакет, здесь нет.
+	 * Путь приходит от окна, а окно берет его из [`corpus_location`] – своей
+	 * второй догадки о том, где лежит пакет, здесь нет.
 	 */
-	corpusStats: (path: string, options?: InvokeOptions) => typedError<CorpusStats, string>(__TAURI_INVOKE("corpus_stats", { path }, options)),
-	corpusOverview: (path: string, options?: InvokeOptions) => typedError<CorpusOverview, string>(__TAURI_INVOKE("corpus_overview", { path }, options)),
+	corpusStats: (path: string, options?: InvokeOptions) => typedError<CorpusStats_Serialize, string>(__TAURI_INVOKE("corpus_stats", { path }, options)),
+	corpusOverview: (path: string, options?: InvokeOptions) => typedError<CorpusOverview_Serialize, string>(__TAURI_INVOKE("corpus_overview", { path }, options)),
 	corpusEdition: (path: string, options?: InvokeOptions) => typedError<string | null, string>(__TAURI_INVOKE("corpus_edition", { path }, options)),
 	corpusUpdate: (path: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("corpus_update", { path }, options)),
-	buildUpdate: (path: string, options?: InvokeOptions) => typedError<BuildReport, BuildFailure>(__TAURI_INVOKE("build_update", { path }, options)),
+	buildUpdate: (path: string, options?: InvokeOptions) => typedError<BuildReport, BuildFailure_Serialize>(__TAURI_INVOKE("build_update", { path }, options)),
 	/**
-	 *  Что разборщик сказал о документах пакета, лежащего по этому пути.
+	 * Что разборщик сказал о документах пакета, лежащего по этому пути.
 	 * 
-	 *  Путь приходит от окна из [`corpus_location`], как и у [`corpus_stats`].
+	 * Путь приходит от окна из [`corpus_location`], как и у [`corpus_stats`].
 	 */
 	corpusXml: (path: string, options?: InvokeOptions) => typedError<XmlSummary, string>(__TAURI_INVOKE("corpus_xml", { path }, options)),
 	/**
-	 *  Собрать корпус и сказать, что вышло.
+	 * Собрать корпус и сказать, что вышло.
 	 * 
-	 *  Ядро выбирает текущее издание TLHdig на Zenodo, как при сборке из консоли.
-	 *  Команда не принимает путь к архиву. **Назначение выбирается:**
-	 *  `destination` – папка, названная человеком, `null` – папка загрузок. Ядро
-	 *  умело это с самого начала, `app::build_corpus_into`; окно до него не
-	 *  дотягивалось. Путь приходит строкой и проверяется здесь: окно файловых ручек
-	 *  не получает (§3 контракта).
+	 * Ядро выбирает текущее издание TLHdig на Zenodo, как при сборке из консоли.
+	 * Команда не принимает путь к архиву. **Назначение выбирается:**
+	 * `destination` – папка, названная человеком, `null` – папка загрузок. Ядро
+	 * умело это с самого начала, `app::build_corpus_into`; окно до него не
+	 * дотягивалось. Путь приходит строкой и проверяется здесь: окно файловых ручек
+	 * не получает (§3 контракта).
 	 * 
-	 *  Каждый пакет несет PDF всех документов. Каталог шрифтов берется у Tauri в
-	 *  момент сборки и проверяется один раз, в `app::load_fonts` ядра (решение
-	 *  владельца 18.10.2026, 4.3). Каталога ресурсов нет – ядро откажет
-	 *  `font_missing`, как при отсутствующем файле.
+	 * Каждый пакет несет PDF всех документов. Каталог шрифтов берется у Tauri в
+	 * момент сборки и проверяется один раз, в `app::load_fonts` ядра (решение
+	 * владельца 18.10.2026, 4.3). Каталога ресурсов нет – ядро откажет
+	 * `font_missing`, как при отсутствующем файле.
 	 * 
-	 *  Работа идет не в главном потоке. Сборка – это от шести секунд до двух
-	 *  минут с PDF, а команда на главном потоке заморозила бы webview и заодно
-	 *  все последующие вызовы, включая отмену.
+	 * Работа идет не в главном потоке. Сборка – это от шести секунд до двух
+	 * минут с PDF, а команда на главном потоке заморозила бы webview и заодно
+	 * все последующие вызовы, включая отмену.
 	 */
-	buildCorpus: (destination: string | null, options?: InvokeOptions) => typedError<BuildReport, BuildFailure>(__TAURI_INVOKE("build_corpus", { destination }, options)),
+	buildCorpus: (destination: string | null, options?: InvokeOptions) => typedError<BuildReport, BuildFailure_Serialize>(__TAURI_INVOKE("build_corpus", { destination }, options)),
 	/**
-	 *  Попросить текущую сборку остановиться.
+	 * Попросить текущую сборку остановиться.
 	 * 
-	 *  Ядро проверяет запрос между блоками ZIP, документами и файлами временной
-	 *  копии. Текущий сетевой вызов или рендер PDF может занять время. С события
-	 *  `publishing` замена пакета и ее проверка идут до конца, включая откат при
-	 *  ошибке. Только результат сборки `cancelled` подтверждает остановку.
+	 * Ядро проверяет запрос между блоками ZIP, документами и файлами временной
+	 * копии. Текущий сетевой вызов или рендер PDF может занять время. С события
+	 * `publishing` замена пакета и ее проверка идут до конца, включая откат при
+	 * ошибке. Только результат сборки `cancelled` подтверждает остановку.
 	 * 
-	 *  Ничего не делает, если сборки нет: нажатие по уже закончившемуся прогону –
-	 *  не ошибка.
+	 * Ничего не делает, если сборки нет: нажатие по уже закончившемуся прогону –
+	 * не ошибка.
 	 */
 	cancelBuild: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_build", undefined, options),
 };
 
 /** Events */
 export const events = {
-	buildProgress: makeEvent<BuildProgress, BuildProgress>("build-progress"),
+	buildProgress: makeEvent<BuildProgress_Serialize, BuildProgress_Deserialize>("build-progress"),
 	readerAction: makeEvent<ReaderAction, ReaderAction>("reader-action"),
+};
+
+/** Built-in Tauri events */
+export const tauriEvents = {
+	/** A window was resized. Payload: the new inner size, in physical pixels. */
+	windowResized: makeEvent<{ width: number; height: number }>("tauri://resize"),
+	/** A window moved. Payload: the new outer position, in physical pixels. */
+	windowMoved: makeEvent<{ x: number; y: number }>("tauri://move"),
+	/** The user requested that a window close. */
+	windowCloseRequested: makeEvent<null>("tauri://close-requested"),
+	/** A window was destroyed. */
+	windowDestroyed: makeEvent<null>("tauri://destroyed"),
+	/** A window gained focus. */
+	windowFocus: makeEvent<null>("tauri://focus"),
+	/** A window lost focus. */
+	windowBlur: makeEvent<null>("tauri://blur"),
+	/** The scale factor of the monitor a window is on changed. Payload: the new scale factor and inner size, in physical pixels. */
+	windowScaleFactorChanged: makeEvent<{ scaleFactor: number; size: { width: number; height: number } }>("tauri://scale-change"),
+	/** The system or window theme changed. */
+	windowThemeChanged: makeEvent<"light" | "dark">("tauri://theme-changed"),
+	/** A window was created. */
+	windowCreated: makeEvent<{ label: string }>("tauri://window-created"),
+	/** A window's event loop was suspended. Mobile only. */
+	windowSuspended: makeEvent<null>("tauri://suspended"),
+	/** A window's event loop was resumed. Mobile only. */
+	windowResumed: makeEvent<null>("tauri://resumed"),
+	/** A webview was created. */
+	webviewCreated: makeEvent<{ label: string }>("tauri://webview-created"),
+	/** The user dragged files onto a window. Payload: the dragged paths and the pointer position. */
+	dragEnter: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-enter"),
+	/** The user is moving dragged files over a window. Payload: the pointer position. */
+	dragOver: makeEvent<{ position: { x: number; y: number } }>("tauri://drag-over"),
+	/** The user dropped files onto a window. Payload: the dropped paths and the pointer position. */
+	dragDrop: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop"),
+	/** The drag operation left a window or was cancelled. */
+	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
 /* Types */
@@ -84,7 +120,53 @@ export const events = {
  *  там не переписан заново, а делегирован клиенту загрузки: две независимые
  *  формулировки того же правила в этом проекте уже расходились.
  */
-export type BuildFailure = {
+export type BuildFailure = BuildFailure_Serialize | BuildFailure_Deserialize;
+
+/**
+ *  Почему сборка не дошла до конца.
+ * 
+ *  Тегированная структура, как требует §3 `docs/FRONTEND-CONTRACT.md`: вид,
+ *  предложение для человека, фаза и – отдельно от всего – стоит ли предлагать
+ *  повтор. Строкой это быть не может: у отказа двадцать девять видов – двадцать
+ *  шесть у ядра (`app::Failure::of`) и три у оболочки (`busy`, `interrupted`,
+ *  `destination_missing`). От вида зависит, что окну делать дальше.
+ * 
+ *  Поля один в один повторяют `app::Failure` ядра, включая `retryable`, который
+ *  там не переписан заново, а делегирован клиенту загрузки: две независимые
+ *  формулировки того же правила в этом проекте уже расходились.
+ */
+export type BuildFailure_Deserialize = {
+	/**  Устойчивый машинный вид: `cancelled`, `network`, `checksum`, … */
+	code: string,
+	/**
+	 *  Фаза, на которой это случилось – `Phase::code` ядра. `null` там, где
+	 *  отказ возможен на любой.
+	 */
+	phase?: string | null,
+	/**
+	 *  Одно предложение для человека. Пути файловой системы из него убраны
+	 *  ядром.
+	 */
+	message: string,
+	retryable: boolean,
+	/**  Единственный исход, который не является неисправностью. */
+	cancelled: boolean,
+};
+
+/**
+ *  Почему сборка не дошла до конца.
+ * 
+ *  Тегированная структура, как требует §3 `docs/FRONTEND-CONTRACT.md`: вид,
+ *  предложение для человека, фаза и – отдельно от всего – стоит ли предлагать
+ *  повтор. Строкой это быть не может: у отказа двадцать девять видов – двадцать
+ *  шесть у ядра (`app::Failure::of`) и три у оболочки (`busy`, `interrupted`,
+ *  `destination_missing`). От вида зависит, что окну делать дальше.
+ * 
+ *  Поля один в один повторяют `app::Failure` ядра, включая `retryable`, который
+ *  там не переписан заново, а делегирован клиенту загрузки: две независимые
+ *  формулировки того же правила в этом проекте уже расходились.
+ */
+export type BuildFailure_Serialize = {
 	/**  Устойчивый машинный вид: `cancelled`, `network`, `checksum`, … */
 	code: string,
 	/**
@@ -113,7 +195,60 @@ export type BuildFailure = {
  *  правилу рядом со [`StatsError`] им сюда нельзя: окно показывают через плечо.
  *  Из таких событий сюда доходит только имя стадии.
  */
-export type BuildProgress = {
+export type BuildProgress = BuildProgress_Serialize | BuildProgress_Deserialize;
+
+/**
+ *  Насколько далеко зашла сборка.
+ * 
+ *  Одно событие на все стадии, а не по типу на каждую: окну нужно имя стадии и,
+ *  где она их знает, две половины дроби. Новый показатель – поле здесь, и
+ *  старое окно, которое о нем не знает, продолжает работать.
+ * 
+ *  **Путей не носит.** Пять вариантов `progress::Event` несут `&Path`, и по
+ *  правилу рядом со [`StatsError`] им сюда нельзя: окно показывают через плечо.
+ *  Из таких событий сюда доходит только имя стадии.
+ */
+export type BuildProgress_Deserialize = {
+	/**  Чей это прогресс. Тот же номер приходит в [`BuildReport::job`]. */
+	job: number,
+	/**  На чем прогон сейчас. */
+	stage: Stage,
+	/**
+	 *  Числитель и знаменатель, когда стадия умеет их назвать. У загрузки
+	 *  знаменателя может не быть: сервер не обязан объявлять длину.
+	 */
+	done?: number | null,
+	total?: number | null,
+	/**
+	 *  Сколько PDF построено, а не отказано. `None` – фаза PDF еще не
+	 *  началась. Объявление фазы несет ноль, тики – число ядра как есть, а все
+	 *  события после фазы – последнее число тика (`WindowProgress` его
+	 *  помнит). `done` и `total` тиков – тоже числа ядра: обработано и всего
+	 *  размещенных документов.
+	 */
+	built?: number | null,
+	/**
+	 *  Сколько нашлось, когда это уже известно – окно говорит числа до того,
+	 *  как появится отчет.
+	 */
+	manuscripts?: number | null,
+	groups?: number | null,
+	/**  Предложение, когда событие несет то, что стоит показать словами. */
+	note?: string | null,
+};
+
+/**
+ *  Насколько далеко зашла сборка.
+ * 
+ *  Одно событие на все стадии, а не по типу на каждую: окну нужно имя стадии и,
+ *  где она их знает, две половины дроби. Новый показатель – поле здесь, и
+ *  старое окно, которое о нем не знает, продолжает работать.
+ * 
+ *  **Путей не носит.** Пять вариантов `progress::Event` несут `&Path`, и по
+ *  правилу рядом со [`StatsError`] им сюда нельзя: окно показывают через плечо.
+ *  Из таких событий сюда доходит только имя стадии.
+ */
+export type BuildProgress_Serialize = {
 	/**  Чей это прогресс. Тот же номер приходит в [`BuildReport::job`]. */
 	job: number,
 	/**  На чем прогон сейчас. */
@@ -187,7 +322,34 @@ export type BuildReport = {
  *  Оболочка ничего не вычисляет сама, иначе одно поведение имело бы две
  *  реализации, расходящиеся при первой же правке ядра.
  */
-export type CorpusLocation = {
+export type CorpusLocation = CorpusLocation_Serialize | CorpusLocation_Deserialize;
+
+/**
+ *  Где лежит то, что собрала консольная часть программы.
+ * 
+ *  Единственный источник этих путей – ядро: каталог загрузок отдает
+ *  `aruna::paths`, имя пакета и имя описи объявлены там же константами.
+ *  Оболочка ничего не вычисляет сама, иначе одно поведение имело бы две
+ *  реализации, расходящиеся при первой же правке ядра.
+ */
+export type CorpusLocation_Deserialize = {
+	destination?: string | null,
+	downloads: string,
+	package: string,
+	inventory: string,
+	package_exists: boolean,
+	inventory_exists: boolean,
+};
+
+/**
+ *  Где лежит то, что собрала консольная часть программы.
+ * 
+ *  Единственный источник этих путей – ядро: каталог загрузок отдает
+ *  `aruna::paths`, имя пакета и имя описи объявлены там же константами.
+ *  Оболочка ничего не вычисляет сама, иначе одно поведение имело бы две
+ *  реализации, расходящиеся при первой же правке ядра.
+ */
+export type CorpusLocation_Serialize = {
 	destination: string | null,
 	downloads: string,
 	package: string,
@@ -197,8 +359,18 @@ export type CorpusLocation = {
 };
 
 /**  Сведения для одного экрана из одной копии манифеста. */
-export type CorpusOverview = {
-	stats: OverviewStats,
+export type CorpusOverview = CorpusOverview_Serialize | CorpusOverview_Deserialize;
+
+/**  Сведения для одного экрана из одной копии манифеста. */
+export type CorpusOverview_Deserialize = {
+	stats: OverviewStats_Deserialize,
+	xml?: XmlSummary | null,
+	edition?: string | null,
+};
+
+/**  Сведения для одного экрана из одной копии манифеста. */
+export type CorpusOverview_Serialize = {
+	stats: OverviewStats_Serialize,
 	xml: XmlSummary | null,
 	edition: string | null,
 };
@@ -209,12 +381,43 @@ export type CorpusOverview = {
  *  Числа окно показывает как есть, поэтому здесь они уже такие, какими их надо
  *  показать: пересчета на стороне окна нет.
  */
-export type CorpusStats = {
+export type CorpusStats = CorpusStats_Serialize | CorpusStats_Deserialize;
+
+/**
+ *  Сколько в собранном пакете рукописей и групп.
+ * 
+ *  Числа окно показывает как есть, поэтому здесь они уже такие, какими их надо
+ *  показать: пересчета на стороне окна нет.
+ */
+export type CorpusStats_Deserialize = {
 	manuscripts: number,
 	groups: number,
 	source: StatsSource,
 	/**  Как фрагменты разложены по группам, а не только сколько их всего. */
-	spread: Spread,
+	spread: Spread_Deserialize,
+	/**
+	 *  Что манифест насчитал о письме корпуса.
+	 * 
+	 *  `None`, когда числа взяты обходом каталога: эти счетчики получены при
+	 *  разборе документов и по разложенному пакету не восстанавливаются.
+	 *  Пустая структура из нулей соврала бы – ноль документов вне NFC и
+	 *  «неизвестно, сколько их» на экране выглядят одинаково, а значат разное.
+	 */
+	fonts?: Fonts | null,
+};
+
+/**
+ *  Сколько в собранном пакете рукописей и групп.
+ * 
+ *  Числа окно показывает как есть, поэтому здесь они уже такие, какими их надо
+ *  показать: пересчета на стороне окна нет.
+ */
+export type CorpusStats_Serialize = {
+	manuscripts: number,
+	groups: number,
+	source: StatsSource,
+	/**  Как фрагменты разложены по группам, а не только сколько их всего. */
+	spread: Spread_Serialize,
 	/**
 	 *  Что манифест насчитал о письме корпуса.
 	 * 
@@ -228,10 +431,18 @@ export type CorpusStats = {
 
 export type Cth = number | string;
 
-export type CthNode = {
+export type CthNode = CthNode_Serialize | CthNode_Deserialize;
+
+export type CthNode_Deserialize = {
 	cth: Cth,
 	name: string,
-	fragments: FragmentRef[],
+	fragments: FragmentRef_Deserialize[],
+};
+
+export type CthNode_Serialize = {
+	cth: Cth,
+	name: string,
+	fragments: FragmentRef_Serialize[],
 };
 
 /**  Что манифест насчитал о письме корпуса при разборе. */
@@ -249,15 +460,29 @@ export type Fonts = {
 	anomalies: number,
 };
 
-export type FragmentDoc = {
+export type FragmentDoc = FragmentDoc_Serialize | FragmentDoc_Deserialize;
+
+export type FragmentDoc_Deserialize = {
 	key: FragmentKey,
 	label: string,
 	detail?: string | null,
 	cth: Cth,
 	cthName: string,
-	notes?: Part[],
-	pages: Page[],
-	meta: FragmentMeta,
+	notes?: Part_Deserialize[],
+	pages: Page_Deserialize[],
+	meta: FragmentMeta_Deserialize,
+	pdf: boolean,
+};
+
+export type FragmentDoc_Serialize = {
+	key: FragmentKey,
+	label: string,
+	detail?: string,
+	cth: Cth,
+	cthName: string,
+	notes?: Part_Serialize[],
+	pages: Page_Serialize[],
+	meta: FragmentMeta_Serialize,
 	pdf: boolean,
 };
 
@@ -266,17 +491,40 @@ export type FragmentKey = {
 	id: string,
 };
 
-export type FragmentMeta = {
+export type FragmentMeta = FragmentMeta_Serialize | FragmentMeta_Deserialize;
+
+export type FragmentMeta_Deserialize = {
+	lang?: string | null,
+	corpus?: string | null,
+	editor?: string | null,
+	year?: string | null,
+};
+
+export type FragmentMeta_Serialize = {
 	lang: string | null,
 	corpus: string | null,
 	editor: string | null,
 	year: string | null,
 };
 
-export type FragmentRef = {
+export type FragmentRef = FragmentRef_Serialize | FragmentRef_Deserialize;
+
+export type FragmentRef_Deserialize = {
 	id: string,
 	label: string,
 	detail?: string | null,
+	lang?: string | null,
+	corpus?: string | null,
+	editor?: string | null,
+	year?: string | null,
+	fingerprint?: string,
+	editorAliases: string[],
+};
+
+export type FragmentRef_Serialize = {
+	id: string,
+	label: string,
+	detail?: string,
 	lang: string | null,
 	corpus: string | null,
 	editor: string | null,
@@ -291,28 +539,57 @@ export type GroupSize = {
 	fragments: number,
 };
 
-export type Line = {
+export type Line = Line_Serialize | Line_Deserialize;
+
+export type Line_Deserialize = {
 	label?: string | null,
-	cuParts?: Part[] | null,
+	cuParts?: Part_Deserialize[] | null,
+	n?: number | null,
+	cuneiform?: string | null,
+	words: Part_Deserialize[][],
+};
+
+export type Line_Serialize = {
+	label?: string,
+	cuParts?: Part_Serialize[],
 	n: number | null,
 	cuneiform: string | null,
-	words: Part[][],
+	words: Part_Serialize[][],
 };
 
-export type OverviewStats = { status: "ok"; data: CorpusStats } | { status: "error"; data: string };
+export type OverviewStats = OverviewStats_Serialize | OverviewStats_Deserialize;
 
-export type Page = {
+export type OverviewStats_Deserialize = { status: "ok"; data: CorpusStats_Deserialize } | { status: "error"; data: string };
+
+export type OverviewStats_Serialize = { status: "ok"; data: CorpusStats_Serialize } | { status: "error"; data: string };
+
+export type Page = Page_Serialize | Page_Deserialize;
+
+export type Page_Deserialize = {
+	side?: string | null,
+	lines: Line_Deserialize[],
+};
+
+export type Page_Serialize = {
 	side: string | null,
-	lines: Line[],
+	lines: Line_Serialize[],
 };
 
-export type Part = {
-	t: string,
-	k: PartKind,
-	note?: Part[][] | null,
-};
+export type Part = Part_Serialize | Part_Deserialize;
 
 export type PartKind = "syl" | "sum" | "det" | "lac" | "sup" | "sub" | "note";
+
+export type Part_Deserialize = {
+	t: string,
+	k: PartKind,
+	note?: Part_Deserialize[][] | null,
+};
+
+export type Part_Serialize = {
+	t: string,
+	k: PartKind,
+	note?: Part_Serialize[][],
+};
 
 /**
  *  Сколько PDF построено и сколько отказано: `export::PdfCount` ядра.
@@ -336,7 +613,40 @@ export type ReaderAction = "Both" | "Text" | "Signs" | "Numbers" | "System" | "L
  *  в самой большой группе больше фрагментов, чем в четырех сотнях самых
  *  маленьких вместе.
  */
-export type Spread = {
+export type Spread = Spread_Serialize | Spread_Deserialize;
+
+/**
+ *  Разложение фрагментов по группам CTH.
+ * 
+ *  Два итога – сколько фрагментов и сколько групп – ничего не говорят о том,
+ *  как одно распределено по другому, а распределение здесь крайне неровное:
+ *  в самой большой группе больше фрагментов, чем в четырех сотнях самых
+ *  маленьких вместе.
+ */
+export type Spread_Deserialize = {
+	/**  Самая большая группа. `None` – в пакете нет ни одной. */
+	largest?: GroupSize | null,
+	/**  Групп ровно с одним фрагментом. */
+	singletons: number,
+	/**
+	 *  Фрагменты, у которых CTH нет.
+	 * 
+	 *  Экспорт кладет их в группу с меткой `aruna::parse::MISSING`, и метка
+	 *  берется у ядра, а не пишется здесь строкой: она принадлежит разбору, и
+	 *  вторая ее копия разошлась бы с первой молча.
+	 */
+	without_cth: number,
+};
+
+/**
+ *  Разложение фрагментов по группам CTH.
+ * 
+ *  Два итога – сколько фрагментов и сколько групп – ничего не говорят о том,
+ *  как одно распределено по другому, а распределение здесь крайне неровное:
+ *  в самой большой группе больше фрагментов, чем в четырех сотнях самых
+ *  маленьких вместе.
+ */
+export type Spread_Serialize = {
 	/**  Самая большая группа. `None` – в пакете нет ни одной. */
 	largest: GroupSize | null,
 	/**  Групп ровно с одним фрагментом. */

@@ -1,9 +1,9 @@
 import type {
-  BuildFailure,
-  BuildProgress,
+  BuildFailure_Serialize as BuildFailure,
+  BuildProgress_Serialize as BuildProgress,
   BuildReport,
-  CorpusStats,
-  Spread,
+  CorpusStats_Serialize as CorpusStats,
+  Spread_Serialize as Spread,
   XmlSummary,
 } from './bindings'
 

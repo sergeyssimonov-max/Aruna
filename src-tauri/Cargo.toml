@@ -40,14 +40,9 @@ tauri-plugin-window-state = "=2.5.1"
 tauri-plugin-wdio-webdriver = { version = "=2.0.0", optional = true }
 tauri-plugin-wdio = { version = "=2.0.0", optional = true }
 # Типы команд и событий, порожденные из Rust вместо объявленных вторично от руки.
-# Версии закреплены точным равенством, а не кареткой: под Tauri 2 у этого
-# семейства стабильного выпуска нет — старший стабильный tauri-specta это 1.0.2
-# от 2023 года, под Tauri 1, — и 3.5 спецификации это предвидит («находится в
-# статусе pre-release, поэтому версия будет запинена точно»). Каретка на
-# pre-release пустила бы дерево дрейфовать по rc, что 5.1 запрещает отдельно.
-specta = { version = "=2.0.0-rc.28", features = ["derive"] }
-specta-typescript = "=0.0.15"
-tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0", features = ["derive"] }
+specta-typescript = "=0.1.0"
+tauri-specta = { version = "=2.0.0", features = ["derive", "typescript"] }
 
 # Уже входят в Tauri с этими версиями и признаками. Нужны для синхронного
 # вызова Foundation в рабочем потоке на время сборки библиотеки.

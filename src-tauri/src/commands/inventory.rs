@@ -8,7 +8,6 @@ use aruna::error::ArunaError;
 use std::path::{Path, PathBuf};
 
 #[tauri::command(async)]
-#[specta::specta]
 pub(super) fn corpus_location(app: tauri::AppHandle) -> Result<CorpusLocation, String> {
     let downloads = aruna::paths::downloads_dir().map_err(|_| said(CommandError::Downloads))?;
     use tauri::Manager as _;

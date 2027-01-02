@@ -44,7 +44,6 @@ async fn blocking<T: Send + 'static>(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
     blocking(ReaderError::Package, move || {
         with_package(Path::new(&pkg), Package::tree)
@@ -53,7 +52,6 @@ pub(super) async fn corpus_tree(pkg: String) -> Result<Vec<CthNode>, String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn corpus_fragment(
     pkg: String,
     cth: Cth,
@@ -95,7 +93,6 @@ fn read_fragment(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn save_pdf(
     pkg: String,
     cth: Cth,
